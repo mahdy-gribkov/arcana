@@ -161,7 +161,7 @@ describe("exportCommand", () => {
     expect(local.downloadLocation).toBe("NOASSERTION");
   });
 
-  it("the vendored schema rejects the pre-5.0.1 SPDX-lite shape", () => {
+  it("the vendored schema rejects the pre-5.1.0 SPDX-lite shape", () => {
     const old = {
       spdxVersion: "SPDX-2.3",
       dataLicense: "CC0-1.0",

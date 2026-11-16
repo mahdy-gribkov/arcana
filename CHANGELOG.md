@@ -1,11 +1,45 @@
 # Changelog
 
-## 5.0.1 (2026-11-16)
+## 5.1.0 (2026-11-16)
 
-The first npm release of the 5.0 line. 5.0.0 was tagged but never reached npm (its publish run failed in the security
-scan); read 5.0.0 below for the breaking changes.
+Every skill refined, and the first npm release of the 5.x line. 5.0.0 was tagged but never reached npm (its publish
+run failed in the security scan) and 5.0.1 was never tagged; this entry holds its notes. Read 5.0.0 below for the
+breaking changes. No skill or command was added or removed.
+
+### Changed
+- **All 22 skills refined.** Each description states what the skill does, when to use it and when not (naming the
+  neighbouring skill). Long SKILL.md bodies are cut to rules, one BAD/GOOD pair, a numbered workflow and a reference
+  table (for example security-review 349 to 67 lines, nextjs-16 494 to 104); detail moved to one-level `references/`.
+  Redundant frontmatter (`user-invocable: true`, unused `argument-hint`) is gone. Content owned by one skill is no
+  longer repeated in another.
+- Facts checked against official docs and package metadata on 2026-11-16: WCAG 2.2 AA, OWASP Top 10 2025, RFC 9700,
+  RFC 9457 and RFC 9745, Next.js 16.3, Tailwind v4.2 (`inset-s-*`), PostgreSQL 18, Prisma 7, Python 3.15, pytest 9,
+  Go 1.25 to 1.27, TypeScript 6 and 7, current GitHub Actions majors and container base image tags, the Cloudflare
+  Vitest plugin, and the Anthropic and OpenAI SDKs (no hardcoded model IDs or prices).
+- Examples use neutral names throughout.
+- `.claude-plugin/marketplace.json` descriptions match the refined SKILL.md descriptions.
+- Author address is `mahdyg@sporesec.com`; the README author line carries the full name in English and Hebrew.
+- The CLI banner leads with the SporeSec wordmark and a small `arcana` tool label, in SporeSec design system v2 colors;
+  `--help` ends with a short SporeSec note that invites a talk.
+- `RELEASING.md` installs the skill script Python requirements into a project-local `.venv` before the gates.
+- README badges, the `new-skill` label and the CLI spinner use the v2 lime instead of amber; the CI badge keeps its
+  status color. `.github/labels.yml` names match the labels the issue templates and `release.yml` use.
+- The publish workflow stops before the gates when the tag is not `v` plus the `cli/package.json` version.
+
+### Added
+- nextjs-16 eval `keep-edge-middleware` (keep `middleware.ts` when the app needs the Edge runtime or the host adapter
+  lacks Node.js proxy support); the testing evals are renamed and rewritten with neutral examples.
+- database-design `lint-migration.sh` has a Node test.
 
 ### Fixed
+- Skill advice that was wrong: the OAuth callback accepted a missing `state`; the cursor pagination example skipped
+  rows (now keyset on a unique tuple); the "large text" contrast definition; Tailwind error text `red-500` failed AA
+  contrast (now `red-700`); a plain double-submit CSRF example; bcrypt as the password default (now Argon2id); a
+  `sync.Map` recommendation; a `grep -oP` dead-code loop that fails on macOS; `gitleaks detect` (now `gitleaks git`);
+  stealth plugins and fingerprint spoofing in scraping-automation (removed; honest User-Agent).
+- database-design `lint-migration.sh` rewritten: `file:line` output, exit codes 0, 1 and 2, checks for
+  `CONCURRENTLY` and `NOT VALID` foreign keys; the old `sed s/up/down/g` bug and exit codes over 255 are gone.
+- bugbounty-report builds its AWS key test fixture at run time, so a gitleaks scan of `skills/` is clean.
 - `scripts/security-scan.sh` scans tracked files only, never generated output such as `cli/coverage/` (this failed the
   5.0.0 publish run).
 - go-dev eval rubric: the table test must not discard an error, and a fuzz target that only checks for panics may (in
@@ -17,17 +51,10 @@ scan); read 5.0.0 below for the breaking changes.
   `hash`) are gone. The namespace is a UUID under the GitHub repo instead of `arcana.dev`. A test validates the
   output against the official SPDX 2.3 JSON schema.
 
-### Changed
-- Author address is `mahdyg@sporesec.com`; the README author line carries the full name in English and Hebrew.
-- The CLI banner leads with the SporeSec wordmark and a small `arcana` tool label, in SporeSec design system v2 colors;
-  `--help` ends with a short SporeSec note that invites a talk.
-- `RELEASING.md` installs the skill script Python requirements into a project-local `.venv` before the gates.
-- README badges, the `new-skill` label and the CLI spinner use the v2 lime instead of amber; the CI badge keeps its
-  status color. `.github/labels.yml` names match the labels the issue templates and `release.yml` use.
-- The publish workflow stops before the gates when the tag is not `v` plus the `cli/package.json` version.
-
 ### Removed
 - The dead `cli/esbuild.config.mjs` and the direct `esbuild` dev dependency (`tsc` builds `dist/`).
+- security-review's unreferenced `validate-auth.sh` grep script; the out-of-scope game frame-budget section in
+  performance-optimization; ci-cd-pipelines' Unity CI reference.
 
 ## 5.0.0 (2026-10-28)
 
