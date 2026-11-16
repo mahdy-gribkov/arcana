@@ -1,11 +1,9 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { getInstallDir, getSkillDir, getDirSize } from "../utils/fs.js";
 import { clearProviderCache } from "../registry.js";
-
-export const AMBER = chalk.hex("#d4943a");
+import { BRAND } from "../utils/ui.js";
 
 export function cancelAndExit(): never {
   clearProviderCache();
@@ -78,7 +76,7 @@ export function buildMenuOptions(installedCount: number, _availableCount: number
   if (isNew) {
     options.push({
       value: "setup",
-      label: AMBER("Get Started"),
+      label: BRAND("Get Started"),
       hint: "detect project, install recommended skills",
     });
   } else {

@@ -5,7 +5,7 @@ import { loadConfig } from "../utils/config.js";
 import { getProviders, clearProviderCache } from "../registry.js";
 import { getCliReference } from "../command-defs.js";
 import type { SkillInfo } from "../types.js";
-import { AMBER, countInstalled, buildMenuOptions } from "./helpers.js";
+import { countInstalled, buildMenuOptions } from "./helpers.js";
 import { SKILL_CATEGORIES } from "./categories.js";
 import { browseByCategory } from "./browse.js";
 import { searchFlow } from "./search.js";
@@ -37,7 +37,7 @@ export async function showInteractiveMenu(version: string): Promise<void> {
   console.log();
   console.log(renderBanner());
   console.log();
-  console.log(`  ${AMBER.bold("arcana")} ${chalk.dim(`v${version}`)}`);
+  console.log(`  ${chalk.dim(`v${version}`)}`);
   console.log(`  ${chalk.dim("Expert skills for AI coding agents. Install what you need.")}`);
   console.log();
 

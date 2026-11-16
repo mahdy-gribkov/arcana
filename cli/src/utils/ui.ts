@@ -6,10 +6,13 @@ if (process.env.NO_COLOR || process.env.TERM === "dumb") {
   chalk.level = 0;
 }
 
-const AMBER = chalk.hex("#d4943a");
+// SporeSec design system v2: lime-400 is the one primary, lilac-200 the accent. Terminals are mostly dark, so ink is not used.
+export const BRAND_HEX = "#B5E655";
+export const BRAND_LABEL_HEX = "#DCCFF8";
+export const BRAND = chalk.hex(BRAND_HEX);
 
 export const ui = {
-  brand: (text: string) => AMBER.bold(text),
+  brand: (text: string) => BRAND.bold(text),
   success: (text: string) => chalk.green(text),
   error: (text: string) => chalk.red(text),
   warn: (text: string) => chalk.yellow(text),
@@ -21,7 +24,12 @@ export const ui = {
 /* v8 ignore start -- display-only functions */
 export function banner(): void {
   console.log();
-  console.log(ui.brand("  arcana") + ui.dim(" - universal agent skill manager"));
+  console.log(
+    ui.brand("  sporesec") +
+      " " +
+      chalk.hex(BRAND_LABEL_HEX)("arcana") +
+      ui.dim("  context intelligence for AI coding agents"),
+  );
   console.log();
 }
 

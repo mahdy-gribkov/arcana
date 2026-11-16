@@ -2,18 +2,25 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { buildCustomHelp, renderBanner } from "./help.js";
 
 describe("renderBanner", () => {
-  it("contains ARCANA block characters", () => {
+  it("draws the SporeSec wordmark in block characters", () => {
     const banner = renderBanner();
     expect(banner).toContain("█████");
     expect(banner).toContain("╔══");
   });
 
-  it("has 6 lines", () => {
-    const banner = renderBanner();
-    // Strip ANSI codes then count non-empty lines
-    const stripped = banner.replace(/\x1b\[[0-9;]*m/g, "");
+  it("puts the wordmark first and the arcana tool label last", () => {
+    const stripped = renderBanner().replace(/\x1b\[[0-9;]*m/g, "");
     const lines = stripped.split("\n").filter((l) => l.trim().length > 0);
-    expect(lines.length).toBe(6);
+    expect(lines.length).toBe(7);
+    expect(lines.slice(0, 6).every((l) => l.includes("█") || l.includes("╚"))).toBe(true);
+    expect(lines[6]!.trim()).toBe("arcana");
+  });
+
+  it("fits an 80-column terminal", () => {
+    const stripped = renderBanner().replace(/\x1b\[[0-9;]*m/g, "");
+    for (const line of stripped.split("\n")) {
+      expect(line.length).toBeLessThanOrEqual(80);
+    }
   });
 });
 
@@ -85,6 +92,13 @@ describe("buildCustomHelp", () => {
     expect(help).toContain("github.com/mahdy-gribkov/arcana");
   });
 
+  it("ends with a SporeSec note that invites a talk", () => {
+    const help = buildCustomHelp("1.0.0");
+    expect(help).toContain("Built by SporeSec");
+    expect(help).toContain("https://sporesec.com/en/book");
+    expect(help.indexOf("sporesec.com/en/book")).toBeGreaterThan(help.indexOf("github.com/mahdy-gribkov/arcana"));
+  });
+
   it("contains ASCII banner", () => {
     const help = buildCustomHelp("1.0.0");
     expect(help).toContain("█████");
@@ -119,6 +133,8 @@ describe("isFirstRun and markInitialized", () => {
     }));
     vi.doMock("./ui.js", () => ({
       ui: { bold: (s: string) => s, dim: (s: string) => s, cyan: (s: string) => s },
+      BRAND_HEX: "#B5E655",
+      BRAND_LABEL_HEX: "#DCCFF8",
     }));
     vi.doMock("../command-defs.js", () => ({
       getGroupedCommands: vi.fn(() => ({})),

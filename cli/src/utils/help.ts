@@ -3,41 +3,37 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
-import { ui } from "./ui.js";
+import { ui, BRAND_HEX, BRAND_LABEL_HEX } from "./ui.js";
 import { getGroupedCommands } from "../command-defs.js";
-import { OFFICIAL_REPO_SLUG } from "../constants.js";
+import { OFFICIAL_REPO_SLUG, SPORESEC_TALK_URL } from "../constants.js";
 
 /* v8 ignore start */
 const noColor = !!(process.env.NO_COLOR || process.env.TERM === "dumb");
 
-function amberShade(hex: string, text: string): string {
+function shade(hex: string, text: string): string {
   if (noColor) return text;
   return chalk.hex(hex)(text);
 }
 
-const AMBER_HEXES = [
-  "#e8a84c", // bright amber
-  "#d4943a", // brand amber
-  "#c0842f", // mid
-  "#a87228", // darker
-  "#8f6020", // dimmer
-  "#755019", // darkest
+// SporeSec design system v2 lime ramp, light to deep (lime-450, lime-400, lime-500, lime-800).
+const BANNER_HEXES = ["#C6EE74", "#B5E655", "#B5E655", "#9FD13F", "#9FD13F", "#5E8F12"];
+
+// The SporeSec wordmark comes first; the tool name is a small label under it (one banner for every SporeSec CLI).
+const BANNER_LINES = [
+  "███████╗██████╗  ██████╗ ██████╗ ███████╗███████╗███████╗ ██████╗",
+  "██╔════╝██╔══██╗██╔═══██╗██╔══██╗██╔════╝██╔════╝██╔════╝██╔════╝",
+  "███████╗██████╔╝██║   ██║██████╔╝█████╗  ███████╗█████╗  ██║     ",
+  "╚════██║██╔═══╝ ██║   ██║██╔══██╗██╔══╝  ╚════██║██╔══╝  ██║     ",
+  "███████║██║     ╚██████╔╝██║  ██║███████╗███████║███████╗╚██████╗",
+  "╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝ ╚═════╝",
 ];
 
-const BANNER_LINES = [
-  " █████╗ ██████╗  ██████╗ █████╗ ███╗   ██╗ █████╗ ",
-  "██╔══██╗██╔══██╗██╔════╝██╔══██╗████╗  ██║██╔══██╗",
-  "███████║██████╔╝██║     ███████║██╔██╗ ██║███████║",
-  "██╔══██║██╔══██╗██║     ██╔══██║██║╚██╗██║██╔══██║",
-  "██║  ██║██║  ██║╚██████╗██║  ██║██║ ╚████║██║  ██║",
-  "╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝",
-];
+export const TOOL_LABEL = "arcana";
 
 export function renderBanner(): string {
-  if (noColor) {
-    return BANNER_LINES.map((l) => `  ${l}`).join("\n");
-  }
-  return BANNER_LINES.map((line, i) => `  ${amberShade(AMBER_HEXES[i]!, line)}`).join("\n");
+  const art = BANNER_LINES.map((line, i) => `  ${shade(BANNER_HEXES[i]!, line)}`);
+  const label = noColor ? TOOL_LABEL : chalk.hex(BRAND_LABEL_HEX).bold(TOOL_LABEL);
+  return [...art, `  ${label}`].join("\n");
 }
 /* v8 ignore stop */
 
@@ -96,6 +92,9 @@ export function buildCustomHelp(version: string): string {
   lines.push(`    arcana <command> --help          ${ui.dim("Show help for a command")}`);
   lines.push(`    ${ui.dim(`https://github.com/${OFFICIAL_REPO_SLUG}`)}`);
   lines.push("");
+  lines.push(`  ${ui.dim("Built by SporeSec: AI agents and integrations for businesses.")}`);
+  lines.push(`  ${ui.dim("Want an agent set up for your team? Talk to us:")} ${SPORESEC_TALK_URL}`);
+  lines.push("");
 
   return lines.join("\n");
 }
@@ -120,8 +119,8 @@ export function showWelcome(version: string): void {
   console.log();
   console.log(renderBanner());
   console.log();
-  p.intro(chalk.hex("#d4943a").bold(`arcana v${version}`));
-  p.log.step(chalk.bold("Welcome! Arcana is a universal skill manager for AI coding agents."));
+  p.intro(chalk.hex(BRAND_HEX).bold(`sporesec ${TOOL_LABEL} v${version}`));
+  p.log.step(chalk.bold("Welcome! Arcana by SporeSec is a skill manager for AI coding agents."));
   p.log.info("Skills extend your agent (Claude, Cursor, Codex, etc.) with expert knowledge.");
   p.log.info("They install on-demand and only load when relevant, not all at once.");
   console.log();

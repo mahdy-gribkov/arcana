@@ -1,6 +1,7 @@
 import * as p from "@clack/prompts";
 import chalk from "chalk";
-import { getTotalTokenBudget, AMBER, handleCancel } from "./helpers.js";
+import { getTotalTokenBudget, handleCancel } from "./helpers.js";
+import { BRAND } from "../utils/ui.js";
 
 export async function optimizeInteractive(): Promise<void> {
   const budget = getTotalTokenBudget();
@@ -9,7 +10,7 @@ export async function optimizeInteractive(): Promise<void> {
   const maxTokens = 200_000;
   const pct = Math.min(100, Math.round((budget.totalTokens / maxTokens) * 100));
   const filled = Math.round((pct / 100) * barWidth);
-  const bar = AMBER("█".repeat(filled)) + chalk.dim("░".repeat(barWidth - filled));
+  const bar = BRAND("█".repeat(filled)) + chalk.dim("░".repeat(barWidth - filled));
 
   const lines: string[] = [];
   lines.push(`${bar}  ${pct}% of 200K context window`);
