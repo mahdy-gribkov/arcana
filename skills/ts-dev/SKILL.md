@@ -13,7 +13,7 @@ here covers only what a tool cannot decide.
 ## Baseline conventions
 
 - Strict compiler settings and typescript-eslint `strictTypeChecked` plus `stylisticTypeChecked` (details in `references/typescript-strict.md`).
-- Names say what a thing is or does, in domain words. Not the vendor (`sendBrevoEmail`), not an empty label (Manager, Helper, Util,
+- Names say what a thing is or does, in domain words. Not the vendor (`postToSlackWebhook` for "notify the on-call team"), not an empty label (Manager, Helper, Util,
   Service, Data, Info). One concept, one name across code, database, screens and docs.
 - Reuse before writing: look in the shared modules and read the two nearest siblings first. A second copy of logic is extracted into one
   home and the copies are deleted; a third copy is a defect.
@@ -29,7 +29,7 @@ here covers only what a tool cannot decide.
    `npx eslint .`), plus any dead-code check such as knip. Report one line per gate: PASS, FAIL, or MISS (not run, with the reason).
    Everything a tool reports is settled by the tool; never restate it as a finding. Do not call a change clean on a partial run.
 3. **Review the judgment items** in `references/review-checklist.md`.
-4. **Write the findings** in the format of `references/review-output.md` (file:line, why, fix with an effort estimate, source).
+4. **Write the findings** in the format of `references/review-output.md` (location, impact, change with an effort estimate, basis).
 5. **Writing new code?** Pick the reference from the table, write it, then run the gates again.
 
 ## Which reference

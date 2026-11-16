@@ -31,22 +31,22 @@ test: {
   there needs a full test immediately.
 - Everything else is an explicit path, never a folder glob, and a file joins only once it is at the threshold: route handlers (with
   their guards: rate limit, origin, auth, body cap), client components and helpers that contain logic (proven by DOM tests), middleware.
-- In a path, glob syntax treats parentheses and brackets specially, so a Next.js route group `(client)` or a segment `[id]` is matched
-  with a single `*`: `src/app/*/projects/*/PaymentSchedule.tsx`.
+- In a path, glob syntax treats parentheses and brackets specially, so a Next.js route group `(shop)` or a segment `[id]` is matched
+  with a single `*`: `src/app/*/orders/*/OrderSummary.tsx`.
 
 ## Include semantics
 
 - To bring a file under the gate: write its tests to the threshold, then add the explicit path to `include` in the same change.
 - Vitest coverage cannot include files above the package root. A package that needs a gate has its own config and its own coverage
   script.
-- Pages, server actions and database modules often cannot be measured by v8 when they only run in a special runtime (for example the
-  Workers pool, which emits no v8 coverage). That is a property of the tool, not a licence to skip tests: they are proven by a runtime
-  test or an e2e spec instead (see `cloudflare-workers.md`).
+- Code that only runs in a special runtime cannot be measured by the node run. The Cloudflare Workers runtime has no native v8
+  coverage; it supports istanbul instrumentation, so a Workers suite can carry its own coverage config. Where no coverage tool reaches
+  (pages rendered only in e2e), the code is proven by a runtime test or an e2e spec instead (see `cloudflare-workers.md`).
 
 ## Excludes and the runtime gap
 
-A `coverage.exclude` entry names the suite that actually runs the file and why, for example: `src/lib/edgeCache.ts` with the comment
-"Cache API bound: edgeCache.workerd.test.ts runs it on the real runtime". An exclude without its runner and a reason is a hidden gap; do
+A `coverage.exclude` entry names the suite that actually runs the file and why, for example: `src/lib/responseCache.ts` with the
+comment "uses the Workers Cache API: responseCache.workers.test.ts runs it in the Workers runtime". An exclude without its runner and a reason is a hidden gap; do
 not add one to make a number pass.
 
 ## Ignoring a line honestly

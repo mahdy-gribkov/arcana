@@ -25,7 +25,7 @@ runner config and sibling tests, those win over the examples here. The Go equiva
 | --- | --- | --- | --- |
 | Pure logic: schemas, formatting, guards, i18n, route handlers with mocked seams | `*.test.ts[x]` | node (vitest) | `references/unit-and-dom.md` |
 | A component or hook with logic, a control that calls a server action | `*.dom.test.tsx` with `// @vitest-environment jsdom` | jsdom | `references/unit-and-dom.md` |
-| Cloudflare Workers code that reads or writes D1, KV, R2 or a Durable Object | `*.workerd.test.ts` | Workers vitest pool, REAL bindings | `references/cloudflare-workers.md` |
+| Cloudflare Workers code that reads or writes D1, KV, R2 or a Durable Object | `*.workers.test.ts` (any name the project uses) | the Workers runtime through the Cloudflare Vitest integration, real local bindings | `references/cloudflare-workers.md` |
 | A user journey, an a11y or layout audit | `e2e/*.spec.ts` | Playwright against a built app | `references/e2e-playwright.md` |
 | A coverage threshold is red, or a file must join the measured set | tests to the threshold, then the include list | v8 | `references/coverage-gates.md` |
 | A bug fix, or a test you doubt | the mutation check and the regression recipe | any | `references/regression-and-golden.md` |

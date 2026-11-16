@@ -42,9 +42,8 @@ type ValidationError struct {
 
 func (e *ValidationError) Error() string { return fmt.Sprintf("invalid %s: %s", e.Field, e.Message) }
 
-var validation *ValidationError
-if errors.As(err, &validation) {
-	logger.Warn().Str("field", validation.Field).Msg(validation.Message)
+if validation, ok := errors.AsType[*ValidationError](err); ok { // Go 1.26+; before: var v *ValidationError; errors.As(err, &v)
+	logger.WarnContext(ctx, "invalid input", "field", validation.Field, "reason", validation.Message)
 }
 ```
 
@@ -151,8 +150,14 @@ passwords or personal data; redact first.
 
 - `slices` and `maps` (1.21): `slices.Sort`, `slices.Contains`, `slices.BinarySearch`, `maps.Clone`, `maps.DeleteFunc`.
 - `for i := range n` and per-iteration loop variables (1.22); range-over-func iterators with `iter.Seq` (1.23).
-- `testing.T.Context` and `testing.B.Loop` (1.24); `testing/synctest` for deterministic time and goroutine tests (1.25).
-- `encoding/json` `omitzero` struct tag (1.24).
+- `testing.T.Context`, `testing.B.Loop` and the `omitzero` JSON tag (1.24).
+- `sync.WaitGroup.Go`, `testing/synctest` (generally available) and `net/http.CrossOriginProtection` (1.25).
+- `errors.AsType[T]`, `new(expr)` for a pointer to a computed value, `slog.NewMultiHandler`, and `go fix` modernizers that rewrite old
+  idioms (1.26).
+- `encoding/json/v2`, `strings.CutLast`, generic methods and a `uuid` package (1.27). `encoding/json` now runs on the v2 engine with
+  the v1 behaviour; error texts may differ, so never compare JSON error strings.
+
+Run `go fix ./...` (1.26+) after raising the `go` directive and review the diff; its modernizers apply these idioms mechanically.
 
 ```go
 func Lines(r io.Reader) iter.Seq[string] {

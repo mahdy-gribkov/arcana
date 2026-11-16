@@ -1,23 +1,23 @@
-# How to write up a TypeScript review
+# Writing up a TypeScript review
 
-Lead with the gate lines (PASS, FAIL, MISS), then judgment findings only. Never re-report what a tool already reports; the tool line is the
-finding. Order by consequence, not by file.
+Open with one line per gate (type check, lint, dead-code check, tests) marked PASS, FAIL or MISS. After it, list only the findings no
+tool can make; a compiler or lint error is already reported by its gate line. Sort findings by how much harm they do, not by file order.
 
-Each finding, one block:
+Each finding uses the same four lines:
 
 ```
-**<file>:<line>** <rule, in five words or fewer>
-Why: <the consequence for a user, an operator or the next change, one sentence>
-Fix: <the concrete change, one sentence; a code line when it is shorter than prose> (effort: <minutes>)
-Source: <the checklist rule or the cited guide>
+<file>:<line> | <the rule broken, a few words>
+Impact: <what goes wrong for a user, an operator or the next person to change this, one sentence>
+Change: <the fix, one sentence or one line of code> (effort: <minutes>)
+Basis: <the checklist entry or guide section>
 ```
 
-Then three short lists:
+Group the findings under three headings:
 
-- **Blocking**: the findings above that must change before merge.
-- **Not blocking** (preferences such as wording or ordering): raise once, do not repeat per occurrence.
-- **Outside this change** (a problem found nearby that has a separate cause): name it, say where it is fixed, and put it in the plan or an
-  issue that names the layer which picks it up. A problem found is still worth fixing; "outside this change" only means a different commit.
+- **Blocking**: must change before merge.
+- **Preferences**: wording, ordering and other matters of taste. Mention each kind once and never block on one.
+- **Found nearby**: problems outside this change with a separate cause. Name each one, say which layer owns the fix, and put it in the
+  plan or an issue. Being outside the change means a separate commit, not a reason to drop it.
 
-Start the review with what is good, in one or two lines. Close with one line: merge as is / merge after the blocking fixes / needs another
-round. State which gates did not run (MISS), so "green" is never claimed on a partial run.
+Start the write-up with one or two lines on what the change does well. End with a single verdict line: ready to merge, ready after the
+blocking fixes, or needs another review round. Name any gate that did not run, so a partial run is never reported as green.

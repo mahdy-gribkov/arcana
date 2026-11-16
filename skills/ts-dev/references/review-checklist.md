@@ -51,7 +51,7 @@ unchanged is a defect. Extract repeated logic at the second use, not the first. 
 - **[judgment]** Parse at the boundary, then trust the type. Untrusted input becomes a typed value once (zod `safeParse`), and nothing
   downstream re-checks it. Source: "Parse, don't validate" (lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/).
 - **[judgment]** Make illegal states unrepresentable: a discriminated union, never boolean flags for mutually exclusive states.
-- **[judgment]** Never two parameters that must agree. If `sendClass` follows from `mailKind`, derive it; do not pass both and check them.
+- **[judgment]** Never two parameters that must agree. If `mimeType` follows from `format`, derive it; do not pass both and check them.
 - **[judgment]** Derive types instead of repeating them: `typeof`, `z.infer`, an ORM's inferred row type, `Pick`, `Omit`.
 - **[judgment]** More than three parameters, or any boolean parameter: an options object, or two functions with honest names.
 - **[tool]** No `any`, no `!`, no unsafe type assertion in production code (`no-explicit-any`, `no-non-null-assertion`,
@@ -77,10 +77,10 @@ unchanged is a defect. Extract repeated logic at the second use, not the first. 
 
 ## 7. Names [judgment]
 
-- A name says what the thing is or does, in domain words. Not the driver (`sendBrevoEmail`) and not an empty label (Manager, Helper,
+- A name says what the thing is or does, in domain words. Not the driver (`postToSlackWebhook`) and not an empty label (Manager, Helper,
   Util, Service, Data, Info). Survey sibling names with Grep and match the real convention.
 - One concept, one name across code, database, screens and docs. Domain terms are defined once.
-- No stutter (`mail.mailKind` becomes `mail.kind`). No `utils`, `helpers`, `common` or `types` drawers: name the file for its content.
+- No stutter (`report.reportFormat` becomes `report.format`). No `utils`, `helpers`, `common` or `types` drawers: name the file for its content.
 - Name a regex instead of explaining it. Sources: Google TypeScript guide; Go style decisions, naming.
 
 ## 8. Boundaries and required values
@@ -127,4 +127,4 @@ List the gates that ran and the ones that did not (MISS). Never claim green on a
 
 ## 15. Findings format [judgment]
 
-Use `review-output.md`: file:line, why, fix with effort, source. Blocking, not blocking, and outside this change.
+Use `review-output.md`: location, impact, change with effort, basis. Blocking, preferences, and problems found nearby.

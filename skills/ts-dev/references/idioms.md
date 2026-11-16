@@ -63,7 +63,7 @@ Untrusted input (a request body, `JSON.parse`, a query string, a cookie, a datab
 value. Downstream code trusts the type and does not re-check it.
 
 ```ts
-const bodySchema = z.object({ email: z.string().email(), locale: z.enum(['en', 'he']) });
+const bodySchema = z.object({ email: z.email(), locale: z.enum(['en', 'de']) }); // zod 4; zod 3: z.string().email()
 
 const parsed = bodySchema.safeParse(await request.json());
 if (!parsed.success) return Response.json({ code: 'INVALID_BODY' }, { status: 400 });
@@ -92,14 +92,15 @@ is not.
 
 ```ts
 // BAD: two parameters that must agree, then a runtime check that they do
-send(kind: MailKind, sendClass: SendClass, to: string, subject: string, html: string, locale: Locale, tenant: string, replyTo?: string, tag?: string)
+exportReport(format: ExportFormat, mimeType: string, reportId: string, locale: Locale, tenant: string, compress?: boolean, filename?: string)
 
-// GOOD: one options object; the class follows from the kind in one table
-const SEND_CLASS = { welcome: 'transactional', newsletter: 'advertisement' } as const satisfies Record<MailKind, SendClass>;
-send({ kind, to, subject, html, locale, tenant })
+// GOOD: one options object; the MIME type follows from the format in one table
+const MIME_TYPE = { csv: 'text/csv', pdf: 'application/pdf' } as const satisfies Record<ExportFormat, string>;
+exportReport({ format, reportId, locale, tenant })
 ```
 
-More than three parameters, or a boolean parameter, becomes an options object or two functions (`sendNow` and `sendLater`, not `send(true)`).
+More than three parameters, or a boolean parameter, becomes an options object or two functions (`exportNow` and `scheduleExport`, not
+`exportReport(true)`).
 Derive types from their source (`typeof ROUTES`, `z.infer<typeof schema>`, an ORM's inferred row type) instead of writing them twice.
 
 ## Async

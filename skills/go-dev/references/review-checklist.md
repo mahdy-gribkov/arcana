@@ -78,4 +78,5 @@ code. The linter gates the mechanical part (case, stutter, exported doc); honest
 - One logical change per commit; the subject says what it does. Mark a breaking change with `!` (`refactor(kv)!: rename Client to KV`).
 - `Example` functions live in an external test package (`package foo_test`): the one place that exercises the import path a consumer uses.
 - When a package moves or renames, repoint its docs (install lines, imports, READMEs). A quickstart that dies at `go get` is worse than none.
-- A commit that does not build on its own says so and why (keeping git's rename detection is legitimate).
+- If one commit in a series does not compile alone, its message explains why (for example, a file move split from its edits so git
+  still detects the rename).

@@ -1,21 +1,24 @@
-# How to write up a Go review
+# Writing up a Go review
 
-Lead with the `go-check` result line, then judgment findings only. Never re-report what a linter already reports; the tool output is the
-finding. Order by consequence, not by file.
+Open with the `go-check` summary: one line per gate with PASS, FAIL, MISS or WARN. After it, list only the findings a tool cannot make.
+A lint or vet complaint is already reported by its gate line, so do not repeat it as prose. Sort findings by how much harm they do,
+not by file order.
 
-Each finding, one block:
+Each finding uses the same four lines:
 
 ```
-**<file>:<line>** <rule, in five words or fewer>
-Why: <the consequence for a consumer or an operator, one sentence>
-Fix: <the concrete change, one sentence; a code line when it is shorter than prose> (effort: <minutes>)
-Source: <the checklist rule or the cited style guide>
+<file>:<line> | <the rule broken, a few words>
+Impact: <what goes wrong for a caller or an operator, one sentence>
+Change: <the fix, one sentence or one line of code> (effort: <minutes>)
+Basis: <the checklist entry or style guide section>
 ```
 
-Then two short lists:
+After the findings, two short lists:
 
-- **Not blocking** (preferences such as receiver names or wording): raise once, do not repeat per occurrence.
-- **Outside this change** (a problem found nearby that has a separate cause): name it, say where it is fixed, and put it in the plan or an
-  issue that names the layer which picks it up. A problem found is still worth fixing; "outside this change" only means a different commit.
+- **Preferences**: matters of taste such as receiver names or comment wording. Mention each kind once, not at every occurrence, and
+  never block a merge on one.
+- **Found nearby**: problems outside this change with a separate cause. Name each one, say which layer owns the fix, and put it in the
+  plan or an issue. Being outside the change means a separate commit, not a reason to drop it.
 
-Close with one line: merge as is / merge after the blocking fixes / needs another round.
+End with a single verdict line: ready to merge, ready after the listed fixes, or needs another review round. Name any gate that did not
+run (MISS, or race skipped for lack of cgo), so a partial run is never reported as green.

@@ -28,7 +28,7 @@ conventions. If the project already has its own written Go conventions, they win
    It uses the repo's own lint config, else the baseline in `assets/golangci.yml`, and says which. A MISS line means a tool is not
    installed: report it and install the pinned version; do not skip the gate. Exit 2 means the directory has no `go.mod`.
 3. **Review the judgment items** in `references/review-checklist.md`. Never restate lint output; the tool line is the finding.
-4. **Write the findings** in the format of `references/review-output.md` (file:line, why, fix with an effort estimate, source).
+4. **Write the findings** in the format of `references/review-output.md` (location, impact, change with an effort estimate, basis).
 5. **Writing new code or tests?** Pick the reference from the table, write it, then run the gates again.
 
 ## Which reference

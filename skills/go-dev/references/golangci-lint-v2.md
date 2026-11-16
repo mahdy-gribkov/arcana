@@ -1,7 +1,7 @@
 # golangci-lint v2: config, install, CI, troubleshooting
 
-Sources: the golangci-lint.run migration guide and local install page; the reference release at the time of writing is v2.15.0
-(api.github.com/repos/golangci/golangci-lint/releases/latest). Re-check the release page before pinning.
+Sources: the golangci-lint.run migration guide, linters page and local install page. The examples were checked against v2.15.0;
+read the release page (github.com/golangci/golangci-lint/releases) before pinning.
 
 ## Contents
 - The v2 file shape
@@ -60,7 +60,8 @@ Every key below is a v1 key that no longer exists, so a config that uses one was
   version and a reviewed disable list.
 - A linter earns its place by catching a bug class your project has hit: `bodyclose` (HTTP bodies), `errorlint` (`%w`, `errors.Is/As`), `noctx`
   (requests without a context), `sqlclosecheck`, `gosec`, `nolintlint` (every `//nolint` names a linter and a reason).
-- `exhaustruct` has been deprecated since v2.13.0 (golangci-lint.run linters page): do not add it.
+- `exhaustruct` is deprecated since v2.13.0 in favour of `exhaustruct_v5` (golangci-lint.run linters page). Add the new one only if
+  the project wants every struct literal to name every field.
 - List what a given version really has: `golangci-lint help linters`. Do not copy a linter list from an old blog post.
 
 ## Exclusions

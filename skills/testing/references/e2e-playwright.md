@@ -21,8 +21,8 @@ A typical script is a prepare step (build, apply migrations, wipe and seed the t
 Playwright's `webServer` option starting the built app and waiting on a health URL.
 
 - Seed the data the specs need in the prepare step so a run is repeatable from an empty state.
-- Keep outbound mail, payments and calendar calls captured or doubled at the server (a transport switch such as `EMAIL_TRANSPORT=capture`),
-  never sent.
+- Keep outbound mail, payments and calendar calls captured or doubled at the server (an environment switch that routes mail to a log
+  or a local inbox such as Mailpit, and the payment provider's test mode), never sent for real.
 - Use the vendor's documented always-pass test keys for CAPTCHA widgets in test mode (Cloudflare Turnstile and reCAPTCHA both publish
   them); never disable the widget code path.
 - If a port is busy, fail with the holder's name instead of killing the process.
@@ -59,7 +59,7 @@ export default defineConfig({
   half-done state.
 - Plant and read database rows through one shared helper (a test-only endpoint, a direct connection, or the platform's local explorer),
   not through ad hoc shell commands inside specs.
-- Test accounts use a reserved domain (`@e2e.test`, `@example.com`) so a wipe step can target them and never real users.
+- Test accounts use a reserved domain (`@example.test`, `@example.com`) so a wipe step can target them and never real users.
 - Generate TOTP codes from a test secret in a helper; never type a real secret into a spec.
 
 ## Locators and waits
@@ -78,7 +78,7 @@ await row.getByRole('button', { name: 'Delete' }).click();
 
 - Web-first assertions (`await expect(locator).toBeVisible()`, `toHaveText`, `toHaveURL`) retry until true. Never `waitForTimeout`.
 - For an absence ("nothing opens", "no request is made") and for the moment a page is ready, write one shared helper per condition
-  (`untilHydrated(page)` waiting for a hydration marker, `afterAnimations(page)`) and reuse it. To jump over a page timer use the
+  (`waitForAppReady(page)` waiting for a hydration marker, `waitForAnimations(page)`) and reuse it. To jump over a page timer use the
   Playwright clock (`page.clock.install`), not a sleep.
 - Extract a helper module at the second use instead of copying steps between specs. A small helper module per area beats a class-based
   page object for most suites; either is fine if the suite is consistent.

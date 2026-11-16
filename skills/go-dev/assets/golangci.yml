@@ -1,4 +1,4 @@
-# golangci-lint v2 baseline for a new Go module (written against golangci-lint v2.15.0; check the release page for the current one).
+# golangci-lint v2 baseline for a new Go module. Checked against golangci-lint v2.15.0; read the release page before pinning.
 # Copy it to the repo root as .golangci.yml, set goimports local-prefixes to the module path, and add one depguard
 # rule that keeps the core package from importing infrastructure. Pin the same golangci-lint version locally and in CI.
 version: "2"
@@ -6,12 +6,12 @@ version: "2"
 run:
   timeout: 5m
 
-# Every finding at "error" severity so editors render red, not yellow. CI fails on any finding anyway.
+# Report every issue as an error, so the editor highlights it the way CI treats it (any issue fails the run).
 severity:
   default: error
 
 linters:
-  # "standard" = errcheck, govet, ineffassign, staticcheck, unused.
+  # The standard set enables errcheck, govet, ineffassign, staticcheck and unused.
   default: standard
   enable:
     - revive # exported doc comments and naming mechanics
@@ -33,11 +33,11 @@ linters:
   #         files: ["**/internal/domain/**"]
   #         deny:
   #           - pkg: example.com/yourmodule/internal/infra
-  #             desc: "domain must not import infra; dependencies point inward"
+  #             desc: "core code stays free of infrastructure imports"
   exclusions:
     generated: lax
     rules:
-      # gosec is noisy in tests; noctx flags httptest.NewRequest, the idiomatic test request constructor.
+      # Test files only: gosec reports test fixtures, and noctx reports httptest.NewRequest, which is how tests build requests.
       - path: _test\.go
         linters:
           - gosec

@@ -37,10 +37,10 @@ the bug, and confirm the test would have failed before the fix. In practice:
 - Prove it red without the fix and green with it (the mutation check above), and say so in the report.
 
 ```ts
-// Regression: a partial discount still showed the full amount as payable on the invoice page.
-it('shows the reduced amount when support applies only part of a discount', () => {
-    const invoice = invoiceRow({ amountCents: 400_000, discountCents: 75_000 });
-    expect(payableCents(invoice)).toBe(325_000);
+// Regression: a percentage coupon also discounted the fixed shipping fee at checkout.
+it('applies a percentage coupon to the items only, not to shipping', () => {
+    const cart = cartWith({ itemsCents: 40_000, shippingCents: 1_500, coupon: { percentOff: 10 } });
+    expect(cartTotalCents(cart)).toBe(37_500); // 40_000 - 4_000 + 1_500
 });
 ```
 

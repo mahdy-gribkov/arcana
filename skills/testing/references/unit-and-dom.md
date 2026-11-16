@@ -17,10 +17,10 @@ with Testing Library. Jest users: the same shapes apply with `jest.mock` for `vi
 | --- | --- | --- |
 | Pure logic (zod schemas, formatting, i18n, guards, crypto, route handlers with mocked seams) | `*.test.ts` or `*.test.tsx`, or in `__tests__/` | node |
 | Component or hook with logic | `*.dom.test.tsx`, first line `// @vitest-environment jsdom` | jsdom |
-| Code that touches Cloudflare bindings | `*.workerd.test.ts` | Workers pool (see `cloudflare-workers.md`) |
+| Code that touches Cloudflare bindings | `*.workers.test.ts` | the Workers runtime (see `cloudflare-workers.md`) |
 | A user journey on the built app | `e2e/*.spec.ts` | Playwright, real Chromium (see `e2e-playwright.md`) |
 
-Exclude `*.workerd.test.ts` from the node run (`exclude: ['src/**/*.workerd.test.ts']`). Put a test where the code under test runs in
+Exclude the Workers tests from the node run (`exclude: ['src/**/*.workers.test.ts']`). Put a test where the code under test runs in
 production: database code against a real database, never in a node test with a fake one.
 
 Keep one vitest config per package, with `environment: 'node'` as the default and jsdom opted into per file by the docblock. If the
@@ -43,17 +43,18 @@ project has a shared setup file or a shared test-timeout constant, reuse it inst
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const hoisted = vi.hoisted(() => ({ applyDiscount: vi.fn() }));
-vi.mock('../invoiceActions', () => ({ applyDiscountAction: hoisted.applyDiscount }));
+const hoisted = vi.hoisted(() => ({ applyCoupon: vi.fn() }));
+vi.mock('../cartActions', () => ({ applyCouponAction: hoisted.applyCoupon }));
 
 afterEach(cleanup);
 
-it('sends the discount in cents after the user confirms', async () => {
-    hoisted.applyDiscount.mockResolvedValue('ok');
-    render(<DiscountForm locale="en" invoice={invoice} />);
-    fireEvent.click(screen.getByRole('button', { name: copy.en.applyDiscount }));
-    await waitFor(() => expect(hoisted.applyDiscount).toHaveBeenCalledTimes(1));
-    expect(hoisted.applyDiscount).toHaveBeenCalledWith({ invoiceId: 'inv-1', discountCents: 32_500 });
+it('sends the coupon code once after the user applies it', async () => {
+    hoisted.applyCoupon.mockResolvedValue('ok');
+    render(<CouponForm locale="en" cartId="cart-1" />);
+    fireEvent.change(screen.getByLabelText(copy.en.couponLabel), { target: { value: 'SPRING10' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.en.applyCoupon }));
+    await waitFor(() => expect(hoisted.applyCoupon).toHaveBeenCalledTimes(1));
+    expect(hoisted.applyCoupon).toHaveBeenCalledWith({ cartId: 'cart-1', code: 'SPRING10' });
 });
 ```
 

@@ -23,6 +23,9 @@ against them.
   `noFallthroughCasesInSwitch`, `isolatedModules`, a current ES target, and `moduleResolution: bundler` for bundled apps. Framework apps
   (Next.js) keep the framework's own tsconfig and layer these flags on. Use the current stable TypeScript. `@total-typescript/ts-reset` is
   optional; it makes `JSON.parse` and `.json()` return `unknown`, not `any`.
+- TypeScript 6 changed defaults (`strict` on, `types: []`, `module: esnext`) and deprecated `moduleResolution: node10`, `baseUrl` as a
+  lookup root, `target: es5` and `--outFile`; TypeScript 7, the native compiler, drops them. Write `strict` and `types` explicitly so
+  the config means the same on every version, and replace `baseUrl` path tricks with `paths` or package `imports`.
 - ESLint: typescript-eslint `strictTypeChecked` plus `stylisticTypeChecked` (the typed presets). Rules worth keeping as errors in
   non-test source: `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment`, `no-unsafe-type-assertion`,
   `no-unsafe-assignment/member-access/call/return/argument`, `no-unnecessary-condition`, `explicit-module-boundary-types`,
