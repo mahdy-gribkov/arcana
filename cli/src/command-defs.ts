@@ -376,7 +376,7 @@ export const COMMANDS: CommandDef[] = [
     description: "Export installed skills as a manifest",
     group: "WORKFLOW",
     options: [
-      { flags: "--sbom", description: "Export as SPDX-lite software bill of materials" },
+      { flags: "--sbom", description: "Export as an SPDX 2.3 JSON software bill of materials" },
       { flags: "-j, --json", description: "Output as JSON (default)" },
     ],
     module: "./commands/export-cmd.js",

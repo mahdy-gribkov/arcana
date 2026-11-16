@@ -95,6 +95,7 @@
     "@types/node": "^25.3.0",
     "@types/semver": "^7.7.1",
     "@vitest/coverage-v8": "^4.0.18",
+    "ajv": "^8.20.0",
     "eslint": "^10.0.2",
     "prettier": "^3.8.1",
     "typescript": "^5.7.3",

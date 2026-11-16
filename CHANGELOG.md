@@ -11,7 +11,11 @@ scan); read 5.0.0 below for the breaking changes.
 - go-dev eval rubric: the table test must not discard an error, and a fuzz target that only checks for panics may (in
   the v5.0.0 tag, missing from its notes).
 - `CITATION.cff`: `cff-version` is the schema version 1.2.0 and `version` is the release; a release test pins both.
-- `arcana export --sbom`: the SPDX document namespace is a UUID under the GitHub repo instead of `arcana.dev`.
+- `arcana export --sbom` writes valid SPDX 2.3 JSON: document `SPDXID`, `creationInfo` (created, creators), a
+  `DESCRIBES` relationship per skill, and per package `SPDXID`, `versionInfo`, `downloadLocation`, supplier, licence
+  and the lockfile hash as a SHA256 checksum. The old SPDX-lite keys (`createdAt`, package `version`, `source`,
+  `hash`) are gone. The namespace is a UUID under the GitHub repo instead of `arcana.dev`. A test validates the
+  output against the official SPDX 2.3 JSON schema.
 
 ### Changed
 - Author address is `mahdyg@sporesec.com`; the README author line carries the full name in English and Hebrew.
