@@ -107,6 +107,9 @@ describe("exportCommand", () => {
     expect(parsed.packages).toHaveLength(1);
     expect(parsed.packages[0].hash).toBe("abc123def456");
     expect(parsed.packages[0].name).toBe("my-skill");
+    expect(parsed.documentNamespace).toMatch(
+      /^https:\/\/github\.com\/mahdy-gribkov\/arcana\/sbom\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
   });
 
   it("defaults to JSON manifest format", async () => {

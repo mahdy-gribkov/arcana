@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { getInstallDir, readSkillMeta } from "../utils/fs.js";
 import { readLockfile } from "../utils/integrity.js";
+import { OFFICIAL_REPO_SLUG } from "../constants.js";
 
 interface SkillManifestEntry {
   name: string;
@@ -85,7 +87,8 @@ function exportSbom(dirs: string[]): void {
     spdxVersion: "SPDX-2.3",
     dataLicense: "CC0-1.0",
     name: "arcana-skills-sbom",
-    documentNamespace: `https://arcana.dev/sbom/${Date.now()}`,
+    // A unique URI under the project's own GitHub home.
+    documentNamespace: `https://github.com/${OFFICIAL_REPO_SLUG}/sbom/${randomUUID()}`,
     createdAt: new Date().toISOString(),
     packages,
   };
