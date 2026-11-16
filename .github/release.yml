@@ -16,12 +16,10 @@ changelog:
         - new-skill
     - title: New Features
       labels:
-        - feature
         - enhancement
     - title: Bug Fixes
       labels:
         - bug
-        - fix
     - title: Security
       labels:
         - security

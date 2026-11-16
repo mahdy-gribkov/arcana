@@ -1,10 +1,12 @@
+# The label set the issue templates and release.yml use. Nothing syncs this file: GitHub labels are
+# created by hand (gh label create) from it. Names match GitHub's defaults where they overlap.
 - name: breaking-change
   color: "d73a4a"
   description: "Introduces a breaking change"
 - name: new-skill
   color: "B5E655"
   description: "Adds a new skill to the marketplace"
-- name: feature
+- name: enhancement
   color: "a2eeef"
   description: "New feature or enhancement"
 - name: bug
@@ -19,10 +21,10 @@
 - name: chore
   color: "ededed"
   description: "Maintenance, CI, tooling"
-- name: good-first-issue
+- name: good first issue
   color: "7057ff"
   description: "Good for newcomers"
-- name: help-wanted
+- name: help wanted
   color: "008672"
   description: "Extra attention needed"
 - name: dependencies
