@@ -2,9 +2,14 @@
 
 ## Before Bumping a Version
 
-Run the full gate set from `cli/`. It is the same set CI runs:
+Run the full gate set from `cli/`. It is the same set CI runs. The skill script tests need the Python packages in
+`skills/*/scripts/requirements.txt` (Pillow for design-doc). Install them into a project-local `.venv` (git-ignored),
+never into the system Python. CI uses Python 3.13:
 
 ```bash
+python3.13 -m venv ../.venv   # or: uv venv --seed --python 3.13 ../.venv
+for req in ../skills/*/scripts/requirements.txt; do ../.venv/bin/python -m pip install -r "$req"; done
+source ../.venv/bin/activate  # check-skills.sh runs the python3 on PATH
 pnpm install --frozen-lockfile
 pnpm run ci
 ```
