@@ -38,7 +38,7 @@ Providers retire models on published schedules; watch their deprecation pages an
 
 ## Token budgets and context
 
-- Always set the output limit (`max_tokens`, `max_output_tokens`), sized to the longest legitimate answer.
+- Always set the response length limit (`max_tokens`, `max_output_tokens`), sized to the longest legitimate answer.
 - Count input tokens with the provider's token counting endpoint when you need an exact number; other providers' tokenizers give wrong
   counts.
 - Long conversations: keep the system prompt and the recent turns, and replace older turns with a summary, or use the provider's
@@ -53,7 +53,7 @@ Providers retire models on published schedules; watch their deprecation pages an
 2. Pick the smallest model that passes the evaluation set for each route; a single model with a lower effort or reasoning setting is
    often cheaper than a cascade of models.
 3. Batch offline work.
-4. Record input, output and cached tokens per request, per route and per user, and alert on spend per day.
+4. Record token counts (input, cached and generated) per request, per route and per user, and alert on spend per day.
 5. Stop runaway loops: cap tool rounds, total tokens per task, and retries.
 
 Prices change; read them from the provider's pricing page when estimating, and never hardcode them in code paths that bill users.

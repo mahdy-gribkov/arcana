@@ -1,247 +1,259 @@
-# CI/CD Pipeline Templates
+# Pipeline templates
 
-## GitHub Actions: Node.js Full Pipeline
+Every workflow below starts from the rules in `../SKILL.md`: read-only `permissions` at the top, a timeout per job, lockfile installs.
+Action majors are the latest as of November 2026; pin by SHA where the repository requires it.
+
+## Contents
+- Node.js with pnpm: parallel checks, build once
+- Python with uv
+- Go
+- Matrices
+- Caching
+- Artifacts between jobs
+- Reusable workflows and composite actions
+- Path filters and monorepos
+- GitLab CI
+
+## Node.js with pnpm: parallel checks, build once
 
 ```yaml
 name: CI
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, typecheck, test]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup          # composite action below
+      - run: pnpm run ${{ matrix.task }}
 
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+```
+
+## Python with uv
+
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python-version: ['3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv python install ${{ matrix.python-version }}
+      - run: uv sync --locked --python ${{ matrix.python-version }}
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      - run: uv run pytest --cov
+```
+
+## Go
+
+```yaml
+jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
         with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test -- --coverage
-      - uses: actions/upload-artifact@v4
-        with:
-          name: coverage
-          path: coverage/
-
-  build:
-    needs: [lint, test]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    environment: production
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - run: echo "Deploy to production"
-```
-
-## GitHub Actions: Go Pipeline
-
-```yaml
-name: CI
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.26"
-          cache: true
+          go-version-file: go.mod            # caches the module and build caches by default
       - run: go vet ./...
-      - run: go test -race -coverprofile=coverage.out ./...
-      - run: go build ./...
+      - run: go test -race -count=1 ./...
 
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - uses: golangci/golangci-lint-action@v9
         with:
-          go-version: "1.26"
-      - uses: golangci/golangci-lint-action@v4
-        with:
-          version: latest
+          version: v2.15.0                   # pin; the same version runs locally (see the go-dev skill)
 
-  security:
+  vulncheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: golang/govulncheck-action@v1
         with:
-          go-version: "1.26"
-      - run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
-          govulncheck ./...
+          go-version-file: go.mod
 ```
 
-## GitHub Actions: Docker Build and Push
+## Matrices
 
 ```yaml
-name: Docker
+strategy:
+  fail-fast: false                 # see every failing combination, not just the first
+  matrix:
+    os: [ubuntu-latest, windows-latest, macos-latest]
+    node: [24, 26]
+    exclude:
+      - os: macos-latest
+        node: 24
+```
+
+Test the runtime versions you support (for Node.js, the active and maintenance LTS lines) and the operating systems users run. macOS
+and Windows runners cost more minutes than Linux; keep them to the jobs that need them.
+
+## Caching
+
+- `setup-node` (`cache: pnpm`), `setup-python`, `setup-go` and `setup-uv` cache dependency downloads keyed by the lockfile. Prefer them
+  over hand-written `actions/cache` steps.
+- Key a custom cache on the lockfile hash (`hashFiles('**/pnpm-lock.yaml')`), never on `github.sha`, and add `restore-keys` for a
+  partial match.
+- GitHub evicts caches beyond the repository's cache size limit (10 GB by default), least recently used first. Caches from the
+  default branch are visible to every branch; a cache written on another branch or a pull request is visible only there.
+- Docker layers: `cache-from: type=gha` and `cache-to: type=gha,mode=max` with `docker/build-push-action` (see
+  `security-and-delivery.md`).
+
+## Artifacts between jobs
+
+Build once and pass the result on: `actions/upload-artifact` in the build job, `actions/download-artifact` (`@v8`) in later jobs.
+Artifacts are for files between jobs and for reports; caches are for dependency downloads. Give artifacts a short `retention-days`.
+
+## Reusable workflows and composite actions
+
+```yaml
+# .github/actions/setup/action.yml (composite: shared steps)
+name: Setup
+description: Install pnpm, Node.js and dependencies
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash                          # every run step in a composite action names its shell
+```
+
+```yaml
+# .github/workflows/deploy-reusable.yml (reusable: a whole job)
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+    secrets:
+      DEPLOY_TOKEN: { required: true }
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
-            ghcr.io/${{ github.repository }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - run: ./scripts/deploy.sh
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 ```
 
-## GitLab CI: Full Pipeline
+Pass secrets explicitly to reusable workflows. `secrets: inherit` hands every secret of the caller to the callee; use it only for
+workflows in the same repository that need them.
+
+## Path filters and monorepos
 
 ```yaml
-stages:
-  - test
-  - build
-  - deploy
+on:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+```
+
+A path-filtered workflow that is a required status check never reports on a docs-only pull request, which blocks the merge. Either
+filter inside the job (a `changes` job with `dorny/paths-filter` and `if:` conditions) or make the required check a summary job that
+always runs. In a monorepo, run only the affected packages (`pnpm --filter "...[origin/main]" test`, `turbo run test --affected`,
+`nx affected`).
+
+## GitLab CI
+
+```yaml
+stages: [test, build, deploy]
+
+default:
+  interruptible: true
 
 variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-
-cache:
-  key: "$CI_COMMIT_REF_SLUG"
-  paths:
-    - .cache/pip
-    - node_modules/
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
 
 test:
   stage: test
-  image: python:3.14
+  image: ghcr.io/astral-sh/uv:python3.14-trixie-slim
+  cache:
+    key:
+      files: [uv.lock]
+    paths: [.uv-cache]
   script:
-    - pip install -r requirements.txt
-    - pytest --cov=src --junitxml=report.xml
+    - uv sync --locked
+    - uv run pytest --junitxml=report.xml
   artifacts:
     reports:
       junit: report.xml
 
 build:
   stage: build
-  image: docker:24
-  services:
-    - docker:24-dind
+  image: docker:29
+  services: ["docker:29-dind"]
   script:
-    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
-    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-deploy-staging:
-  stage: deploy
-  image: alpine:latest
-  script:
-    - echo "Deploy to staging"
-  environment:
-    name: staging
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 deploy-production:
   stage: deploy
-  image: alpine:latest
-  script:
-    - echo "Deploy to production"
-  environment:
-    name: production
+  environment: production
+  script: ["./scripts/deploy.sh"]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
 ```
 
-## GitHub Actions: Python Pipeline
-
-```yaml
-name: CI
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        python-version: ["3.11", "3.14"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: "pip"
-      - run: pip install -r requirements.txt
-      - run: pytest --cov=src --cov-report=xml --cov-fail-under=80
-      - run: ruff check .
-```
+Differences from GitHub Actions: `stages` set the order and jobs in one stage run in parallel; caches are per runner unless a
+distributed cache is configured; `artifacts` pass files between stages; `rules` replace `if:` and path filters (`rules: changes:`);
+protected variables reach only protected branches and tags.

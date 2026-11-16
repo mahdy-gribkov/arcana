@@ -1,4 +1,7 @@
-# Branching Models
+# Branching models
+
+Pick the model the release process needs, write it in `CONTRIBUTING.md`, and enforce it with branch protection rather than
+habit. Team sizes and frequencies below are rules of thumb, not limits.
 
 ## Trunk-Based Development (Recommended)
 
@@ -20,7 +23,7 @@ main ─────●────●────●────●────
 
 **Workflow:**
 ```bash
-git checkout -b feat/user-profile
+git switch -c feat/user-profile origin/main
 # Work in small increments
 git commit -m "feat(profile): add avatar upload"
 git fetch origin && git rebase origin/main
@@ -83,19 +86,18 @@ develop ──●────●────●────●────●   
 **Workflow:**
 ```bash
 # Feature
-git checkout develop
-git checkout -b feature/payment-integration
+git switch -c feature/payment-integration develop
 # ... work ...
-git checkout develop
+git switch develop
 git merge --no-ff feature/payment-integration
 
 # Release
-git checkout -b release/1.2.0 develop
-# Fix bugs in release branch
-git checkout main
+git switch -c release/1.2.0 develop
+# Fix bugs in the release branch
+git switch main
 git merge --no-ff release/1.2.0
 git tag -a v1.2.0 -m "Release v1.2.0"
-git checkout develop
+git switch develop
 git merge --no-ff release/1.2.0
 ```
 
