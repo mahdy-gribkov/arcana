@@ -9,7 +9,8 @@ import unittest
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # a stray __pycache__ would fail the skill gate (.pyc is banned)
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+SCRIPTS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS_DIR))
 import excalidraw_lib as lib  # noqa: E402
 
 
@@ -94,7 +95,7 @@ class ExcalidrawLibTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             lib.container(0, 0, 60, 100, "a container title that is too wide", *lib.APP)
         with self.assertRaises(AssertionError):
-            lib.rnode(0, 0, 60, "packages/ui", "ComponentWithALongName", *lib.APP)
+            lib.rnode(0, 0, 60, "packages/widgets", "ComponentWithALongName", *lib.APP)
 
     def test_check_raises_layout_error_listing_the_defects(self):
         self.two_nodes()
@@ -139,10 +140,10 @@ class ExcalidrawLibTests(unittest.TestCase):
 
     def test_every_primitive_composes_into_a_clean_diagram(self):
         lib.banner(0, -60, "All primitives")
-        outer = lib.container(0, 0, 900, 420, "apps/admin", *lib.APP)
+        outer = lib.container(0, 0, 900, 420, "services/orders", *lib.APP)
         lib.band(20, 330, 860, 80, "trust boundary")
-        a = lib.rnode(30, 50, 260, "apps/admin", "saveBooking()", *lib.APP)
-        d = lib.cylinder(620, 50, 220, 80, "D1 bookings", *lib.STORE)
+        a = lib.rnode(30, 50, 260, "services/orders", "placeOrder()", *lib.APP)
+        d = lib.cylinder(620, 50, 220, 80, "orders db", *lib.STORE)
         decision = lib.diamond(450, 90, 140, 90, "valid?", *lib.OPEN)
         lib.ellipse(30, 180, 200, 70, "event", *lib.USER)
         lib.block(300, 180, 260, "Setup", ["secret A", "binding B"], *lib.CONFIG)

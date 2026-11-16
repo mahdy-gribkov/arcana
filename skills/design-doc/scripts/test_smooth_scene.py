@@ -16,8 +16,8 @@ from smooth_scene import smooth  # noqa: E402
 class SmoothSceneTests(unittest.TestCase):
     def build_scene(self, directory):
         lib.reset()
-        lib.container(0, 0, 400, 200, "apps/admin", *lib.APP)
-        lib.node(30, 60, 140, 50, "saveBooking", *lib.WORKER)
+        lib.container(0, 0, 400, 200, "services/orders", *lib.APP)
+        lib.node(30, 60, 140, 50, "placeOrder", *lib.WORKER)
         path = Path(directory) / "scene.excalidraw"
         lib.write(str(path))
         return path

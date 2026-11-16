@@ -20,7 +20,7 @@ Spans components: {{yes or no}}
 {{The chosen option and why it beats the others. Name what is deliberately not done, and what this change makes dead and deletes.}}
 
 ### Invariants
-- {{A property that must hold after the change, for example "a client reads only their own rows" or "one payment request per milestone".}}
+- {{A property that must hold after the change, for example "a client reads only their own rows" or "one charge per order".}}
 - {{Each invariant names the test, gate or constraint that holds it.}}
 
 ### Failure modes

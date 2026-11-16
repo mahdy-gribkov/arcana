@@ -38,7 +38,8 @@ test('flags secrets and never prints their value', () => {
     assert.equal(found[0].rule, 'secret-github-token');
     assert.equal(found[0].excerpt, '[redacted]');
     assert.ok(!JSON.stringify(found).includes(token));
-    assert.deepEqual(rules('AKIAABCDEFGHIJKLMNOP'), ['secret-aws-key']);
+    // Built at run time so repository secret scanners do not report the fixture itself.
+    assert.deepEqual(rules(['AKIA', 'ABCDEFGHIJKLMNOP'].join('')), ['secret-aws-key']);
     assert.deepEqual(rules('-----BEGIN RSA PRIVATE KEY-----'), ['secret-private-key']);
     assert.deepEqual(rules('password = "hunter2hunter2hunter2"'), ['secret-assignment']);
     assert.deepEqual(rules('const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123"'), ['secret-jwt']);

@@ -11,23 +11,23 @@ const here = dirname(fileURLToPath(import.meta.url));
 const EM_DASH = String.fromCharCode(0x2014);
 
 const SECTIONS = {
-    problem: 'Clients cannot see which milestone a payment request belongs to, so they ask by message.',
-    evidence: 'The portal list drops the milestone name: src/components/PaymentScheduleCard.tsx:42 (read at commit 5d82168). Issue #440.',
-    'options considered': '1. **Show the milestone name in the card**: small change, no new data.\n2. **Add a separate milestone page**: more work, a new route.\n3. **Do nothing**: clients keep asking.',
-    decision: 'Show the milestone name in the card, because it needs no new data and keeps one list.',
-    invariants: '- A client reads only their own payment rows (the row-level policy stays unchanged).',
-    'failure modes': '- A milestone with no name renders the schedule row title instead of an empty cell.',
-    observability: 'The existing e2e on the payments list fails when the name is missing; no new log line.',
+    problem: 'Customers cannot see which shipment an order line belongs to, so they ask support by email.',
+    evidence: 'The order list drops the shipment label: src/components/OrderSummary.tsx:42 (read at commit 5d82168). Issue #440.',
+    'options considered': '1. **Show the shipment label in the summary**: small change, no new data.\n2. **Add a separate shipments page**: more work, a new route.\n3. **Do nothing**: customers keep asking.',
+    decision: 'Show the shipment label in the summary, because it needs no new data and keeps one list.',
+    invariants: '- A customer reads only their own order rows (the row-level policy stays unchanged).',
+    'failure modes': '- A shipment with no label renders the order line title instead of an empty cell.',
+    observability: 'The existing e2e on the order list fails when the label is missing; no new log line.',
     rollback: 'Revert the one commit. No migration, no data change, so nothing to restore.',
 };
 
 function note({ spans = 'no', omit = [], override = {}, extra = '', level = '##' } = {}) {
     const sub = level + '#';
     const sections = { ...SECTIONS, ...override };
-    if (spans === 'yes' && override.diagram === undefined) sections.diagram = '![Flow](payments/overview.png)\nSource: payments/overview.excalidraw';
+    if (spans === 'yes' && override.diagram === undefined) sections.diagram = '![Flow](orders/overview.png)\nSource: orders/overview.excalidraw';
     const body = Object.entries(sections).filter(([name]) => !omit.includes(name))
         .map(([name, text]) => `${sub} ${name[0].toUpperCase()}${name.slice(1)}\n${text}\n`).join('\n');
-    return `# Plan\n\nintro\n\n${level} Design note: milestone name on the payment card\n\nStatus: proposed\nDate: 2026-10-21\nSpans components: ${spans}\n\n${body}\n${extra}`;
+    return `# Plan\n\nintro\n\n${level} Design note: shipment label on the order summary\n\nStatus: proposed\nDate: 2026-10-21\nSpans components: ${spans}\n\n${body}\n${extra}`;
 }
 
 test('a complete note passes with no errors and no warnings', () => {
@@ -39,7 +39,7 @@ test('a complete note passes with no errors and no warnings', () => {
 test('a note that spans components passes only with a diagram section holding an image or a .excalidraw path', () => {
     assert.deepEqual(checkNote(note({ spans: 'yes' })).errors, []);
     assert.ok(checkNote(note({ spans: 'yes', omit: ['diagram'] }), {}).errors.some((error) => /section "diagram" is missing/.test(error)));
-    const prose = checkNote(note({ spans: 'yes', override: { diagram: 'The flow goes from the portal to the admin through the queue.' } }));
+    const prose = checkNote(note({ spans: 'yes', override: { diagram: 'The flow goes from the storefront to the order service through the queue.' } }));
     assert.ok(prose.errors.some((error) => /no image link and no \.excalidraw path/.test(error)));
 });
 
@@ -91,13 +91,13 @@ test('a note works at any heading level and ignores headings inside code fences'
 });
 
 test('warnings: a decision without a reason, evidence without a source, failure modes without a list', () => {
-    assert.ok(checkNote(note({ override: { decision: 'Show the milestone name in the payment card as the answer.' } })).warnings.some((warning) => /never says why/.test(warning)));
-    assert.ok(checkNote(note({ override: { evidence: 'The portal list drops the milestone name and clients ask by message about it.' } })).warnings.some((warning) => /cites no URL/.test(warning)));
-    assert.ok(checkNote(note({ override: { 'failure modes': 'A milestone with no name renders the schedule row title instead of an empty cell.' } })).warnings.some((warning) => /no list items/.test(warning)));
+    assert.ok(checkNote(note({ override: { decision: 'Show the shipment label in the order summary as the answer.' } })).warnings.some((warning) => /never says why/.test(warning)));
+    assert.ok(checkNote(note({ override: { evidence: 'The order list drops the shipment label and customers ask support about it.' } })).warnings.some((warning) => /cites no URL/.test(warning)));
+    assert.ok(checkNote(note({ override: { 'failure modes': 'A shipment with no label renders the order line title instead of an empty cell.' } })).warnings.some((warning) => /no list items/.test(warning)));
 });
 
 test('evidence recognises a URL, a file:line, a commit hash and an issue number, and not a plain number', () => {
-    for (const text of ['see https://example.com/regulation/section-4 read 2026-10-21', 'see src/admin/actions.ts:120 for the call', 'see commit b3e76c6e4 for the cut', 'tracked in #459 for later work']) {
+    for (const text of ['see https://example.com/regulation/section-4 read 2026-10-21', 'see src/orders/actions.ts:120 for the call', 'see commit b3e76c6e4 for the cut', 'tracked in #459 for later work']) {
         assert.deepEqual(checkNote(note({ override: { evidence: text } })).warnings, [], text);
     }
     assert.ok(checkNote(note({ override: { evidence: 'The amount is 1234567 shekels over a long time frame.' } })).warnings.some((warning) => /cites no URL/.test(warning)));
@@ -113,7 +113,7 @@ test('dashes, emoji and placeholders are errors; placeholders can be allowed for
 test('the shipped template has every required section and trips only the placeholder rule', () => {
     const template = readFileSync(join(here, '..', 'assets', 'design-note.md'), 'utf8')
         .replace('Date: {{YYYY-MM-DD}}', 'Date: 2026-10-21').replace('Spans components: {{yes or no}}', 'Spans components: yes')
-        .replace(/\{\{Only when Spans[^\n]*\}\}/, '![Flow](payments/overview.png) payments/overview.excalidraw');
+        .replace(/\{\{Only when Spans[^\n]*\}\}/, '![Flow](orders/overview.png) orders/overview.excalidraw');
     assert.deepEqual(checkNote(template, { allowPlaceholders: true }).errors, []);
     assert.deepEqual(checkNote(template).errors.filter((error) => !/placeholder/.test(error)), []);
     assert.ok(checkNote(template).errors.some((error) => /placeholder/.test(error)));

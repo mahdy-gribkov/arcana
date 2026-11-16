@@ -1,296 +1,69 @@
 ---
 name: scraping-automation
-description: "Build resilient web scrapers with Playwright and Puppeteer: browser contexts, rate limiting, proxy rotation, retries, structured data extraction, and respectful crawling. Use when writing or debugging a scraper, crawler, or browser automation script, extracting data from pages or APIs, handling dynamic content, selectors that break, blocked requests, or when the user mentions Playwright, Puppeteer, scraping, or crawling."
-user-invocable: true
-argument-hint: "[url] [--headless] [--proxy] [--stealth]"
+description: "Builds and fixes respectful web scrapers and browser automation with Playwright (and Puppeteer): checking for an API or feed first, robots.txt and terms, per-host rate limits and backoff, waiting on rendered content, resilient selectors with fallbacks, schema-validated extraction, pagination and infinite scroll, retries, caching and structured output. Use when writing or debugging a scraper, crawler or browser automation script, extracting data from pages that render with JavaScript, selectors break after a redesign, requests get 403 or 429 responses, or someone mentions Playwright, Puppeteer, scraping or crawling. Not for end-to-end tests of your own app (testing), cleaning data after it is collected, or bypassing logins, paywalls, CAPTCHAs or bot protection."
 ---
 
-# Scraping Automation Skill
+# Scraping and browser automation
 
-Build production-grade web scrapers with anti-detection, resilient extraction, and respectful crawling patterns.
+Collect only what you may collect, as gently as the site needs, and fail loudly when the page changes. Before writing code, look for
+an official API, a JSON endpoint the page itself calls, a feed or sitemap, or a data export; any of them beats parsing HTML.
 
-## Browser Context and Stealth Mode
+## Rules
 
-**BAD:** Default browser fingerprint exposes automation.
+1. **Permission first**: read `robots.txt` and the site's terms, skip disallowed paths, and stop if the terms forbid automated access.
+   Personal data needs a lawful basis under the privacy law that applies to you.
+2. **Identify yourself**: a stable, honest User-Agent with a contact URL or email. Do not rotate fake browser fingerprints or proxies to
+   get around blocks.
+3. **Throttle per host**: one request at a time per host with a delay (a second or more), and back off on 429 and 503, honouring
+   `Retry-After`. A 403 means stop and ask for access, not retry harder.
+4. **Never bypass access controls**: no login sharing, paywall circumvention, CAPTCHA solving or bot-protection evasion.
+5. **Wait for the content, not the clock**: wait for the element or response you need; no fixed sleeps and no `networkidle`.
+6. **Validate every record** against a schema and fail on missing required fields, so a redesign is noticed the day it ships.
+7. **Cache responses** so reruns and retries do not hit the site again.
 
-```typescript
-// Detectable as bot, no stealth configuration
-const browser = await playwright.chromium.launch();
-const page = await browser.newPage();
-await page.goto('https://example.com');
+## Resilient selectors
+
+BAD: generated class names and positional paths that change with every deploy.
+
+```ts
+const price = await page.locator('#root > div:nth-child(3) > div > p.css-9x8y7z').textContent()
 ```
 
-**GOOD:** Stealth mode with randomized fingerprints.
+GOOD: stable hooks first (structured data, data attributes, roles and labels), with a fallback chain and a loud failure.
 
-```typescript
-import { chromium } from 'playwright-extra';
-import stealth from 'puppeteer-extra-plugin-stealth';
+```ts
+import type { Locator, Page } from 'playwright'
 
-chromium.use(stealth());
-
-const browser = await chromium.launch({
-  headless: true,
-  args: [
-    '--disable-blink-features=AutomationControlled',
-    '--disable-dev-shm-usage' // only needed in small containers; never add --no-sandbox on a machine you also browse with
-  ]
-});
-
-const context = await browser.newContext({
-  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-  viewport: { width: 1920, height: 1080 },
-  locale: 'en-US',
-  timezoneId: 'America/New_York',
-  permissions: ['geolocation'],
-  geolocation: { latitude: 40.7128, longitude: -74.0060 },
-  colorScheme: 'light'
-});
-
-const page = await context.newPage();
-// Playwright discourages 'networkidle'. Wait for the element you need instead.
-await page.goto('https://example.com', { waitUntil: 'domcontentloaded' });
-await page.locator('h1').waitFor();
-```
-
-## Proxy Rotation and IP Management
-
-**BAD:** Single IP for high-volume scraping triggers rate limits.
-
-```python
-# No proxy rotation, easy to block
-async with async_playwright() as p:
-    browser = await p.chromium.launch()
-    page = await browser.new_page()
-    for url in urls:
-        await page.goto(url)  # Same IP for all requests
-```
-
-**GOOD:** Rotating proxies with session management.
-
-```python
-import random
-from playwright.async_api import async_playwright
-
-import json
-import os
-
-# Proxy credentials come from the environment (a JSON list), never from source code.
-# PROXY_LIST='[{"server": "http://proxy1.example.com:8080", "username": "...", "password": "..."}]'
-proxies = json.loads(os.environ['PROXY_LIST'])
-
-async def scrape_with_rotation(urls):
-    async with async_playwright() as p:
-        for url in urls:
-            proxy = random.choice(proxies)
-            browser = await p.chromium.launch(proxy=proxy)
-
-            context = await browser.new_context(
-                user_agent=random.choice(USER_AGENTS),
-                viewport={'width': random.randint(1366, 1920), 'height': random.randint(768, 1080)}
-            )
-
-            page = await context.new_page()
-            try:
-                await page.goto(url, timeout=30000)
-                data = await extract_data(page)
-                yield data
-            finally:
-                await browser.close()
-```
-
-## Resilient Selectors with Fallbacks
-
-**BAD:** Hardcoded selectors break when page structure changes.
-
-```typescript
-// Brittle, fails if class names change
-const title = await page.locator('.product-title-v2').textContent();
-const price = await page.locator('#price_123').textContent();
-```
-
-**GOOD:** Multiple selector strategies with fallback chain.
-
-```typescript
-async function extractWithFallback(page, selectors) {
+async function firstText(scope: Page | Locator, selectors: readonly string[]): Promise<string | null> {
   for (const selector of selectors) {
-    try {
-      const element = page.locator(selector);
-      if (await element.count() > 0) {
-        return await element.first().textContent();
-      }
-    } catch (e) {
-      continue;
-    }
+    const match = scope.locator(selector).first()
+    if (await match.count()) return (await match.textContent())?.trim() ?? null
   }
-  return null;
+  return null
 }
 
-const title = await extractWithFallback(page, [
-  'h1[data-testid="product-title"]',
-  '.product-title',
-  'h1.title',
-  '//h1[contains(@class, "product")]'
-]);
-
-const price = await extractWithFallback(page, [
-  '[data-price]',
-  '.price-current',
-  'span:has-text("$")',
-  '//span[contains(text(), "$")]'
-]);
+const PRICE_SELECTORS = ['[itemprop="price"]', '[data-testid="price"]', '[data-price]'] as const
+const price = await firstText(card, PRICE_SELECTORS)
+if (price === null) throw new LayoutChangedError('price', page.url())
 ```
 
-## Structured Data Extraction Pipeline
+Check for JSON-LD first: `page.locator('script[type="application/ld+json"]')` often holds the product, price and availability in a
+stable, documented format.
 
-**BAD:** Inline extraction logic duplicated across scrapers.
+## Workflow
 
-```typescript
-const products = [];
-const items = await page.locator('.product-card').all();
-for (const item of items) {
-  products.push({
-    title: await item.locator('.title').textContent(),
-    price: await item.locator('.price').textContent()
-  });
-}
-```
+1. **Look for data before markup**: open DevTools, Network tab, and watch for the JSON requests the page makes; check for an API,
+   a sitemap and JSON-LD.
+2. **Check permission**: robots.txt for your user agent, the terms, and whether personal data is involved.
+3. **Write the extractor** for one page with a schema (`references/extraction.md`), and run it headed while developing.
+4. **Add crawling**: pagination, per-host throttling, retries with backoff, a response cache and a page limit
+   (`references/politeness-and-reliability.md`).
+5. **Store structured output** (JSON Lines or a database) with the source URL and fetch time on every record.
+6. **Monitor**: count records per run and alert when it drops or when required fields go missing.
 
-**GOOD:** Reusable extraction schema with validation.
+## Which reference
 
-```typescript
-interface ExtractionSchema {
-  fields: {
-    [key: string]: {
-      selectors: string[];
-      transform?: (val: string) => any;
-      required?: boolean;
-    };
-  };
-  listSelector?: string;
-}
-
-async function extract(page, schema: ExtractionSchema) {
-  const results = [];
-  const containers = schema.listSelector
-    ? await page.locator(schema.listSelector).all()
-    : [page];
-
-  for (const container of containers) {
-    const item: any = {};
-
-    for (const [key, config] of Object.entries(schema.fields)) {
-      const value = await extractWithFallback(container, config.selectors);
-
-      if (!value && config.required) {
-        throw new Error(`Required field ${key} not found`);
-      }
-
-      item[key] = config.transform ? config.transform(value) : value;
-    }
-
-    results.push(item);
-  }
-
-  return results;
-}
-
-// Usage
-const productSchema: ExtractionSchema = {
-  listSelector: '.product-card',
-  fields: {
-    title: { selectors: ['h2.title', '.product-name'], required: true },
-    price: {
-      selectors: ['[data-price]', '.price'],
-      transform: (v) => parseFloat(v.replace(/[^0-9.]/g, '')),
-      required: true
-    },
-    rating: {
-      selectors: ['.rating', '[data-rating]'],
-      transform: (v) => parseFloat(v)
-    },
-    availability: { selectors: ['.stock-status', '[data-stock]'] }
-  }
-};
-
-const products = await extract(page, productSchema);
-```
-
-## Pagination Handling
-
-**BAD:** Manual URL construction misses dynamic pagination.
-
-```typescript
-// Assumes page=N pattern, breaks with AJAX pagination
-for (let i = 1; i <= 10; i++) {
-  await page.goto(`https://example.com/products?page=${i}`);
-}
-```
-
-**GOOD:** Dynamic pagination detection with multiple strategies.
-
-```typescript
-async function scrapeAllPages(page, initialUrl, options = {}) {
-  const { maxPages = 100, waitForSelector = 'body' } = options;
-  const results = [];
-  let currentPage = 1;
-
-  await page.goto(initialUrl);
-
-  while (currentPage <= maxPages) {
-    await page.waitForSelector(waitForSelector);
-
-    const pageData = await extract(page, productSchema);
-    results.push(...pageData);
-
-    // Try multiple pagination strategies
-    let navigated = false;
-
-    // Strategy 1: Next button
-    const nextButton = page.locator('a:has-text("Next"), button:has-text("Next"), [aria-label="Next"]');
-    if (await nextButton.count() > 0 && await nextButton.first().isEnabled()) {
-      await nextButton.first().click();
-      await page.waitForLoadState('domcontentloaded');
-      navigated = true;
-    }
-
-    // Strategy 2: Page number links
-    if (!navigated) {
-      const nextPageLink = page.locator(`a:has-text("${currentPage + 1}")`);
-      if (await nextPageLink.count() > 0) {
-        await nextPageLink.first().click();
-        await page.waitForLoadState('domcontentloaded');
-        navigated = true;
-      }
-    }
-
-    // Strategy 3: Infinite scroll
-    if (!navigated) {
-      const previousHeight = await page.evaluate(() => document.body.scrollHeight);
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await page.waitForTimeout(2000);
-      const newHeight = await page.evaluate(() => document.body.scrollHeight);
-      navigated = newHeight > previousHeight;
-    }
-
-    if (!navigated) break;
-    currentPage++;
-  }
-
-  return results;
-}
-```
-
-## Respectful Crawling
-
-**BAD:** Parallel requests at full speed, no identification, ignoring the site's rules.
-
-**GOOD:** Rules before code.
-
-- Prefer an official API, feed, sitemap, or data export over scraping HTML.
-- Read `robots.txt` and the site's terms. Do not crawl disallowed paths.
-- Rate limit per host (for example one request per second or slower) and back off on 429 and 503 responses. Honor `Retry-After`.
-- Do not bypass logins, paywalls, or CAPTCHAs.
-- Collect only the fields you need. Personal data needs a legal basis; check the privacy law that applies to you.
-- Cache responses so a retry does not hit the site again.
-
-See references/advanced.md for extended examples.
+| Task | Read |
+| --- | --- |
+| Waiting for rendered content, selectors, JSON-LD and API interception, schema extraction, pagination and infinite scroll | `references/extraction.md` |
+| robots.txt, throttling, retries, caching, output, debugging, Playwright or Puppeteer, Python Playwright | `references/politeness-and-reliability.md` |

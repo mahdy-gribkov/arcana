@@ -5,13 +5,13 @@ Import this from a small generator script, build with the primitives, call check
     import sys; sys.path.insert(0, "<skill dir>/scripts")
     from excalidraw_lib import *
     reset()
-    banner(0, 0, "Booking confirmation flow")
-    admin = container(0, 60, 820, 300, "apps/admin", *APP)
-    save = rnode(30, 120, 300, "apps/admin", "saveBooking()", *APP)
-    mail = rnode(430, 120, 320, "packages/comms", "sendConfirmation()", *WORKER, dashed=True)
+    banner(0, 0, "Order receipt flow")
+    orders = container(0, 60, 820, 300, "services/orders", *APP)
+    save = rnode(30, 120, 300, "services/orders", "placeOrder()", *APP)
+    mail = rnode(430, 120, 320, "services/notify", "sendReceipt()", *WORKER, dashed=True)
     connect(save, "r", mail, "l", color=WORKER[1], lbl="enqueue")
     check()
-    write("booking.excalidraw")
+    write("orders.excalidraw")
 
 Grammar:
 - A container() is a big hatched boundary box (an app, a package, a worker). A node, rnode, diamond, ellipse or cylinder is a leaf.
@@ -54,7 +54,7 @@ class LayoutError(Exception):
 
 
 def reset():
-    """Clear module state so one process can build several diagrams."""
+    """Empty every registry so the next diagram built in this process starts from a blank scene."""
     els.clear()
     TEXT_HOME.clear()
     ARROWS.clear()
@@ -89,9 +89,10 @@ def _base(**kw):
 
 def _shape(kind, x, y, w, h, fill, stroke, emph=False, dashed=False, hatch=False, leaf=True):
     i = _rid()
+    fill_pattern = 'cross-hatch' if hatch else 'solid'
     els.append(_base(id=i, type=kind, x=x, y=y, width=w, height=h, backgroundColor=fill, strokeColor=stroke,
                      strokeWidth=4 if emph else 2, strokeStyle='dashed' if dashed else 'solid',
-                     fillStyle='cross-hatch' if hatch else 'solid',
+                     fillStyle=fill_pattern,
                      roundness=({'type': 3} if kind == 'rectangle' else None)))
     (LEAVES if leaf else CONTAINERS).add(i)
     return dict(id=i, x=x, y=y, w=w, h=h, k=kind)
@@ -307,6 +308,11 @@ def connect(g1, s1, g2, s2, color=SUB, dashed=False, dotted=False, lbl='', f1=0.
     arrow(pts, color=color, dashed=dashed, dotted=dotted, lbl=lbl, ends=(g1, g2), lbl_side=lbl_side)
 
 
+def _at(element):
+    """Position tag used in defect messages, for example @(120,40)."""
+    return f"@({int(element['x'])},{int(element['y'])})"
+
+
 def _bbox(e):
     return (e['x'], e['y'], e['x'] + e.get('width', 0), e['y'] + e.get('height', 0))
 
@@ -399,7 +405,7 @@ def problems():
             if host in ends:
                 continue
             if any(_seg_rect(s[0], s[1], _bbox(t), pad=1) for s in _segments(pts)):
-                out.append(f"ARROW-OVER-TEXT {t['text'][:22]!r} @({int(t['x'])},{int(t['y'])})")
+                out.append(f"ARROW-OVER-TEXT {t['text'][:22]!r} {_at(t)}")
     for e in texts:  # a line wider than its box will wrap and overflow
         for line in e['text'].split('\n'):
             if len(line) * e['fontSize'] * FACT > e['width'] + 2:

@@ -39,8 +39,8 @@ class ExportSceneTests(unittest.TestCase):
         return path
 
     def test_exports_the_fixed_canvas_with_fills_where_the_scene_puts_them(self):
-        path = self.scene(lambda: (lib.node(100, 100, 200, 80, "saveBooking", *lib.APP),
-                                   lib.cylinder(600, 100, 200, 80, "D1", *lib.STORE)))
+        path = self.scene(lambda: (lib.node(100, 100, 200, 80, "placeOrder", *lib.APP),
+                                   lib.cylinder(600, 100, 200, 80, "orders db", *lib.STORE)))
         out = self.dir / "out.png"
         export(path, out)
         image = Image.open(out).convert("RGB")
@@ -64,7 +64,7 @@ class ExportSceneTests(unittest.TestCase):
 
     def test_text_is_drawn_inside_its_node(self):
         out = self.dir / "out.png"
-        export(self.scene(lambda: lib.node(100, 100, 300, 80, "saveBooking", *lib.APP)), out)
+        export(self.scene(lambda: lib.node(100, 100, 300, 80, "placeOrder", *lib.APP)), out)
         image = Image.open(out).convert("RGB")
         inside = {image.getpixel((x, y)) for x in range(110, 390) for y in range(120, 160)}
         self.assertGreater(len(inside), 1, "the label must add pixels that differ from the fill")

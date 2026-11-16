@@ -8,7 +8,7 @@ Contents: choose the diagram, the generator, grammar, palette, API, export.
 
 - **Altitude.** A component sketch (3 to 8 leaf nodes, one flow, no containers) answers "how do A and B talk". A subsystem view (a container or two, only the leaves that matter, one or two flows) answers "how does X work". A full HLD (every owning container, the services that matter, the real queue and topic edges) answers "document the architecture". When the ask is ambiguous, build the smaller one and offer to expand.
 - **Scope boundary.** Say what is in and what is out. Anything not on the list stays off the canvas.
-- **One altitude, consistently.** If one leaf carries `apps/admin` as its home tag, they all carry a home tag. One edge vocabulary, one colour meaning throughout.
+- **One altitude, consistently.** If one leaf carries `services/orders` as its home tag, they all carry a home tag. One edge vocabulary, one colour meaning throughout.
 
 Two altitudes (an overview and a drill-down) means two diagrams.
 
@@ -21,17 +21,17 @@ import sys; sys.path.insert(0, r"<skill-dir>/scripts")
 from excalidraw_lib import *
 
 reset()
-banner(0, 0, "Booking confirmation flow")
-admin = container(0, 60, 820, 300, "apps/admin", *APP)
-save = rnode(30, 120, 300, "apps/admin", "saveBooking()", *APP)
-mail = rnode(430, 120, 320, "packages/comms", "sendConfirmation()", *WORKER, dashed=True)
+banner(0, 0, "Order receipt flow")
+orders = container(0, 60, 820, 300, "services/orders", *APP)
+save = rnode(30, 120, 300, "services/orders", "placeOrder()", *APP)
+mail = rnode(430, 120, 320, "services/notify", "sendReceipt()", *WORKER, dashed=True)
 connect(save, "r", mail, "l", color=WORKER[1], lbl="enqueue")
 check()                      # raises LayoutError listing every defect
 write("overview.excalidraw")
 print(rect_of(save), rect_of(mail))   # manifest targets for build_hld.py
 ```
 
-Run it with `python generator.py`. If `check()` raises, fix the coordinates and rerun until clean. Keep the generator beside the diagram source so it can be re-run.
+Run it with `python3 generator.py` (`python` on Windows). If `check()` raises, fix the coordinates and rerun until clean. Keep the generator beside the diagram source so it can be re-run.
 
 ## Grammar
 

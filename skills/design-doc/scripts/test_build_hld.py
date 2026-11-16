@@ -172,8 +172,8 @@ class BuildHldTests(unittest.TestCase):
         from smooth_scene import smooth
         font_path()  # a machine with no usable font fails here with the fix in the message
         lib.reset()
-        receiver = lib.rnode(180, 280, 330, "apps/portal", "POST /hooks/provider", *lib.APP)
-        sink = lib.rnode(760, 280, 330, "packages/comms", "deliverEvent()", *lib.WORKER)
+        receiver = lib.rnode(180, 280, 330, "services/web", "POST /hooks/provider", *lib.APP)
+        sink = lib.rnode(760, 280, 330, "services/notify", "deliverEvent()", *lib.WORKER)
         lib.connect(receiver, "r", sink, "l", lbl="enqueue")
         lib.check()
         scene = self.root / "diagrams/source/overview.excalidraw"

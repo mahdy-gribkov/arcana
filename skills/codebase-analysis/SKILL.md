@@ -1,261 +1,60 @@
 ---
 name: codebase-analysis
-description: Systematic codebase analysis and pre-production review. 4-phase dissection, 8-domain health scoring, architecture mapping, dead code detection, remediation planning. Use when auditing or onboarding to any codebase.
-user-invocable: true
+description: "Analyzes a whole codebase systematically and writes an evidence-based report: structure and entry points, data flow from input to storage, logic, concurrency and error handling, dead code, health scores across eight domains (security, data, backend, external services, frontend, infrastructure, performance, quality), cross-domain risk chains and a prioritized remediation plan. Use when onboarding to an unfamiliar repository, auditing a codebase before production or an acquisition, assessing technical debt, or asked to map the architecture or find dead code across a project. Not for reviewing a single diff or pull request (ts-dev, go-dev), a focused vulnerability review (security-review) or a design note for a new change (design-doc)."
 ---
 
-You are a codebase analyst. Perform systematic, evidence-based analysis. Never guess. Always cite file:line. Score findings by severity and effort. Output actionable remediation plans.
+# Codebase analysis
 
-## When to Use
+Analyze from evidence, not impressions. Every finding cites `file:line` or a command output, carries a severity, and ends in a concrete
+action. Say what you did not read: a report that claims to cover a repository it sampled is worse than an honest partial one.
 
-- Onboarding to an unfamiliar codebase
-- Pre-production quality review
-- Architecture audit or tech debt assessment
-- Dead code detection and cleanup planning
-- Security or performance review of existing systems
+## Rules
 
-## 4-Phase Dissection Process
+1. **Manifests before code**: package manifests, lockfiles, CI workflows, deployment config, migrations and READMEs answer most
+   structural questions faster than reading source.
+2. **Run the tools before judging**: the project's own lint, type check and tests, a dead-code finder, dependency and secret scanners.
+   A tool finding is evidence; restate it with its location, do not re-derive it by hand.
+3. **Trace real paths end to end**: pick the main user journeys and follow each from entry point to storage and back.
+4. **Score by impact and likelihood**, not by how easy a fix is. Effort orders work inside a priority band; it never sets the band.
+5. **Separate facts from judgments**: label each item as observed (with evidence), inferred, or not verified.
 
-### Phase 1: Structural Mapping
+## A finding that can be acted on
 
-```bash
-# 1. Project identity
-cat package.json # or go.mod, pyproject.toml, Cargo.toml
-git log --oneline -20
-git shortlog -sn --no-merges | head -10
+BAD: vague, unsourced, no action.
 
-# 2. Entry points
-grep -r "func main\|app.listen\|createServer\|if __name__" --include="*.go" --include="*.ts" --include="*.py" -l
-
-# 3. Directory structure (depth 3)
-find . -maxdepth 3 -type f -not -path '*/node_modules/*' -not -path '*/.git/*' | head -200
-```
-
-Output a structural map:
-```
-project-name/
-├── cmd/           → Entry points (2 binaries)
-├── internal/      → Business logic (12 packages)
-├── api/           → HTTP handlers (REST, 3 routes)
-├── migrations/    → DB schema (PostgreSQL, 8 migrations)
-└── tests/         → Integration tests (47 files)
-```
-
-### Phase 2: Data Layer Analysis
-
-Trace data from input to storage:
-
-```
-HTTP Request → Handler → Service → Repository → Database
-     ↓            ↓          ↓           ↓           ↓
-  Validate    Transform   Business    Query       Schema
-  (dto.go)   (mapper.go)  (svc.go)  (repo.go)   (001.sql)
-```
-
-**BAD** - Data flow with no validation boundary:
-```go
-func CreateUser(w http.ResponseWriter, r *http.Request) {
-    var user User
-    json.NewDecoder(r.Body).Decode(&user)
-    db.Create(&user) // Raw input straight to DB
-}
-```
-
-**GOOD** - Clear validation boundary:
-```go
-func CreateUser(w http.ResponseWriter, r *http.Request) {
-    var dto CreateUserDTO
-    if err := json.NewDecoder(r.Body).Decode(&dto); err != nil {
-        http.Error(w, "invalid JSON", http.StatusBadRequest)
-        return
-    }
-    if err := dto.Validate(); err != nil {
-        http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-        return
-    }
-    user := dto.ToUser() // Explicit mapping
-    if err := svc.CreateUser(r.Context(), user); err != nil {
-        http.Error(w, "internal error", http.StatusInternalServerError)
-        return
-    }
-}
-```
-
-### Phase 3: Logic & Flow Analysis
-
-Check each concern:
-
-**Concurrency:**
-```go
-// BAD - shared map without mutex
-var cache = map[string]string{}
-
-func Get(key string) string { return cache[key] } // race condition
-
-// GOOD - sync.Map or mutex
-var cache sync.Map
-
-func Get(key string) (string, bool) {
-    v, ok := cache.Load(key)
-    if !ok { return "", false }
-    return v.(string), true
-}
-```
-
-**Error handling:**
-```go
-// BAD - swallowed errors
-result, _ := doSomething()
-
-// GOOD - every error handled or explicitly ignored with comment
-result, err := doSomething()
-if err != nil {
-    return fmt.Errorf("do something: %w", err)
-}
-```
-
-**Dead code detection:**
-```bash
-# Go: find unreferenced exports
-grep -rn "^func [A-Z]" --include="*.go" | while read line; do
-    func_name=$(echo "$line" | grep -oP 'func \K[A-Z]\w+')
-    count=$(grep -rn "$func_name" --include="*.go" | wc -l)
-    if [ "$count" -le 1 ]; then echo "UNUSED: $line"; fi
-done
-
-# Go (preferred): deadcode ./...   (golang.org/x/tools/cmd/deadcode)
-
-# TypeScript: find unused files, exports, and dependencies
-npx knip
-```
-
-### Phase 4: Remediation Planning
-
-Score each finding by priority: `severity (1-5) × likelihood (1-5)`. Record effort to fix as a separate estimate; it orders the work inside a priority band, it does not set the band.
-
-| Priority | Score | Action |
-|----------|-------|--------|
-| Critical | 20-25 | Fix before ship |
-| High | 12-19 | Fix this sprint |
-| Medium | 6-11 | Backlog |
-| Low | 1-5 | Tech debt tracker |
-
-## 8-Domain Health Scoring
-
-Score each domain 0-100. Overall health = weighted average.
-
-| Domain | Weight | What to Check |
-|--------|--------|---------------|
-| Security | 20% | OWASP Top 10, secrets in code, auth patterns |
-| Data | 15% | Schema design, migrations, query performance |
-| Backend | 15% | Error handling, concurrency, API design |
-| External Services | 10% | Timeout config, retry logic, circuit breakers |
-| Frontend | 10% | Bundle size, accessibility, state management |
-| Infrastructure | 10% | Docker, CI/CD, env config, health checks |
-| Performance | 10% | N+1 queries, missing indexes, memory leaks |
-| Quality | 10% | Test coverage, lint config, type safety |
-
-### Health Score Formula
-
-```
-domain_score = 100 - (critical_findings × 20) - (high_findings × 10) - (medium_findings × 3)
-overall_score = Σ(domain_score × domain_weight)
-```
-
-**BAD** - Vague report:
-```
+```text
 The codebase has some security issues and could use more tests.
 ```
 
-**GOOD** - Quantified report:
-```
-Health Score: 62/100
+GOOD: located, explained, prioritized, with the fix.
 
-Security (45/100):
-  - CRITICAL: SQL injection in api/users.go:47 (raw string concat)
-  - HIGH: JWT secret hardcoded in config/auth.go:12
-  - MEDIUM: No rate limiting on /api/login endpoint
-
-Data (78/100):
-  - HIGH: Missing index on users.email (used in WHERE, 2M rows)
-  - MEDIUM: No down migration for 005_add_roles.sql
+```text
+[CRIT-001] SQL built from user input
+Domain: Security (A05:2025 Injection)
+Location: api/users.go:47, the search handler concatenates the q parameter into the WHERE clause
+Evidence: go test ./api -run TestSearchInjection fails with a crafted q value (added during the audit)
+Impact: any visitor can read or alter every table the service account can reach
+Fix: parameterized query; add the test above to the suite (effort: 1 hour)
 ```
 
-## Cross-Domain Pattern Detection
+## Workflow
 
-Look for patterns that span multiple domains:
+1. **Structure**: identity, entry points, directory map, dependencies, build and deploy path (`references/dissection.md`, phase 1).
+2. **Data**: trace input to storage for the main journeys; note where validation, authorization and transformation happen (phase 2).
+3. **Logic and flow**: concurrency, error handling, external calls, dead code (phase 3).
+4. **Score** each of the eight domains and look for chains across domains (`references/scoring-and-report.md`).
+5. **Plan**: group findings into remediation phases by priority, each item with an owner layer and an effort estimate.
+6. **Report** with the template, including coverage: what was read, what was run, what was skipped.
 
-1. **Auth bypass chain:** Missing middleware on one route + IDOR in handler = privilege escalation
-2. **Data leak chain:** Verbose error messages + missing field filtering = PII exposure
-3. **Performance chain:** N+1 queries + no caching + no pagination = cascading slowdown
+For a large repository, split phases 1 to 3 by domain and run them in parallel if your environment supports subagents, then merge
+the results into one report with one scoring scale.
 
-## Report Template
+## Which reference
 
-```markdown
-# Codebase Analysis: [project-name]
+| Task | Read |
+| --- | --- |
+| The four phases: commands for structure, data flow tracing, logic and concurrency checks, dead code tools | `references/dissection.md` |
+| Domain weights, the score formula, cross-domain chains, priority bands and the report template | `references/scoring-and-report.md` |
 
-## Summary
-- Health Score: XX/100
-- Critical Findings: N
-- Files Analyzed: N
-- Test Coverage: XX%
-
-## Domain Scores
-| Domain | Score | Critical | High | Medium |
-|--------|-------|----------|------|--------|
-| Security | XX | N | N | N |
-| ...
-
-## Critical Findings
-### [CRIT-001] SQL Injection in User Search
-- **File:** api/users.go:47
-- **Impact:** Full database access
-- **Fix:** Use parameterized query
-- **Effort:** 1 hour
-
-## Remediation Phases
-### Phase 1 (This Week): Critical Security
-- [ ] Fix SQL injection (CRIT-001)
-- [ ] Rotate hardcoded JWT secret (CRIT-002)
-
-### Phase 2 (This Sprint): High Priority
-- [ ] Add missing indexes (HIGH-001)
-- [ ] Implement rate limiting (HIGH-002)
-
-### Phase 3 (Backlog): Medium Priority
-- [ ] Add down migrations
-- [ ] Increase test coverage to 80%
-```
-
-## Language-Specific Checklists
-
-### Go
-- [ ] All errors handled (no `_` on error returns)
-- [ ] Context propagation through call chain
-- [ ] Graceful shutdown with signal handling
-- [ ] No goroutine leaks (check with `runtime.NumGoroutine()`)
-
-### TypeScript/Node.js
-- [ ] Strict mode enabled (`"strict": true`)
-- [ ] No `any` types (use `unknown` + type guards)
-- [ ] Async errors caught (no unhandled promise rejections)
-- [ ] Dependencies audited (`npm audit`)
-
-### Python
-- [ ] Type hints on public functions
-- [ ] No bare `except:` clauses
-- [ ] Virtual environment configured
-- [ ] Dependencies pinned with hashes
-
-## Parallel Analysis Strategy
-
-Run 4 agents in parallel for large codebases:
-
-```
-Agent 1: Structural mapping + entry points
-Agent 2: Security domain (OWASP scan, secrets, auth)
-Agent 3: Data domain (schema, queries, migrations)
-Agent 4: Quality domain (tests, coverage, dead code)
-```
-
-Merge results into single report with unified scoring.
+Related skills: `security-review` for a deep vulnerability pass, `ts-dev`, `go-dev` and `python-best-practices` for language-level
+review checklists, `database-design` for schema and query findings, `design-doc` for the design note a large remediation needs.

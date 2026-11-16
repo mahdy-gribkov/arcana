@@ -35,6 +35,27 @@ The researcher submits a report to a program. The program's triager validates it
 4. Comply (`references/compliance.md`): run the checklist, re-verify program facts, run a duplicate check against public advisories.
 5. Hand off: emit the nine submission fields in order (Asset, Weakness, Severity, Title, Affected versions, Affected file permalink, Description, Impact, Attachment), each as its own copy-paste block. Wrap Description and Impact in four-backtick fences so their inner code blocks survive the paste. State the human-only gates: the researcher confirms the CVSS version and scope on the current public program page, checks the rendered review screen, attaches the zip and submits.
 
+## Voice and evidence
+
+BAD: hedged, self-rated, no proof.
+
+```text
+This extremely critical vulnerability could potentially allow attackers to perform SSRF, which may lead to unauthorized access.
+```
+
+GOOD: what the attacker sends, what happens, and the captured proof.
+
+```text
+GET /image?url=http://127.0.0.1:9000/internal makes the server fetch the internal admin service without authentication and
+return its body. Reproduced from the attached PoC on a clean container; the listener log (attached) shows the inbound request.
+```
+
+Scan the extracted package before writing the hand-off:
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/scan-package.mjs" ./poc-extracted
+```
+
 ## Deliverables
 
 - The report split into the platform's fields, each copy-paste ready.

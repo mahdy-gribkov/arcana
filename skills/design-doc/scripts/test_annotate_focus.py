@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # a stray __pycache__ would fail the skill gate (.pyc is banned)
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+SCRIPTS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS_DIR))
 from annotate_focus import FOCUS_RED, INACTIVE_OPACITY, annotate  # noqa: E402
 
 # Pillow is pinned in requirements.txt; a missing install fails the run instead of skipping it.
