@@ -17,6 +17,7 @@ describe("README matches the code", () => {
   it("names every skill and states the real count", () => {
     expect(skills.filter((name) => !readme.includes(`\`${name}\``))).toEqual([]);
     expect(readme).toContain(`${skills.length} focused, tested skills`);
+    expect(readme).toContain(`badge/Skills-${skills.length}-`);
   });
 
   it("shows only registered commands", () => {

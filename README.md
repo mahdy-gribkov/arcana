@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@sporesec/arcana"><img src="https://img.shields.io/npm/v/@sporesec/arcana?style=for-the-badge&color=d4943a" alt="npm"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-d4943a?style=for-the-badge" alt="Apache 2.0"/></a>
-  <a href="https://github.com/mahdy-gribkov/arcana/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mahdy-gribkov/arcana/ci.yml?style=for-the-badge&color=d4943a" alt="CI"/></a>
-  <a href="#skills"><img src="https://img.shields.io/badge/Skills-22-d4943a?style=for-the-badge" alt="Skills"/></a>
+  <a href="https://www.npmjs.com/package/@sporesec/arcana"><img src="https://img.shields.io/npm/v/@sporesec/arcana?style=for-the-badge&labelColor=1D2521&color=B5E655" alt="npm"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-B5E655?style=for-the-badge&labelColor=1D2521" alt="Apache 2.0"/></a>
+  <a href="https://github.com/mahdy-gribkov/arcana/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mahdy-gribkov/arcana/ci.yml?style=for-the-badge&labelColor=1D2521" alt="CI"/></a>
+  <a href="#skills"><img src="https://img.shields.io/badge/Skills-22-B5E655?style=for-the-badge&labelColor=1D2521" alt="Skills"/></a>
 </p>
 
 Built by **Mahdy Lorens Gribkov** (מהדי לורנס גריבקוב) | [mahdygribkov.com](https://mahdygribkov.com) | [SporeSec](https://sporesec.com/en/mahdy-lorens-gribkov)

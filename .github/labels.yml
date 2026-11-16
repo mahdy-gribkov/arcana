@@ -2,7 +2,7 @@
   color: "d73a4a"
   description: "Introduces a breaking change"
 - name: new-skill
-  color: "d4943a"
+  color: "B5E655"
   description: "Adds a new skill to the marketplace"
 - name: feature
   color: "a2eeef"
