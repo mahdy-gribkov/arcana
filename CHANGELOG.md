@@ -22,6 +22,9 @@ scan); read 5.0.0 below for the breaking changes.
 - The CLI banner leads with the SporeSec wordmark and a small `arcana` tool label, in SporeSec design system v2 colors;
   `--help` ends with a short SporeSec note that invites a talk.
 - `RELEASING.md` installs the skill script Python requirements into a project-local `.venv` before the gates.
+- README badges, the `new-skill` label and the CLI spinner use the v2 lime instead of amber; the CI badge keeps its
+  status color. `.github/labels.yml` names match the labels the issue templates and `release.yml` use.
+- The publish workflow stops before the gates when the tag is not `v` plus the `cli/package.json` version.
 
 ### Removed
 - The dead `cli/esbuild.config.mjs` and the direct `esbuild` dev dependency (`tsc` builds `dist/`).
