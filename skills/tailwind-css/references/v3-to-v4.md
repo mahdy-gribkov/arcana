@@ -1,6 +1,6 @@
 # Tailwind v3 to v4 migration
 
-Loaded from SKILL.md. Use this when a project still has `tailwind.config.*`, `@tailwind` directives, or v3 class names.
+Use this when a project still has `tailwind.config.*`, `@tailwind` directives, or v3 class names.
 
 ## Run the official upgrade tool first
 
@@ -37,6 +37,7 @@ It needs Node 20 or newer. Run it on a clean git branch and review the diff. It 
 | `bg-opacity-50` and similar | `bg-black/50` |
 | `flex-shrink-0`, `flex-grow` | `shrink-0`, `grow` |
 | `bg-gradient-to-r` | `bg-linear-to-r` (use the new name; v4 also adds `bg-linear-<angle>`) |
+| `start-*` / `end-*` (inset) | `inset-s-*` / `inset-e-*` from v4.2, where the old names are deprecated |
 
 ## Behavior changes to check by hand
 
@@ -47,3 +48,4 @@ It needs Node 20 or newer. Run it on a clean git branch and review the diff. It 
 - Arbitrary CSS variable values use parentheses: `bg-(--brand)` instead of `bg-[--brand]`.
 - Default colors use `oklch`, so a few shades look slightly different on wide-gamut screens.
 - Browser floor: Safari 16.4, Chrome 111, Firefox 128. Use v3.4 if you must support older browsers.
+- Upgrade `tailwind-merge` to v3 with Tailwind v4; v2 does not know the renamed utilities.

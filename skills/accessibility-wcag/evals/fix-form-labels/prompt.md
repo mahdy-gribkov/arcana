@@ -8,7 +8,7 @@ Our signup form fails the axe audit. Fix it so it passes WCAG 2.2 AA.
 <form>
   <input type="text" placeholder="Email">
   <input type="password" placeholder="Password">
-  <select><option>Choose a country...</option><option>Israel</option></select>
+  <select><option>Choose a country...</option><option>Canada</option></select>
   <div class="error" style="color:red">Invalid email</div>
   <img src="logo.png">
   <button><img src="arrow.svg"></button>

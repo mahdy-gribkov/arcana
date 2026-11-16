@@ -1,6 +1,7 @@
 # next-intl setup for Next.js 16
 
-Routing, request config, layouts, locale switching, dynamic loading, and typed messages. Written for next-intl 4.x. Check the installed version before copying: the API changed between 3.x and 4.x.
+Routing, request config, layouts, locale switching, dynamic loading, and typed messages. Written for next-intl 4.x. Check the installed version before copying: the API changed between 3.x and 4.x, and the next-intl
+"Routing setup" page is the source for the current file names.
 
 ## Routing config (one source of truth)
 

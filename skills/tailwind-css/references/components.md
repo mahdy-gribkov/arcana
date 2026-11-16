@@ -1,6 +1,6 @@
 # Tailwind components: variants and form inputs
 
-Loaded from SKILL.md. Examples use Tailwind v4 class names and the `cn()` helper from `lib/cn.ts`.
+Examples use Tailwind v4 class names and the `cn()` helper from `lib/cn.ts` (see `../SKILL.md`).
 
 ## Variant component with cva
 
@@ -76,13 +76,13 @@ export function Input({ className, error, id, ...props }: InputProps) {
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500',
           'disabled:cursor-not-allowed disabled:opacity-50',
           'dark:bg-gray-900 dark:border-gray-700',
-          error && 'border-red-500 focus-visible:ring-red-500',
+          error && 'border-red-600 focus-visible:ring-red-600',
           className
         )}
         {...props}
       />
       {error && (
-        <p id={errorId} className="text-sm text-red-500">
+        <p id={errorId} className="text-sm text-red-700 dark:text-red-300">
           {error}
         </p>
       )}
@@ -91,4 +91,4 @@ export function Input({ className, error, id, ...props }: InputProps) {
 }
 ```
 
-The error text is linked with `aria-describedby`, so a screen reader reads it with the field.
+The error text is linked with `aria-describedby`, so a screen reader reads it with the field. Error text uses `red-700` on white because `red-500` falls below the 4.5:1 contrast that WCAG AA requires for body text; check any palette change with a contrast checker.

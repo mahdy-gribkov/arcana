@@ -60,7 +60,7 @@ Tailwind CSS v3.3+ and v4 ship logical utilities. No plugin is needed.
 
 ```html
 <div class="ms-4 me-2 ps-4 pe-2 text-start border-s">...</div>
-<div class="start-0">...</div> <!-- inset-inline-start -->
+<div class="inset-s-0">...</div> <!-- inset-inline-start; Tailwind 4.2+. Older versions: start-0 -->
 ```
 
 Use `rtl:` and `ltr:` variants only for the cases logical utilities cannot express:

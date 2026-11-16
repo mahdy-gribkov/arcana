@@ -1,12 +1,12 @@
 ---
 name: i18n-localization
-description: "Internationalize and localize web applications with next-intl, react-intl, ICU MessageFormat, RTL layouts, locale routing, and dynamic locale loading. Use when adding translations or a new language, writing plural or select messages, supporting Hebrew or Arabic RTL, formatting dates, numbers, or currency per locale, or when the user mentions i18n, l10n, next-intl, or locale files."
-user-invocable: true
+description: "Internationalizes and localizes web apps: message files, ICU plural and select messages, next-intl or react-intl setup, locale routing, Intl formatting of dates, numbers, currency and lists, RTL layout with logical CSS, hreflang and locale-aware loading. Use when adding a language or translations, writing plural or gendered messages, supporting Hebrew, Arabic or another right-to-left language, formatting values per locale, fixing a hydration mismatch from dates, or when someone mentions i18n, l10n, next-intl or locale files. Not for SEO metadata beyond hreflang (seo-meta), general Next.js routing (nextjs-16) or machine translation of content."
 ---
 
-# i18n-localization
+# Internationalization and localization
 
-Internationalization (i18n) and localization (l10n) for web applications. Implements proper message formatting, locale routing, RTL support, and dynamic translation loading.
+Scope: making a web app work in more than one language and direction. Read the existing setup first (the i18n library and version in
+`package.json`, the message folder, the routing config) and extend it; do not add a second i18n library.
 
 ## Where to look
 
@@ -17,6 +17,9 @@ Internationalization (i18n) and localization (l10n) for web applications. Implem
 | Hebrew, Arabic, or other RTL layouts, logical CSS, Tailwind | [references/rtl-layout.md](references/rtl-layout.md) |
 
 Read the file that matches the task before writing code. The core rules below always apply.
+
+Related skills: `nextjs-16` owns `proxy.ts` and routing in general, `seo-meta` owns metadata (this skill covers only `hreflang`),
+`accessibility-wcag` owns `lang` on inline foreign-language text.
 
 ## Core rules
 

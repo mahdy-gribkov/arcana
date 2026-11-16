@@ -1,178 +1,94 @@
-# Profiling Guide
+# Profiling guide
 
-## Browser DevTools (Chrome)
+How to run the tools. What to change once you have the numbers is in `web-vitals.md` and `backend.md`.
 
-### Performance Tab
+## Contents
+- Field data
+- Lighthouse
+- DevTools Performance panel
+- DevTools Memory panel
+- Node.js CPU profiles
+- Node.js heap snapshots
+- Quick checklist
 
-1. Open DevTools (F12) > Performance tab.
-2. Click Record, perform the slow action, click Stop.
-3. Look for:
-   - **Long Tasks** (red bars): anything over 50ms blocks the main thread.
-   - **Layout Shifts**: yellow markers indicate CLS issues.
-   - **Scripting vs Rendering vs Painting**: pie chart shows where time is spent.
+## Field data
 
-### Lighthouse
+Lab runs vary with the machine; real users decide Core Web Vitals. Sources: the Chrome UX Report (CrUX, through PageSpeed Insights or
+the CrUX API) for public sites with enough traffic, and your own RUM with the `web-vitals` library:
 
-```bash
-# CLI audit
-npx lighthouse http://localhost:3000 --output=json --output-path=report.json
+```ts
+import { onCLS, onINP, onLCP } from 'web-vitals/attribution'
 
-# Key scores to track
-# Performance: > 90
-# Accessibility: > 90
-# Best Practices: > 90
+function send(metric: { name: string; value: number; id: string }) {
+  navigator.sendBeacon('/api/vitals', JSON.stringify(metric))
+}
+onLCP(send)
+onINP(send)
+onCLS(send)
 ```
 
-Focus on:
-- LCP element identified and optimized (preload, fetchpriority)
-- Total Blocking Time under 200ms
-- CLS under 0.1
+The `attribution` build reports the element and the phase behind each value, which points at the fix.
 
-### Memory Tab
-
-1. Take Heap Snapshot before the action.
-2. Perform the suspected leaking action.
-3. Take Heap Snapshot after.
-4. Use "Comparison" view to find allocated-but-not-freed objects.
-5. Filter for `Detached HTMLDivElement` (DOM nodes removed from tree but referenced in JS).
-6. Check "Retainers" panel to find what holds the reference.
-
-### Network Tab
-
-1. Enable "Disable cache" checkbox.
-2. Look for waterfall gaps (sequential requests that could be parallel).
-3. Check response sizes (enable "Use large request rows").
-4. Filter by type: JS, CSS, Img, Font, Fetch.
-5. Sort by "Time" to find slowest requests.
-
-## Node.js Profiling
-
-### CPU Profiling
+## Lighthouse
 
 ```bash
-# Start with inspector
+npx lighthouse https://example.com --output=json --output-path=report.json --preset=desktop
+npx lighthouse https://example.com --output=html --output-path=report.html   # mobile emulation is the default
+```
+
+- Run against a production build, never the dev server.
+- Run three to five times and take the median; one run is noise.
+- Lighthouse CI (`@lhci/cli`) with assertions in the pipeline turns a score into a regression gate.
+
+## DevTools Performance panel
+
+1. Open DevTools, Performance panel, enable CPU throttling (4x or the calibrated mobile preset) and network throttling.
+2. Record, perform the slow action, stop.
+3. Read the Insights sidebar: LCP breakdown, INP interactions, layout shifts with their culprits, render-blocking requests.
+4. In the Main track, long tasks (over 50 ms) carry a red corner. Click one and read the bottom-up tab for the function that costs most.
+
+## DevTools Memory panel
+
+1. Take a heap snapshot (snapshot 1).
+2. Do the suspected leaking action several times (open and close the dialog, navigate away and back).
+3. Force garbage collection (the trash icon), then take snapshot 2.
+4. Select snapshot 2, choose the Comparison view, and sort by size delta.
+5. Search for `Detached` to find DOM nodes removed from the page but still referenced from JavaScript.
+6. Select an object and read the Retainers panel: it shows the chain of references that keeps it alive.
+
+## Node.js CPU profiles
+
+```bash
+node --cpu-prof --cpu-prof-dir=./profiles dist/server.js
+# exercise the slow endpoint, then stop the process (Ctrl+C); open the .cpuprofile in Chrome DevTools > Performance
 node --inspect dist/server.js
-# Open chrome://inspect in Chrome
-
-# Generate CPU profile programmatically
-node --prof dist/server.js
-# Generates isolate-*.log
-node --prof-process isolate-*.log > processed.txt
+# open chrome://inspect, attach, and record from the Performance panel while sending requests
 ```
 
-### Heap Snapshot
+Load the endpoint with a load generator (`npx autocannon -c 50 -d 30 http://localhost:3000/slow`) while profiling, so the hot path
+dominates the profile.
+
+## Node.js heap snapshots
 
 ```bash
-# Signal-based (Linux/Mac)
-kill -USR2 <pid>  # Node writes .heapsnapshot to cwd
+# Write a snapshot when the process receives a signal (Linux and macOS)
+node --heapsnapshot-signal=SIGUSR2 dist/server.js
+kill -USR2 <pid>     # writes a Heap.*.heapsnapshot file to the working directory
 
-# Programmatic
-node -e "
-const v8 = require('v8');
-const fs = require('fs');
-const snapshot = v8.writeHeapSnapshot();
-console.log('Heap snapshot written to', snapshot);
-"
+# Or from code, behind an admin-only trigger
+node -e "console.log(require('node:v8').writeHeapSnapshot())"
 ```
 
-### Common Leak Sources
+Take one snapshot after warm-up and one after the memory has grown, then compare them in DevTools as above. Writing a snapshot pauses
+the process and needs memory about the size of the heap; do it on one instance taken out of the load balancer, never on all of them.
 
-1. **Event listeners** never removed. Fix: use `AbortController`.
-```typescript
-const controller = new AbortController();
-element.addEventListener('click', handler, { signal: controller.signal });
-// Cleanup
-controller.abort();
-```
+## Quick checklist
 
-2. **Closures** capturing large objects. Fix: null out after use.
-3. **Global caches** without eviction. Fix: use `lru-cache`.
-```typescript
-import { LRUCache } from 'lru-cache';
-const cache = new LRUCache<string, object>({ max: 1000, ttl: 300_000 });
-```
-
-4. **Unreferenced timers**. Fix: always `clearInterval`/`clearTimeout`.
-
-### Clinic.js (All-in-One)
-
-```bash
-npm install -g clinic
-clinic doctor -- node dist/server.js
-# Generates HTML report showing event loop delays, CPU, memory
-```
-
-## Database Profiling
-
-### PostgreSQL EXPLAIN ANALYZE
-
-```sql
--- Basic usage
-EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 42;
-
--- Look for
--- Seq Scan: full table scan, needs an index
--- Nested Loop: may indicate N+1
--- Sort: check if an index could eliminate the sort
--- Rows (estimated vs actual): big gap = stale statistics, run ANALYZE
-
--- Full output with buffers
-EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
-  SELECT o.*, u.name
-  FROM orders o
-  JOIN users u ON u.id = o.user_id
-  WHERE o.status = 'pending'
-  ORDER BY o.created_at DESC
-  LIMIT 20;
-```
-
-### Index Diagnosis
-
-```sql
--- Find missing indexes (queries causing sequential scans)
-SELECT schemaname, relname, seq_scan, seq_tup_read,
-       idx_scan, idx_tup_fetch
-FROM pg_stat_user_tables
-WHERE seq_scan > 100
-ORDER BY seq_tup_read DESC;
-
--- Find unused indexes (wasting disk and write performance)
-SELECT indexrelname, idx_scan
-FROM pg_stat_user_indexes
-WHERE idx_scan = 0
-  AND indexrelname NOT LIKE '%_pkey';
-```
-
-### Slow Query Log
-
-```sql
--- PostgreSQL: enable slow query logging
-ALTER SYSTEM SET log_min_duration_statement = 100;  -- Log queries > 100ms
-SELECT pg_reload_conf();
-
--- MySQL
-SET GLOBAL slow_query_log = 'ON';
-SET GLOBAL long_query_time = 0.1;
-```
-
-### Connection Pool Monitoring
-
-```sql
--- PostgreSQL: check active connections
-SELECT count(*), state
-FROM pg_stat_activity
-GROUP BY state;
-
--- If connections are maxed out, check pool settings
--- Target: max_connections / number_of_app_instances = pool max
-```
-
-## Quick Profiling Checklist
-
-1. [ ] Run Lighthouse, fix anything under 90
-2. [ ] Check Network waterfall for sequential requests
-3. [ ] Run EXPLAIN on the 5 slowest API queries
-4. [ ] Take heap snapshots before/after suspected leak actions
-5. [ ] Check bundle size with `npx vite-bundle-visualizer` or webpack analyzer
-6. [ ] Verify cache headers on static assets (immutable for hashed files)
-7. [ ] Monitor connection pool usage under load
+1. [ ] Baseline recorded: field p75 for the page, or p50, p95 and p99 latency for the endpoint.
+2. [ ] Lighthouse median of several runs on a production build.
+3. [ ] The LCP element and its delay breakdown identified.
+4. [ ] Long tasks behind the slowest interaction identified.
+5. [ ] Network waterfall checked for sequential requests that could run in parallel.
+6. [ ] Static assets served with `immutable` caching and hashed names.
+7. [ ] For a leak: two heap snapshots compared and the retainer chain named.
+8. [ ] After the fix: the same measurement repeated and the delta recorded.
