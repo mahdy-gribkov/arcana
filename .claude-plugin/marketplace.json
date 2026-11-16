@@ -13,7 +13,7 @@
     {
       "name": "accessibility-wcag",
       "source": "./skills/accessibility-wcag",
-      "description": "Audit and fix web accessibility issues against WCAG 2.1/2.2 AA: semantic HTML, ARIA patterns, keyboard navigation, focus management, color contrast, and screen reader support. Use when reviewing or writing React/HTML/CSS for accessibility, fixing axe or Lighthouse findings, adding ARIA labels, building accessible modals, forms, menus, or tabs, or when the user mentions a11y, WCAG, screen readers, or keyboard access.",
+      "description": "Audits and fixes web accessibility against WCAG 2.2 level AA: semantic HTML, accessible names, ARIA roles and states, keyboard access and focus management, dialogs, forms and error messages, live regions, color contrast, target size, reduced motion, and automated checks with axe. Use when reviewing or writing HTML, JSX or CSS for accessibility, fixing axe, Lighthouse or WAVE findings, building an accessible modal, menu, tabs, combobox or form, or when someone mentions a11y, WCAG, screen readers, keyboard access or contrast. Not for performance tuning (performance-optimization), general React re-render issues, or legal advice on which accessibility law applies.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -35,7 +35,7 @@
     {
       "name": "api-design",
       "source": "./skills/api-design",
-      "description": "Designs and reviews REST and GraphQL APIs, covering resource naming, HTTP methods and status codes, cursor vs offset pagination, filtering, RFC 9457 error responses, versioning, OpenAPI specs, API authentication, rate limiting, and GraphQL schema, N+1 and subscription design. Use when designing a new endpoint or schema, reviewing an API for consistency, choosing pagination or error formats, writing an OpenAPI spec, or fixing GraphQL resolver performance.",
+      "description": "Designs and reviews HTTP APIs: REST resource naming, methods and status codes, RFC 9457 problem details, cursor and offset pagination, filtering and sorting, versioning and deprecation headers, idempotency keys, rate limiting, OpenAPI 3.1 specs, and GraphQL schemas with DataLoader and subscriptions. Use when designing a new endpoint or schema, reviewing an API for consistency, choosing an error, pagination or versioning format, writing or linting an OpenAPI spec, or fixing GraphQL N+1 resolvers. Not for login, tokens or sessions (oauth-auth), database schema or query tuning (database-design), or a vulnerability review (security-review).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -83,7 +83,7 @@
     {
       "name": "ci-cd-pipelines",
       "source": "./skills/ci-cd-pipelines",
-      "description": "GitHub Actions and GitLab CI/CD pipeline expertise. Workflow syntax, job matrix, dependency caching (npm, pip, go, docker layers), artifact management, reusable workflows, composite actions, environment secrets, deployment patterns (blue-green, canary, rolling), Docker builds in CI, version bumping, branch protection, status checks. Use when creating CI/CD pipelines, optimizing build times, setting up deployment automation, or configuring GitHub Actions workflows.",
+      "description": "Writes, reviews and speeds up CI/CD pipelines in GitHub Actions and GitLab CI: workflow structure, least-privilege permissions and pinned actions, matrices, dependency and Docker layer caching, artifacts, reusable workflows and composite actions, environments with protected secrets, OIDC to cloud providers, releases and npm trusted publishing, deployment strategies, and branch protection checks. Use when creating or fixing a workflow file, a build is slow or flaky in CI, setting up deployment or release automation, hardening workflow security, or configuring required status checks. Not for writing the Dockerfile itself (docker-kubernetes), local git hooks (git-workflow) or the tests a pipeline runs (testing, go-dev).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -107,7 +107,7 @@
     {
       "name": "codebase-analysis",
       "source": "./skills/codebase-analysis",
-      "description": "Systematic codebase analysis and pre-production review. 4-phase dissection, 8-domain health scoring, architecture mapping, dead code detection, remediation planning. Use when auditing or onboarding to any codebase.",
+      "description": "Analyzes a whole codebase systematically and writes an evidence-based report: structure and entry points, data flow from input to storage, logic, concurrency and error handling, dead code, health scores across eight domains (security, data, backend, external services, frontend, infrastructure, performance, quality), cross-domain risk chains and a prioritized remediation plan. Use when onboarding to an unfamiliar repository, auditing a codebase before production or an acquisition, assessing technical debt, or asked to map the architecture or find dead code across a project. Not for reviewing a single diff or pull request (ts-dev, go-dev), a focused vulnerability review (security-review) or a design note for a new change (design-doc).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -130,7 +130,7 @@
     {
       "name": "database-design",
       "source": "./skills/database-design",
-      "description": "Designs PostgreSQL and SQLite schemas and speeds up queries, covering normalization, indexing (B-tree, GIN, partial, covering), EXPLAIN ANALYZE reading, zero-downtime migrations, connection pooling, ORM setup (Prisma, Drizzle, SQLAlchemy, GORM), transactions and isolation levels. Use when designing or changing a schema, fixing a slow query, writing or reviewing a migration, choosing indexes, setting up pooling, or chasing N+1 queries and deadlocks.",
+      "description": "Designs PostgreSQL and SQLite schemas and keeps queries fast and migrations safe: normalization and column types, primary and foreign keys, B-tree, partial, covering and GIN indexes, reading EXPLAIN ANALYZE, N+1 and unbounded queries, zero-downtime migrations, transactions, isolation levels and deadlocks, connection pooling, and ORM usage (Prisma, Drizzle, SQLAlchemy, GORM). Use when designing or changing a table, writing or reviewing a migration, a query is slow, choosing indexes, setting up pooling, or chasing N+1 queries, lock waits or deadlocks. Not for REST or GraphQL contracts (api-design), app-level caching (performance-optimization) or MySQL-specific tuning.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -154,7 +154,7 @@
     {
       "name": "design-doc",
       "source": "./skills/design-doc",
-      "description": "Writes the design note a non-trivial change needs before code (problem, evidence, options weighed, decision and why, invariants, failure modes, observability, rollback) and, when the change spans apps, packages or services, builds a high-level design diagram or a step-by-step HLD with a defect-checked Excalidraw builder. Use when asked for a design note, design doc, technical spec, HLD, high-level design, architecture diagram, component diagram, flow diagram or \"how should we build this\", or before adding a new table, route, package, seam, third-party service, or a payment, auth or data-boundary change.",
+      "description": "Writes the design note a non-trivial change needs before code (problem, evidence, options weighed, decision and why, invariants, failure modes, observability, rollback) and, when the change spans apps, packages or services, builds a high-level design diagram or a step-by-step HLD with a defect-checked Excalidraw builder. Use when asked for a design note, design doc, technical spec, HLD, high-level design, architecture, component or flow diagram, or how should we build this, and before adding a new table, route, package, seam, third-party service, or a payment, auth or data-boundary change. Not for a screen or UI mockup, a bug report or GitHub issue, a code review (ts-dev, go-dev) or an audit of an existing codebase (codebase-analysis).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -180,7 +180,7 @@
     {
       "name": "docker-kubernetes",
       "source": "./skills/docker-kubernetes",
-      "description": "Writes and reviews production Dockerfiles (multi-stage, minimal base image, non-root user, layer caching), docker-compose files for development, and Kubernetes manifests (Deployments, Services, Ingress, ConfigMaps, Secrets, probes, resource limits, HPA, security contexts) plus Helm basics. Use when containerizing an app, reviewing a Dockerfile or compose file, writing or hardening Kubernetes YAML, tuning health checks or autoscaling, or debugging a pod that will not start.",
+      "description": "Writes and reviews container builds and Kubernetes manifests: multi-stage Dockerfiles with small pinned base images, non-root users, layer caching and BuildKit secrets, .dockerignore, Docker Compose for local development, and Kubernetes Deployments, Services, Gateway API or Ingress routing, ConfigMaps and Secrets, probes, resources, autoscaling, disruption budgets, network policies and security contexts, plus Helm basics. Use when containerizing an app, reviewing a Dockerfile or compose file, writing or hardening Kubernetes YAML, tuning probes or autoscaling, or debugging a pod that crashes, restarts or never becomes ready. Not for CI pipeline files (ci-cd-pipelines), cloud account or Terraform setup, or application performance tuning (performance-optimization).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -204,7 +204,7 @@
     {
       "name": "git-workflow",
       "source": "./skills/git-workflow",
-      "description": "Git workflow practices: conventional commits, merge vs rebase decisions, worktrees, SSH commit signing, and monorepo sparse checkout. Use when writing commit messages, choosing between merge and rebase, resolving conflicts, setting up branches or worktrees, configuring commit signing, or working with large monorepos in git.",
+      "description": "Git practice for day-to-day work: Conventional Commits and commit message linting, small focused commits, merge versus rebase, resolving conflicts, recovering lost work with the reflog, worktrees for parallel branches, SSH commit signing, sparse checkout and partial clone for large monorepos, git hooks with Husky or Lefthook, and branching models. Use when writing a commit message, choosing between merge and rebase, fixing a bad rebase or a commit on the wrong branch, setting up hooks or signing, working on two branches at once, or cloning a huge repository. Not for CI workflow files (ci-cd-pipelines), pull request review content (ts-dev, go-dev) or GitHub repository settings beyond branch protection.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -250,7 +250,7 @@
     {
       "name": "i18n-localization",
       "source": "./skills/i18n-localization",
-      "description": "Internationalize and localize web applications with next-intl, react-intl, ICU MessageFormat, RTL layouts, locale routing, and dynamic locale loading. Use when adding translations or a new language, writing plural or select messages, supporting Hebrew or Arabic RTL, formatting dates, numbers, or currency per locale, or when the user mentions i18n, l10n, next-intl, or locale files.",
+      "description": "Internationalizes and localizes web apps: message files, ICU plural and select messages, next-intl or react-intl setup, locale routing, Intl formatting of dates, numbers, currency and lists, RTL layout with logical CSS, hreflang and locale-aware loading. Use when adding a language or translations, writing plural or gendered messages, supporting Hebrew, Arabic or another right-to-left language, formatting values per locale, fixing a hydration mismatch from dates, or when someone mentions i18n, l10n, next-intl or locale files. Not for SEO metadata beyond hreflang (seo-meta), general Next.js routing (nextjs-16) or machine translation of content.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -274,7 +274,7 @@
     {
       "name": "llm-integration",
       "source": "./skills/llm-integration",
-      "description": "Integrate OpenAI and Anthropic APIs into applications: client setup, streaming, schema-validated responses, tool calling, token budgets, retries, and cost control. Use when writing code that calls an LLM API, adding streaming responses or function calling, validating model replies against a schema, handling rate limits, or when the user mentions the OpenAI or Anthropic SDK.",
+      "description": "Integrates the Anthropic and OpenAI APIs into application code with the official TypeScript SDKs: client setup and model selection from config, streaming to the browser, schema-validated structured output, tool and function calling loops, prompt caching, retries, timeouts, token budgets, cost control and prompt-injection defenses. Use when writing or reviewing code that calls an LLM API, adding a streaming chat endpoint, extracting structured data with a model, adding tool calling, handling rate limits or refusals, or cutting LLM cost. Not for building agents with the Claude Agent SDK, training or fine-tuning models, or general HTTP API design (api-design).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -296,7 +296,7 @@
     {
       "name": "nextjs-16",
       "source": "./skills/nextjs-16",
-      "description": "Build and review Next.js 16 apps: Turbopack, Cache Components, proxy.ts (renamed from middleware.ts), Server Actions, React 19.2 View Transitions, streaming SSR, ISR, error boundaries, and App Router patterns. Use when writing or migrating Next.js 16 code, working in an app/ directory, editing next.config, page.tsx, layout.tsx, route.ts or proxy.ts, or when the user asks about caching, server components, or server actions in Next.js.",
+      "description": "Builds, reviews and upgrades Next.js 16 App Router code: async params and request APIs, Server and Client Components, Server Actions, Cache Components with \"use cache\", revalidateTag, updateTag and refresh, proxy.ts (the renamed middleware.ts), streaming with Suspense, error and loading files, parallel routes and Turbopack config. Use when writing or migrating code in an app/ directory, editing next.config, page.tsx, layout.tsx, route.ts, error.tsx or proxy.ts, upgrading from Next.js 15, or asking how caching, server components or server actions work in Next.js 16. Not for SEO metadata (seo-meta), Core Web Vitals tuning (performance-optimization), translations (i18n-localization) or non-Next.js servers such as Express.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -321,7 +321,7 @@
     {
       "name": "oauth-auth",
       "source": "./skills/oauth-auth",
-      "description": "Implements secure sign-in with OAuth2 authorization code flow with PKCE, OIDC ID token checks, JWT signing and validation, httpOnly cookie sessions with CSRF protection, refresh token rotation with reuse detection, password hashing, and auth middleware. Use when adding login or SSO, reviewing token or session handling, choosing where to store tokens, or debugging an OAuth callback, JWT or refresh failure.",
+      "description": "Implements and reviews sign-in and session security: OAuth 2.0 authorization code flow with PKCE, OpenID Connect ID token validation, JWT signing and verification with jose, cookie sessions with __Host- cookies and CSRF defenses, refresh token rotation with reuse detection, password hashing with Argon2id, logout and revocation, and route guards. Use when adding login, SSO or social sign-in, choosing where to store tokens, reviewing session or token handling, configuring Auth.js or another auth library, or debugging an OAuth callback, a JWT verification error or a refresh loop. Not for a general vulnerability review (security-review), API key or rate limit design (api-design), or authorization rules inside business logic.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -346,7 +346,7 @@
     {
       "name": "performance-optimization",
       "source": "./skills/performance-optimization",
-      "description": "Finds and fixes web and backend performance problems, covering Core Web Vitals (LCP, INP, CLS), bundle analysis and code splitting, image formats, caching (Cache-Control, CDN, Redis), slow queries and N+1, memory leaks with Chrome DevTools and Node --inspect, connection pooling, and moving work off the request path. Use when a page is slow, a Lighthouse or Web Vitals score is poor, a bundle is too big, an API endpoint is slow, or a Node process leaks memory.",
+      "description": "Finds and fixes measured web and backend performance problems: Core Web Vitals (LCP, INP, CLS), images and fonts, JavaScript bundle size and code splitting, HTTP and CDN caching, application caches, memory leaks in Node.js and the browser, and slow request paths. Use when a page is slow, a Lighthouse or field Web Vitals score is poor, a bundle is too big, an API endpoint is slow, a Node.js process grows in memory, or someone asks to profile or speed something up. Not for designing indexes or rewriting SQL (database-design), SEO tags (seo-meta) or game and GPU frame budgets.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -368,7 +368,7 @@
     {
       "name": "python-best-practices",
       "source": "./skills/python-best-practices",
-      "description": "Writes, reviews and scaffolds modern Python 3.14+ code with strict type hints, ruff, uv, src layout and pyproject.toml, async/await with TaskGroup, dataclasses vs Pydantic v2, and pytest conventions. Use when writing or reviewing a .py file, starting a Python project, choosing dataclass or Pydantic, configuring ruff, mypy or pyright, fixing async or blocking-IO bugs, or writing pytest tests.",
+      "description": "Writes, reviews and scaffolds modern Python (3.14 and newer): strict type hints with PEP 695 generics, uv projects with pyproject.toml and a src layout, ruff lint and format, mypy or pyright in strict mode, dataclasses versus Pydantic v2, asyncio with TaskGroup and timeouts, and pytest with fixtures and parametrize. Use when writing or reviewing a .py file, starting a Python project or package, choosing between a dataclass and a Pydantic model, configuring ruff, mypy, pyright or pytest, or fixing blocking calls in async code. Not for Python Dockerfiles (docker-kubernetes), CI workflows (ci-cd-pipelines), SQLAlchemy schema design (database-design) or other languages.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -388,7 +388,7 @@
     {
       "name": "scraping-automation",
       "source": "./skills/scraping-automation",
-      "description": "Build resilient web scrapers with Playwright and Puppeteer: browser contexts, rate limiting, proxy rotation, retries, structured data extraction, and respectful crawling. Use when writing or debugging a scraper, crawler, or browser automation script, extracting data from pages or APIs, handling dynamic content, selectors that break, blocked requests, or when the user mentions Playwright, Puppeteer, scraping, or crawling.",
+      "description": "Builds and fixes respectful web scrapers and browser automation with Playwright (and Puppeteer): checking for an API or feed first, robots.txt and terms, per-host rate limits and backoff, waiting on rendered content, resilient selectors with fallbacks, schema-validated extraction, pagination and infinite scroll, retries, caching and structured output. Use when writing or debugging a scraper, crawler or browser automation script, extracting data from pages that render with JavaScript, selectors break after a redesign, requests get 403 or 429 responses, or someone mentions Playwright, Puppeteer, scraping or crawling. Not for end-to-end tests of your own app (testing), cleaning data after it is collected, or bypassing logins, paywalls, CAPTCHAs or bot protection.",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -411,7 +411,7 @@
     {
       "name": "security-review",
       "source": "./skills/security-review",
-      "description": "Reviews code for security flaws and hardens applications, covering OWASP Top 10 risks, injection (SQL, XSS, command), authentication and authorization, secrets handling and rotation, dependency scanning, input validation, CORS, CSRF, rate limiting and security headers, with examples in JavaScript, Python and Go. Use when reviewing a diff or file for vulnerabilities, hardening login or session code, setting up headers, CORS or rate limits, or auditing how secrets and dependencies are handled.",
+      "description": "Reviews code and configuration for security flaws and hardens web applications: broken access control and IDOR, injection (SQL, command, XSS, path traversal, SSRF), security misconfiguration, headers and CSP, CORS, secrets handling, supply chain and dependency scanning, file uploads, error handling that leaks or fails open, and security logging, mapped to the OWASP Top 10 2025. Use when reviewing a diff, file or service for vulnerabilities, hardening an app before launch, setting up security headers, CORS or secret scanning, or triaging a scanner finding. Not for designing login, tokens or sessions (oauth-auth), writing a bug bounty report about someone else's product (bugbounty-report), or general code style review (ts-dev, go-dev).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -434,7 +434,7 @@
     {
       "name": "seo-meta",
       "source": "./skills/seo-meta",
-      "description": "Implement SEO metadata for Next.js applications: Metadata API, Open Graph and Twitter tags, JSON-LD structured data, sitemaps, robots, canonical URLs, and dynamic OG images. Use when adding or fixing page titles, descriptions, canonical tags, social cards, schema.org markup, sitemap.ts or robots.ts, or when the user mentions SEO, meta tags, or rich results.",
+      "description": "Adds and reviews SEO metadata in Next.js App Router apps: the Metadata API (metadata, generateMetadata, title templates, metadataBase), canonical URLs, Open Graph and Twitter cards, opengraph-image files, JSON-LD structured data, sitemap.ts, robots.ts and hreflang alternates. Use when adding or fixing page titles, descriptions, canonical tags, social cards, schema.org markup, a sitemap or robots file, or when someone mentions SEO, meta tags, rich results or link previews. Not for page speed or Core Web Vitals (performance-optimization), translating content (i18n-localization) or general Next.js routing (nextjs-16).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -458,7 +458,7 @@
     {
       "name": "tailwind-css",
       "source": "./skills/tailwind-css",
-      "description": "Writes and reviews Tailwind CSS v4 code with the CSS-first setup (@import, @theme, @utility, @plugin, @source), the cn() class merge helper, mobile-first responsive design, class-based dark mode, built-in container queries, and variant-driven components. Also migrates v3 projects to v4. Use when styling with Tailwind, fixing classes that do not apply or conflict, setting up or upgrading Tailwind, adding design tokens or dark mode, or building reusable Tailwind components.",
+      "description": "Writes, reviews and upgrades Tailwind CSS v4 code: the CSS-first setup (@import, @theme, @utility, @custom-variant, @plugin, @source), design tokens, the cn() class merge helper, mobile-first responsive classes, class-based dark mode, container queries, cva variant components, and the v3 to v4 migration. Use when styling with Tailwind, a class does not apply or two classes conflict, setting up or upgrading Tailwind, adding tokens, dark mode or a reusable styled component, or reviewing className code. Not for plain CSS or CSS Modules without Tailwind, accessibility audits (accessibility-wcag) or RTL layout (i18n-localization).",
       "version": "5.0.1",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
