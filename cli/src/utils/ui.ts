@@ -34,7 +34,10 @@ export function banner(): void {
 }
 
 export function spinner(text: string): Ora {
-  return ora({ text, color: "yellow" });
+  // ora colors frames by ANSI name only (yellow read as the old amber); tint its own frames with the brand lime.
+  const s = ora({ text, color: false });
+  s.spinner = { ...s.spinner, frames: s.spinner.frames.map((frame) => BRAND(frame)) };
+  return s;
 }
 /* v8 ignore stop */
 
