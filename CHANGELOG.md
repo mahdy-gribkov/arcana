@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.0.1 (2026-11-16)
+
+The first npm release of the 5.0 line. 5.0.0 was tagged but never reached npm (its publish run failed in the security
+scan); read 5.0.0 below for the breaking changes.
+
+### Fixed
+- `scripts/security-scan.sh` scans tracked files only, never generated output such as `cli/coverage/` (this failed the
+  5.0.0 publish run).
+- go-dev eval rubric: the table test must not discard an error, and a fuzz target that only checks for panics may (in
+  the v5.0.0 tag, missing from its notes).
+- `CITATION.cff`: `cff-version` is the schema version 1.2.0 and `version` is the release; a release test pins both.
+- `arcana export --sbom`: the SPDX document namespace is a UUID under the GitHub repo instead of `arcana.dev`.
+
+### Changed
+- Author address is `mahdyg@sporesec.com`; the README author line carries the full name in English and Hebrew.
+- The CLI banner leads with the SporeSec wordmark and a small `arcana` tool label, in SporeSec design system v2 colors;
+  `--help` ends with a short SporeSec note that invites a talk.
+- `RELEASING.md` installs the skill script Python requirements into a project-local `.venv` before the gates.
+
+### Removed
+- The dead `cli/esbuild.config.mjs` and the direct `esbuild` dev dependency (`tsc` builds `dist/`).
+
 ## 5.0.0 (2026-10-28)
 
 Fewer, deeper, tested skills, and a CLI whose gates can actually fail.
