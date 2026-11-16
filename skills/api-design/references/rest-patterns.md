@@ -1,222 +1,200 @@
-# REST API Design Patterns
+# REST patterns
 
-## Pagination Implementation
+Examples use TypeScript with Express-style handlers and a Prisma-style client; the shapes carry over to other stacks.
 
-### Cursor-Based (Recommended)
+## Contents
+- URL design
+- Cursor pagination
+- Offset pagination
+- Filtering and sorting
+- Versioning and deprecation
+- Idempotency keys
+- Rate limiting
+- Caching headers
+- Links between resources
 
-```typescript
-// Server implementation
-async function listPosts(cursor?: string, limit = 20) {
-  const decodedCursor = cursor
-    ? JSON.parse(Buffer.from(cursor, 'base64url').toString())
-    : null;
+## URL design
 
-  const posts = await db.post.findMany({
-    take: limit + 1, // Fetch one extra to check hasNext
-    ...(decodedCursor && {
-      cursor: { id: decodedCursor.id },
-      skip: 1, // Skip the cursor item itself
-    }),
-    orderBy: { createdAt: 'desc' },
-  });
-
-  const hasNext = posts.length > limit;
-  const data = hasNext ? posts.slice(0, limit) : posts;
-
-  return {
-    data,
-    pagination: {
-      has_next: hasNext,
-      next_cursor: hasNext
-        ? Buffer.from(JSON.stringify({ id: data[data.length - 1].id })).toString('base64url')
-        : null,
-    },
-  };
-}
+```text
+GET    /v1/users                    list (paginated)
+POST   /v1/users                    create -> 201 + Location: /v1/users/{id}
+GET    /v1/users/{userId}           read
+PATCH  /v1/users/{userId}           partial update
+PUT    /v1/users/{userId}           full replace (client sends the whole resource)
+DELETE /v1/users/{userId}           delete -> 204
+GET    /v1/users/{userId}/orders    child collection, at most one level of nesting
+POST   /v1/orders/{orderId}/cancel  action that is not plain CRUD
 ```
 
-### Offset-Based
+Path parameters identify a resource; query parameters filter, sort and paginate a collection. Beyond one level of nesting, promote the
+child to a top-level collection with a filter (`/v1/orders?userId=...`).
 
-```typescript
-async function listProducts(page = 1, perPage = 25) {
-  const [data, totalCount] = await Promise.all([
-    db.product.findMany({
-      skip: (page - 1) * perPage,
-      take: perPage,
-      orderBy: { createdAt: 'desc' },
-    }),
-    db.product.count(),
-  ]);
+## Cursor pagination
 
-  return {
-    data,
-    pagination: {
-      page,
-      per_page: perPage,
-      total_count: totalCount,
-      total_pages: Math.ceil(totalCount / perPage),
-    },
-  };
-}
+```http
+GET /v1/posts?limit=20&cursor=eyJjcmVhdGVkQXQiOiIyMDI2LTAxLTE1VDEwOjAwOjAwWiIsImlkIjoiMTIzIn0
 ```
 
-## Filtering Implementation
+```json
+{ "data": [], "page": { "nextCursor": "eyJ...", "hasMore": true } }
+```
 
-```typescript
-// Allowlist-based filtering (prevents SQL injection via field names)
-const ALLOWED_FILTERS: Record<string, string> = {
-  category: 'equals',
-  status: 'equals',
-  'price[gte]': 'gte',
-  'price[lte]': 'lte',
-  'created_at[after]': 'gte',
-};
+```ts
+const MAX_PAGE_SIZE = 100
 
-function buildFilter(query: Record<string, string>) {
-  const where: Record<string, unknown> = {};
+type Cursor = { createdAt: string; id: string }
 
-  for (const [param, value] of Object.entries(query)) {
-    if (!(param in ALLOWED_FILTERS)) continue;
+function encodeCursor(cursor: Cursor): string {
+  return Buffer.from(JSON.stringify(cursor)).toString('base64url')
+}
 
-    const field = param.replace(/\[.*\]/, '');
-    const operator = ALLOWED_FILTERS[param];
-
-    if (operator === 'equals') {
-      where[field] = value;
-    } else {
-      where[field] = { ...where[field] as object, [operator]: value };
-    }
+function decodeCursor(raw: string): Cursor | null {
+  try {
+    const value: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))
+    return cursorSchema.parse(value)        // zod: { createdAt: string datetime, id: string }
+  } catch {
+    return null                             // the handler answers 400 with a problem document
   }
+}
 
-  return where;
+export async function listPosts(limit: number, cursor: Cursor | null) {
+  const take = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE)
+  const rows = await db.post.findMany({
+    take: take + 1,                          // one extra row tells us whether another page exists
+    where: cursor
+      ? { OR: [{ createdAt: { lt: new Date(cursor.createdAt) } }, { createdAt: new Date(cursor.createdAt), id: { lt: cursor.id } }] }
+      : undefined,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],   // the id makes the order total, so no row is skipped or repeated
+  })
+  const page = rows.slice(0, take)
+  const last = page.at(-1)
+  return {
+    data: page,
+    page: { hasMore: rows.length > take, nextCursor: rows.length > take && last ? encodeCursor({ createdAt: last.createdAt.toISOString(), id: last.id }) : null },
+  }
 }
 ```
 
-## Error Response (RFC 7807)
+- The cursor is opaque to clients but validated by the server; a bad cursor is a 400, not a 500.
+- Order by a unique key or a tuple ending in one. Ordering by a non-unique column alone skips or repeats rows at page edges.
+- An index on the same tuple (`(created_at DESC, id DESC)`) makes each page an index seek; see `database-design`.
 
-```typescript
-// Consistent error factory
-interface ProblemDetail {
-  type: string;
-  title: string;
-  status: number;
-  detail: string;
-  instance?: string;
-  errors?: Array<{ field: string; message: string; code: string }>;
-}
+## Offset pagination
 
-function problemResponse(res: Response, problem: ProblemDetail) {
-  return res
-    .status(problem.status)
-    .set('Content-Type', 'application/problem+json')
-    .json(problem);
-}
-
-// Usage
-problemResponse(res, {
-  type: 'https://api.example.com/errors/validation',
-  title: 'Validation Error',
-  status: 422,
-  detail: 'The request body contains invalid fields.',
-  instance: req.originalUrl,
-  errors: [
-    { field: 'email', message: 'must be a valid email', code: 'INVALID_FORMAT' },
-  ],
-});
+```json
+{ "data": [], "page": { "number": 3, "size": 25, "totalItems": 1234, "totalPages": 50 } }
 ```
 
-## HATEOAS Links
+Use it only when users jump to arbitrary pages (admin tables, search results). Large offsets scan and discard rows, and concurrent
+inserts shift items between pages. A `COUNT(*)` on every request is expensive on big tables; cache it or drop `totalItems`.
+
+## Filtering and sorting
+
+```text
+GET /v1/products?category=electronics&price[gte]=10&price[lte]=100&status=active
+GET /v1/products?sort=-createdAt,name
+GET /v1/products?fields=id,name,price
+```
+
+```ts
+const FILTERS = {
+  category: { field: 'category', op: 'equals' },
+  status: { field: 'status', op: 'equals' },
+  'price[gte]': { field: 'price', op: 'gte' },
+  'price[lte]': { field: 'price', op: 'lte' },
+} as const
+
+const SORTABLE = new Set(['createdAt', 'name', 'price'])
+```
+
+Every filter and sort field comes from an allowlist and is validated for type; unknown parameters are a 400, not silently ignored.
+Never pass a client string into `ORDER BY` or a column name.
+
+## Versioning and deprecation
+
+| Strategy | Example | Trade-off |
+| --- | --- | --- |
+| URL path | `/v1/users` | explicit, cacheable, easy to route; the usual choice for public APIs |
+| Header | `Accept: application/vnd.example.v2+json` | clean URLs, harder to try in a browser |
+| Date-based header | `Api-Version: 2026-01-15` | fine-grained evolution; needs per-version transformation layers |
+
+Bump the major version only for breaking changes: removing or renaming a field, changing a type, tightening validation, changing
+error semantics. When an endpoint or version is going away:
+
+```http
+Deprecation: @1767225600
+Sunset: Thu, 31 Dec 2026 23:59:59 GMT
+Link: <https://api.example.com/docs/migrate-v2>; rel="deprecation"
+```
+
+`Deprecation` (RFC 9745) carries a Unix timestamp prefixed with `@`; `Sunset` (RFC 8594) carries an HTTP date. Announce the window in
+the changelog and keep the old version running until the sunset date.
+
+## Idempotency keys
+
+Clients send `Idempotency-Key: <uuid>` on a POST that must not run twice (payments, orders). The server:
+
+1. Scopes the key to the caller (account id plus key) and stores a fingerprint of the request body with it.
+2. Claims the key atomically before doing the work (`INSERT ... ON CONFLICT DO NOTHING`, or `SET key value NX EX` in Redis). A second
+   request that arrives while the first is in flight gets `409 Conflict`.
+3. Stores the final status code and body with the key, and replays both for a repeat with the same body.
+4. Answers `422` when the same key arrives with a different body.
+5. Expires keys after a documented window (24 hours is common).
+
+```ts
+const claimed = await redis.set(`idem:${accountId}:${key}`, JSON.stringify({ state: 'pending', bodyHash }), 'EX', IDEMPOTENCY_TTL_SECONDS, 'NX')
+if (claimed !== 'OK') return replayOrConflict(accountId, key, bodyHash)   // 200/201 replay, 409 in flight, 422 body mismatch
+```
+
+The header is described by an IETF HTTP API working group draft (`draft-ietf-httpapi-idempotency-key-header`); the behaviour above is
+the common practice that draft and large payment APIs share.
+
+## Rate limiting
+
+Enforce limits on the server, per caller (user, API key or IP for anonymous traffic), with tighter limits on expensive or sensitive
+routes (login, password reset, search).
+
+```ts
+// Fixed window with an atomic increment and expiry (Redis 7+ for EXPIRE ... NX)
+const WINDOW_SECONDS = 60
+const LIMIT = 100
+
+const key = `rate:${callerId}:${route}`
+const results = await redis.multi().incr(key).expire(key, WINDOW_SECONDS, 'NX').exec()
+const count = Number(results?.[0]?.[1] ?? 0)
+if (count > LIMIT) {
+  res.set('Retry-After', String(await redis.ttl(key)))
+  return problem(res, 429, 'https://api.example.com/problems/rate-limited', 'Too many requests')
+}
+```
+
+- Fixed windows are simple but allow a burst at the window edge; a sliding window or token bucket (a small Lua script) smooths it.
+- Response headers: `Retry-After` on 429 is standard. `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` are the
+  de facto convention; the IETF `RateLimit` and `RateLimit-Policy` fields are still an Internet-Draft, so pick one style and document
+  it.
+- Name the limits as constants and document them per plan and per route.
+
+## Caching headers
+
+`GET` responses carry `ETag` (or `Last-Modified`) and `Cache-Control`. Support `If-None-Match` to return `304`. Use `If-Match` with the
+ETag on `PUT` and `PATCH` for optimistic concurrency, and answer `412 Precondition Failed` when it no longer matches. Details of
+`Cache-Control` values are in the `performance-optimization` skill.
+
+## Links between resources
+
+Return the identifiers and, where useful, absolute links to related resources and available actions:
 
 ```json
 {
-  "id": 123,
+  "id": "ord_123",
   "status": "pending",
-  "_links": {
-    "self": { "href": "/api/v1/orders/123" },
-    "cancel": { "href": "/api/v1/orders/123/cancel", "method": "POST" },
-    "items": { "href": "/api/v1/orders/123/items" },
-    "customer": { "href": "/api/v1/customers/456" }
+  "links": {
+    "self": "/v1/orders/ord_123",
+    "cancel": "/v1/orders/ord_123/cancel",
+    "customer": "/v1/customers/cus_456"
   }
 }
 ```
 
-Only include links for actions currently available. If an order is already shipped, omit the `cancel` link.
-
-## Rate Limiting with Token Bucket
-
-```typescript
-import Redis from 'ioredis';
-
-const redis = new Redis();
-
-async function tokenBucket(
-  key: string,
-  maxTokens: number,
-  refillRate: number, // tokens per second
-  tokensRequired = 1
-): Promise<{ allowed: boolean; remaining: number; resetAt: number }> {
-  const now = Date.now();
-  const luaScript = `
-    local key = KEYS[1]
-    local max = tonumber(ARGV[1])
-    local rate = tonumber(ARGV[2])
-    local now = tonumber(ARGV[3])
-    local required = tonumber(ARGV[4])
-
-    local data = redis.call('HMGET', key, 'tokens', 'last')
-    local tokens = tonumber(data[1]) or max
-    local last = tonumber(data[2]) or now
-
-    local elapsed = (now - last) / 1000
-    tokens = math.min(max, tokens + elapsed * rate)
-
-    local allowed = tokens >= required
-    if allowed then tokens = tokens - required end
-
-    redis.call('HMSET', key, 'tokens', tokens, 'last', now)
-    redis.call('EXPIRE', key, math.ceil(max / rate) + 1)
-
-    return {allowed and 1 or 0, math.floor(tokens), math.ceil((required - tokens) / rate * 1000)}
-  `;
-
-  const [allowed, remaining, resetMs] = await redis.eval(
-    luaScript, 1, key, maxTokens, refillRate, now, tokensRequired
-  ) as [number, number, number];
-
-  return {
-    allowed: allowed === 1,
-    remaining,
-    resetAt: Math.ceil((now + resetMs) / 1000),
-  };
-}
-```
-
-## Idempotency Keys
-
-```typescript
-// For POST requests that should not be duplicated
-app.post('/api/v1/payments', async (req, res) => {
-  const idempotencyKey = req.headers['idempotency-key'];
-  if (!idempotencyKey) {
-    return res.status(400).json({ error: 'Idempotency-Key header required' });
-  }
-
-  // Check if we already processed this key
-  const cached = await redis.get(`idempotency:${idempotencyKey}`);
-  if (cached) {
-    return res.status(200).json(JSON.parse(cached));
-  }
-
-  // Process the payment
-  const result = await processPayment(req.body);
-
-  // Cache the result for 24 hours
-  await redis.set(
-    `idempotency:${idempotencyKey}`,
-    JSON.stringify(result),
-    'EX', 86400
-  );
-
-  return res.status(201).json(result);
-});
-```
+Only list actions the caller can take now; omit `cancel` once the order has shipped. Full hypermedia formats (HAL, JSON:API) are a
+project-wide choice; do not mix them.

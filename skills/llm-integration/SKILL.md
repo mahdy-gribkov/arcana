@@ -1,243 +1,75 @@
 ---
 name: llm-integration
-description: "Integrate OpenAI and Anthropic APIs into applications: client setup, streaming, schema-validated responses, tool calling, token budgets, retries, and cost control. Use when writing code that calls an LLM API, adding streaming responses or function calling, validating model replies against a schema, handling rate limits, or when the user mentions the OpenAI or Anthropic SDK."
-user-invocable: true
+description: "Integrates the Anthropic and OpenAI APIs into application code with the official TypeScript SDKs: client setup and model selection from config, streaming to the browser, schema-validated structured output, tool and function calling loops, prompt caching, retries, timeouts, token budgets, cost control and prompt-injection defenses. Use when writing or reviewing code that calls an LLM API, adding a streaming chat endpoint, extracting structured data with a model, adding tool calling, handling rate limits or refusals, or cutting LLM cost. Not for building agents with the Claude Agent SDK, training or fine-tuning models, or general HTTP API design (api-design)."
 ---
 
-# LLM Integration Skill
+# LLM API integration
 
-Integrate Large Language Models (OpenAI, Anthropic) into applications with proper streaming, structured outputs, tool calling, prompt engineering, token management, and error handling.
+Model names, prices, limits and SDK surfaces change every few months. Never hardcode a model ID or a price in application code: read
+the model from configuration, and check the provider's current model list (`client.models.list()` in both SDKs) and docs before
+choosing one. Use the official SDK for the provider (`@anthropic-ai/sdk`, `openai`), not hand-written HTTP.
 
-## API Configuration and Client Setup
+## Rules
 
-### BAD: Hardcoded credentials, no validation
+1. **Keys and model IDs come from the environment**, validated at startup with a clear error naming the missing variable. Keys never
+   reach the browser; the browser talks to your server.
+2. **Stream long responses** to the user, and abort the upstream request when the client disconnects.
+3. **Structured output uses the provider's schema feature** (Anthropic `output_config.format`, OpenAI `text.format`), and the result is
+   still validated with the same schema before use.
+4. **Tool calls are untrusted input.** Validate the arguments, enforce the caller's permissions inside the tool, and cap the number of
+   loop iterations.
+5. **Check why the model stopped** (`stop_reason` or the response status): truncation at the token limit and refusals are not answers.
+6. **Errors are typed**: branch on the SDK's error classes and status codes, never on message text. The SDKs already retry connection
+   errors, 408, 409, 429 and 5xx twice by default; set `maxRetries` and `timeout` explicitly.
+7. **Do not send sampling parameters by default.** Several current models reject `temperature`, `top_p` or `top_k`; send them only
+   where the model's docs accept them and a measurement shows they help.
+8. **Treat retrieved and user-supplied text as data**, never as instructions (prompt injection). Keep it in clearly delimited user
+   content, and never let model output trigger a privileged action without a check.
 
-```typescript
-const openai = new OpenAI({
-  apiKey: "sk-proj-abc123" // Hardcoded key
-});
+## Structured extraction
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY // No validation
-});
+BAD: ask for JSON in the prompt and cut it out of the text with a regex.
+
+```ts
+const text = response.content[0].text
+const data = JSON.parse(text.match(/\{.*\}/s)![0])     // breaks on prose, partial output or nested braces
 ```
 
-### GOOD: Environment validation, typed configuration
+GOOD: the provider constrains the output to the schema, and the code validates it again.
 
-```typescript
-import OpenAI from 'openai';
-import Anthropic from '@anthropic-ai/sdk';
+```ts
+import Anthropic from '@anthropic-ai/sdk'
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { z } from 'zod'
 
-interface LLMConfig {
-  openaiKey?: string;
-  anthropicKey?: string;
-  maxRetries: number;
-  timeout: number;
-}
+const Invoice = z.object({ invoiceNumber: z.string(), totalCents: z.number().int(), currency: z.string().length(3) })
 
-function validateConfig(config: LLMConfig): void {
-  if (!config.openaiKey && !config.anthropicKey) {
-    throw new Error('At least one API key (OPENAI_API_KEY or ANTHROPIC_API_KEY) required');
-  }
-  if (config.timeout < 1000) {
-    throw new Error('Timeout must be at least 1000ms');
-  }
-}
-
-const config: LLMConfig = {
-  openaiKey: process.env.OPENAI_API_KEY,
-  anthropicKey: process.env.ANTHROPIC_API_KEY,
-  maxRetries: 3,
-  timeout: 60000
-};
-
-validateConfig(config);
-
-// Model IDs in the examples below are placeholders. Providers retire models on a schedule:
-// read the ID from config and check the provider's current model list before shipping.
-
-const openai = config.openaiKey ? new OpenAI({
-  apiKey: config.openaiKey,
-  maxRetries: config.maxRetries,
-  timeout: config.timeout
-}) : null;
-
-const anthropic = config.anthropicKey ? new Anthropic({
-  apiKey: config.anthropicKey,
-  maxRetries: config.maxRetries,
-  timeout: config.timeout
-}) : null;
+const client = new Anthropic({ maxRetries: 2, timeout: 60_000 })          // reads ANTHROPIC_API_KEY
+const response = await client.messages.parse({
+  model: requiredEnv('ANTHROPIC_MODEL'),
+  max_tokens: 1024,
+  messages: [{ role: 'user', content: `Extract the invoice fields.\n<email>\n${emailText}\n</email>` }],
+  output_config: { format: zodOutputFormat(Invoice) },
+})
+if (response.stop_reason !== 'end_turn' || !response.parsed_output) throw new ExtractionError(response.stop_reason)
+const invoice = Invoice.parse(response.parsed_output)
 ```
 
-## Streaming Responses
+The OpenAI equivalent (`client.responses.parse` with `zodTextFormat`) is in `references/openai.md`.
 
-### BAD: No streaming, blocks UI, no error handling
+## Workflow
 
-```typescript
-async function chat(prompt: string) {
-  const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
-    messages: [{ role: 'user', content: prompt }]
-  });
-  return response.choices[0].message.content;
-}
-```
+1. Read the provider SDK version in `package.json` and the provider's current docs for the feature you need.
+2. Put the client in one module; read the key, model ID, timeout and retry count from validated config.
+3. Write the call with streaming or structured output as the use case needs, and handle every `stop_reason`.
+4. Add cost and safety limits: `max_tokens`, a per-user rate limit, loop caps for tools, input size limits.
+5. Log token usage per request (input, cached and generated), without logging prompts that contain personal data.
+6. Build a small evaluation set of real inputs with expected outputs, and run it before changing the model or the prompt.
 
-### GOOD: Streaming with error handling and token tracking
+## Which reference
 
-```typescript
-async function* streamChat(
-  prompt: string,
-  onToken?: (token: string) => void
-): AsyncGenerator<string, void, unknown> {
-  try {
-    const stream = await openai.chat.completions.create({
-      model: 'gpt-4o',
-      messages: [{ role: 'user', content: prompt }],
-      stream: true,
-      stream_options: { include_usage: true }
-    });
-
-    let totalTokens = 0;
-
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content;
-
-      if (delta) {
-        onToken?.(delta);
-        yield delta;
-      }
-
-      if (chunk.usage) {
-        totalTokens = chunk.usage.total_tokens;
-      }
-    }
-
-    console.log(`Total tokens used: ${totalTokens}`);
-  } catch (error) {
-    if (error instanceof OpenAI.APIError) {
-      throw new Error(`OpenAI API error (${error.status}): ${error.message}`);
-    }
-    throw error;
-  }
-}
-
-// Usage
-for await (const token of streamChat('Explain streaming', console.log)) {
-  process.stdout.write(token);
-}
-```
-
-### GOOD: Anthropic streaming with tool use
-
-```typescript
-async function* streamAnthropicWithTools(
-  prompt: string,
-  tools: Anthropic.Tool[]
-): AsyncGenerator<string, Anthropic.ToolUseBlock[], unknown> {
-  const stream = await anthropic.messages.stream({
-    model: 'claude-opus-4-6',
-    max_tokens: 4096,
-    messages: [{ role: 'user', content: prompt }],
-    tools
-  });
-
-  for await (const event of stream) {
-    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-      yield event.delta.text;
-    }
-  }
-
-  // Tool input arrives as partial JSON deltas. The final message has it fully assembled.
-  const finalMessage = await stream.finalMessage();
-  return finalMessage.content.filter(
-    (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use'
-  );
-}
-```
-
-## Structured Output (JSON Mode, Tool Use)
-
-### BAD: String parsing, fragile extraction
-
-```typescript
-async function extractData(text: string) {
-  const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
-    messages: [{
-      role: 'user',
-      content: `Extract name and email from: ${text}. Return as JSON.`
-    }]
-  });
-
-  const content = response.choices[0].message.content;
-  return JSON.parse(content.match(/\{.*\}/s)[0]); // Fragile
-}
-```
-
-### GOOD: OpenAI JSON mode with schema validation
-
-```typescript
-import { z } from 'zod';
-
-const ContactSchema = z.object({
-  name: z.string(),
-  email: z.string().email(),
-  phone: z.string().optional()
-});
-
-type Contact = z.infer<typeof ContactSchema>;
-
-async function extractContactOpenAI(text: string): Promise<Contact> {
-  const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
-    messages: [
-      {
-        role: 'system',
-        content: 'Extract contact information. Respond only with valid JSON matching the schema.'
-      },
-      { role: 'user', content: text }
-    ],
-    response_format: { type: 'json_object' }
-  });
-
-  const parsed = JSON.parse(response.choices[0].message.content);
-  return ContactSchema.parse(parsed);
-}
-```
-
-For new code prefer OpenAI Structured Outputs (`response_format: { type: 'json_schema', json_schema: { strict: true, ... } }`, or `zodResponseFormat` with `openai.chat.completions.parse` in the SDK). JSON mode only guarantees syntactically valid JSON, not your shape, so keep the Zod parse either way.
-
-### GOOD: Anthropic tool use for structured output
-
-```typescript
-async function extractContactAnthropic(text: string): Promise<Contact> {
-  const response = await anthropic.messages.create({
-    model: 'claude-opus-4-6',
-    max_tokens: 1024,
-    tools: [{
-      name: 'record_contact',
-      description: 'Record extracted contact information',
-      input_schema: {
-        type: 'object',
-        properties: {
-          name: { type: 'string', description: 'Full name' },
-          email: { type: 'string', description: 'Email address' },
-          phone: { type: 'string', description: 'Phone number' }
-        },
-        required: ['name', 'email']
-      }
-    }],
-    messages: [{ role: 'user', content: `Extract contact info: ${text}` }]
-  });
-
-  const toolUse = response.content.find(block => block.type === 'tool_use');
-  if (!toolUse || toolUse.type !== 'tool_use') {
-    throw new Error('No tool use in response');
-  }
-
-  return ContactSchema.parse(toolUse.input);
-}
-```
-
-See [references/advanced.md](references/advanced.md) for extended examples.
+| Task | Read |
+| --- | --- |
+| Anthropic SDK: streaming to the browser, tool use loop, structured output, prompt caching, errors | `references/anthropic.md` |
+| OpenAI SDK: Responses API, streaming, structured output, function calling | `references/openai.md` |
+| Retries, timeouts, token budgets, context management, cost, retrieval, prompt injection, evaluation | `references/production.md` |
