@@ -24,6 +24,16 @@ jobs:
           cache: pnpm
           cache-dependency-path: cli/pnpm-lock.yaml
 
+      # Fail early and readably when the tag and package.json disagree, before the gates run.
+      - name: Tag matches package version
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match cli/package.json version $version"
+            exit 1
+          fi
+        working-directory: cli
+
       - uses: actions/setup-python@v7.0.0
         with:
           python-version: "3.13"
