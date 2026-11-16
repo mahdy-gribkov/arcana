@@ -6,7 +6,7 @@ abstract: "Context intelligence for AI coding agents: 22 focused, tested skills 
 authors:
   - given-names: Mahdy Lorens
     family-names: Gribkov
-    email: mahdy@sporesec.com
+    email: mahdyg@sporesec.com
     affiliation: SporeSec
 repository-code: "https://github.com/mahdy-gribkov/arcana"
 url: "https://sporesec.com"
