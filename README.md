@@ -5,7 +5,7 @@
 <p align="center">
   <strong>Context intelligence for AI coding agents.</strong><br/>
   22 focused, tested skills and a CLI that loads only what your project needs.<br/>
-  Built and maintained by <a href="https://sporesec.com/en">SporeSec</a>, AI agents and integrations for businesses.
+  Built and maintained by <a href="https://sporesec.com/en">SporeSec (ספורסק)</a>, AI agents and integrations for businesses.
 </p>
 
 <p align="center">
@@ -122,7 +122,7 @@ integrations for businesses. Private versions of these skills drive SporeSec's o
 ones ship with tests and evals.
 
 - Arcana on the SporeSec site: [sporesec.com/en/tools](https://sporesec.com/en/tools)
-- Want agents wired into your own stack? [SporeSec services](https://sporesec.com/en/services)
+- Want an AI agent built for your stack? [SporeSec AI agent services](https://sporesec.com/en/services/ai-agents) | [שירותי סוכני AI](https://sporesec.com/he/services/ai-agents)
 
 ## Acknowledgments
 
