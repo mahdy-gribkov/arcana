@@ -1,0 +1,12 @@
+# Known placeholders and test fixtures in history (classified 2026-11-16 and 2026-12-17: documentation placeholders and scanner test fixtures, no real secret).
+a7a9703dc3316169f1228a37cd1825fe51e53b05:skills/bugbounty-report/scripts/scan-package.test.mjs:aws-access-token:41
+4bf19f89e96fa50c2ec0aefbeb0680abb0765b9a:skills/llm-integration/SKILL.md:generic-api-key:17
+4bf19f89e96fa50c2ec0aefbeb0680abb0765b9a:skills/vercel-deploy/SKILL.md:generic-api-key:152
+357272d62888e5df3d52e9ac1a8a8c65d5d07738:cli/src/utils/scanner.test.ts:curl-auth-header:250
+357272d62888e5df3d52e9ac1a8a8c65d5d07738:skills/api-design/SKILL.md:stripe-access-token:167
+357272d62888e5df3d52e9ac1a8a8c65d5d07738:skills/pre-production-review/SKILL.md:generic-api-key:163
+ccf0ff2b8af85d7ba08a6e935abd82bd05db6d29:skills/vercel-deploy/SKILL.md:generic-api-key:152
+ccf0ff2b8af85d7ba08a6e935abd82bd05db6d29:skills/llm-integration/SKILL.md:generic-api-key:17
+b2ddc98434fb753b475023f6f7bcaa5fce33a9cb:cli/src/utils/scanner.test.ts:curl-auth-header:250
+73e93ea5cfad24a31f8180e527429f0df9ee2ca8:skills/pre-production-review/SKILL.md:generic-api-key:163
+f8042a97e4498e36a90c3da0c0f4dd596b4c2e2f:skills/api-design/SKILL.md:stripe-access-token:167
