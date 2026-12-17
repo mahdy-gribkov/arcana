@@ -458,7 +458,7 @@
     {
       "name": "ts-dev",
       "source": "./skills/ts-dev",
-      "description": "Writes and reviews TypeScript, React and Next.js code against one senior checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked \"is this idiomatic TypeScript\" or \"review my code\", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a page, route or migration (nextjs-16, api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).",
+      "description": "Writes and reviews TypeScript and React code against one senior checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked \"is this idiomatic TypeScript\" or \"review my code\", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a Next.js page, route or Server Action (nextjs-16), an API or a migration (api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).",
       "version": "5.1.0",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
