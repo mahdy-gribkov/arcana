@@ -1,16 +1,23 @@
-# RTL layout support (Hebrew, Arabic, Persian, Urdu)
+# RTL layout support (Hebrew, Arabic, Persian, Urdu and every other right-to-left script)
 
 ## Direction from the locale
 
 Derive `dir` in one place and use it on `<html>`.
 
+The CLDR data behind `Intl.Locale` knows the direction of every script, so `yi`, `ps`, `ckb`, `dv`, `sd`, `ug` and `ku-Arab` come out
+right with no list to maintain. `getTextInfo()` is Baseline 2026 (MDN, July 2026); older engines expose it as the `textInfo` getter,
+so read both and keep a fallback set for runtimes with neither.
+
 ```typescript
 // src/i18n/direction.ts
-const RIGHT_TO_LEFT_LANGUAGES = new Set(['ar', 'he', 'fa', 'ur']);
+type TextInfo = { direction?: 'rtl' | 'ltr' };
+const RTL_FALLBACK = new Set(['ar', 'ckb', 'dv', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi']);
 
 export function getDirection(locale: string): 'rtl' | 'ltr' {
-  const language = locale.split('-')[0] ?? locale;
-  return RIGHT_TO_LEFT_LANGUAGES.has(language) ? 'rtl' : 'ltr';
+  const tag = new Intl.Locale(locale);
+  const info = (tag as { getTextInfo?: () => TextInfo }).getTextInfo?.() ?? (tag as { textInfo?: TextInfo }).textInfo;
+  if (info?.direction !== undefined) return info.direction;
+  return RTL_FALLBACK.has(tag.language) ? 'rtl' : 'ltr';
 }
 ```
 

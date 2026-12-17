@@ -6,8 +6,11 @@ reddelexc/hackerone-reports top-SSRF corpus, the bl4de community template.
 
 ## HackerOne submission fields (the form fields, in fill order)
 
-A submission is nine form fields plus an optional Hacker summary, filled in this order (keep the source-of-truth
-.md laid out with these exact field blocks so each pastes verbatim into the matching form field):
+HackerOne's report form asks for the asset, a weakness, a severity and the write-up (title, proof of concept with
+steps and impact), plus attachments; a program can add required "Additional information" custom fields such as
+affected versions or a file link (docs.hackerone.com/en/articles/8473994-submitting-reports, read 2026-12-17).
+Fill them in this order, and keep the source-of-truth .md laid out with these exact field blocks so each pastes
+verbatim into the matching form field:
 1. Asset: the in-scope asset (e.g. `https://github.com/example-org/example-framework`).
 2. Weakness: the weakness name + CWE (e.g. "Server-Side Request Forgery (SSRF), CWE-918"); the researcher picks the
    matching HackerOne weakness dropdown.
@@ -15,12 +18,13 @@ A submission is nine form fields plus an optional Hacker summary, filled in this
    AV/AC/AT/PR/UI/VC/VI/VA/SC/SI/SA); confirm the version per program from the current public policy, and do
    NOT default to 3.1. The form's calculator gives the authoritative score.
 4. Title: one line (the vulnerability + the affected component/asset).
-5. Affected version(s): the grounded range.
-6. Affected file: a commit-PINNED GitHub blob permalink with a line anchor, so the triager lands on the exact
-   lines (e.g. `.../blob/<full-sha>/path/file.ts#L11-L16`).
-7. Description: the full markdown body (see Canonical section order below).
-8. Impact: its own field (concrete, bounded).
-9. Attachment: the PoC zip (often REQUIRED for a bounty).
+5. Description: the full markdown body (see Canonical section order below).
+6. Impact: its own field (concrete, bounded).
+7. Attachment: the PoC zip (often REQUIRED for a bounty).
+Program custom fields, only when the program shows them:
+- Affected version(s): the grounded range.
+- Affected file: a commit-PINNED GitHub blob permalink with a line anchor, so the triager lands on the exact
+  lines (e.g. `.../blob/<full-sha>/path/file.ts#L11-L16`). Without such a field, put it in the Description's Root cause.
 Optional: Hacker summary (shown on public disclosure).
 
 ## Canonical section order
@@ -62,11 +66,11 @@ Suggested fix -> Affected versions -> References. Impact goes in its own platfor
 - Preamble / pleasantries: "thank you for running this program".
 
 Write active, declarative, factual. Let the CVSS vector and the captured output carry the weight.
-No em/en dashes. No emojis.
+Follow the program's own style rules; a researcher who bans em/en dashes or emojis runs the scanner with `--style`.
 
 ## Per-field copy-paste hand-off
 
-Hand off as a numbered, per-field walkthrough: emit each of the nine fields (1 Asset ... 9 Attachment) in its
+Hand off as a numbered, per-field walkthrough: emit each field (1 Asset ... 7 Attachment, then any program custom field) in its
 own fenced code box, in order. Wrap the Description and Impact fields in FOUR-BACKTICK fences so their internal
 triple-backtick code blocks survive the paste (the researcher selects all inside the box and pastes as-is). Give the
 attachment as a file path in a box. The researcher pastes each field, checks the HackerOne review/render screen,

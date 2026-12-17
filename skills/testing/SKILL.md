@@ -1,7 +1,7 @@
 ---
 name: testing
 description: Writes, fixes and reviews tests for TypeScript and JavaScript projects, which means vitest unit and DOM tests, Playwright end-to-end specs, coverage thresholds, regression tests that reproduce the bug state, and tests of Cloudflare Workers code on real bindings. Use when adding or fixing a test, a coverage gate is red, a spec is flaky or fails in CI, a bug fix needs its regression test, a test passes but you doubt it can fail, or asked "how do we test this". Not for Go tests (go-dev), Lighthouse audits or manual QA scripts.
-allowed-tools: Read, Glob, Grep, Bash(npx vitest:*), Bash(npx playwright:*), Bash(pnpm test:*), Bash(npm test:*), Bash(pnpm run:*), Bash(npm run:*)
+allowed-tools: Read, Glob, Grep, Bash(pnpm exec vitest *), Bash(pnpm exec playwright *), Bash(npx --no -- vitest *), Bash(npx --no -- playwright *), Bash(pnpm test *), Bash(npm test *)
 ---
 
 # Testing TypeScript and JavaScript projects
@@ -29,6 +29,25 @@ runner config and sibling tests, those win over the examples here. The Go equiva
 | A user journey, an a11y or layout audit | `e2e/*.spec.ts` | Playwright against a built app | `references/e2e-playwright.md` |
 | A coverage threshold is red, or a file must join the measured set | tests to the threshold, then the include list | v8 | `references/coverage-gates.md` |
 | A bug fix, or a test you doubt | the mutation check and the regression recipe | any | `references/regression-and-golden.md` |
+
+BAD: asserts that something ran, so it passes when the total is wrong.
+
+```ts
+it("applies the coupon", () => {
+  const spy = vi.spyOn(pricing, "cartTotalCents");
+  checkout(cart);
+  expect(spy).toHaveBeenCalled();
+});
+```
+
+GOOD: builds the exact state and asserts the concrete outcome, so breaking the line under test turns it red.
+
+```ts
+it("discounts the items but not the shipping fee", () => {
+  const cart = { items: [{ priceCents: 1000, qty: 2 }], shippingCents: 500, couponPercent: 10 };
+  expect(cartTotalCents(cart)).toBe(2300);
+});
+```
 
 Database code is tested against a real database (SQLite in memory, a container, or the platform's own test runtime), not a hand-written
 fake. A component is never snapshotted to lift a number.

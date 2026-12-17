@@ -1,10 +1,10 @@
 ---
 name: bugbounty-report
 description: Builds and verifies a bug bounty or vulnerability report before submission (HackerOne and similar) with kill-or-keep checks on the finding, the report body and PoC package in platform format, and a compliance check against the program's public policy. Use when writing, formatting or pre-submit auditing a security finding, its PoC zip or its report text, or when someone says bug bounty report, HackerOne report, vulnerability report, security disclosure, PoC package or pre-submit review. For reviewing your own code for vulnerabilities use security-review instead.
-allowed-tools: Read, Glob, Grep, Bash(node ${CLAUDE_SKILL_DIR}/scripts/scan-package.mjs:*)
+allowed-tools: Read, Glob, Grep, Bash(node "${CLAUDE_SKILL_DIR}/scripts/scan-package.mjs" *)
 ---
 
-# Bug bounty report: build and verify to golden standard
+# Bug bounty report: build and verify before submission
 
 Run this before any finding goes to a bounty platform. Four jobs, in order:
 1. Run the invalidation gauntlet: prove the finding is real, reachable and submittable, or kill it (`references/verification.md`). A clean kill, or a downgrade to conditional or informative, is a valid result.
@@ -25,15 +25,15 @@ The researcher submits a report to a program. The program's triager validates it
 - Sourcing order for a needed fact: public web, the codebase, local static notes (which can be stale), the researcher as last resort.
 - Match severity to evidence: the accurate CVSS vector, no inflation, no sandbagging. The program sets the final severity.
 - The PoC must reproduce from a clean state using only its own files. Test it; do not assume it.
-- Voice is terse and factual (`references/golden-format.md`). No hedges, no severity adjectives, no dashes, no emojis.
+- Voice is terse and factual (`references/golden-format.md`). No hedges, no severity adjectives.
 
 ## Workflow
 
 1. Gauntlet (`references/verification.md`): run gates G0 to G9 in order. Each returns KEEP or KILL; one KILL means do not submit, and record the kill honestly in the evidence ledger.
 2. Write (`references/golden-format.md`): the platform's section order, fenced code with language hints, verbatim captures, one version table, primary-source references.
-3. Scan the package: extract the PoC zip into an empty folder and run `node "${CLAUDE_SKILL_DIR}/scripts/scan-package.mjs" <folder>`. It flags personal emails, secrets (values are never printed), local user paths, non-reserved endpoints, dashes and emojis, and exits 1 on any finding. Review each hit: a real production endpoint in a script is a fix; a documented URL in a README may be fine. Scan the package, not the report text, since the report legitimately cites URLs.
+3. Scan the package: extract the PoC zip into an empty folder and run `node "${CLAUDE_SKILL_DIR}/scripts/scan-package.mjs" <folder>`. It flags personal emails, secrets (values and URL passwords are never printed), local user paths, non-reserved endpoints and symbolic links, and exits 1 on any finding; add `--style` to also flag em/en dashes and emojis when the program or the researcher's house style forbids them. Review each hit: a real production endpoint in a script is a fix; a documented URL in a README may be fine. Scan the package, not the report text, since the report legitimately cites URLs.
 4. Comply (`references/compliance.md`): run the checklist, re-verify program facts, run a duplicate check against public advisories.
-5. Hand off: emit the nine submission fields in order (Asset, Weakness, Severity, Title, Affected versions, Affected file permalink, Description, Impact, Attachment), each as its own copy-paste block. Wrap Description and Impact in four-backtick fences so their inner code blocks survive the paste. State the human-only gates: the researcher confirms the CVSS version and scope on the current public program page, checks the rendered review screen, attaches the zip and submits.
+5. Hand off: emit the report fields in order (Asset, Weakness, Severity, Title, Description, Impact, Attachment, plus Affected versions and an Affected file permalink when the program adds them as custom fields), each as its own copy-paste block. Wrap Description and Impact in four-backtick fences so their inner code blocks survive the paste. State the human-only gates: the researcher confirms the CVSS version and scope on the current public program page, checks the rendered review screen, attaches the zip and submits.
 
 ## Voice and evidence
 

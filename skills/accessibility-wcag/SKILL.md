@@ -29,7 +29,8 @@ BAD: a clickable `div` and a hand-built modal with no semantics.
 <div className="modal"><div className="title">Delete project?</div>...</div>
 ```
 
-GOOD: a real button, and the native `<dialog>` opened with `showModal()`, which traps focus, makes the page inert and closes on Escape.
+GOOD: a real button, and the native `<dialog>` opened with `showModal()`, which makes the rest of the page inert (so Tab stays in the
+dialog and the browser's own UI) and closes on Escape.
 
 ```tsx
 'use client'
@@ -37,10 +38,14 @@ import { useEffect, useRef } from 'react'
 
 export function ConfirmDelete({ open, onConfirm, onClose }: { open: boolean; onConfirm: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      cancelRef.current?.focus()
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 
@@ -48,7 +53,7 @@ export function ConfirmDelete({ open, onConfirm, onClose }: { open: boolean; onC
     <dialog ref={ref} aria-labelledby="confirm-title" onClose={onClose}>
       <h2 id="confirm-title">Delete project?</h2>
       <p id="confirm-warning"><strong>Warning:</strong> this cannot be undone.</p>
-      <button type="button" onClick={onClose} autoFocus>Cancel</button>
+      <button type="button" ref={cancelRef} onClick={onClose}>Cancel</button>
       <button type="button" onClick={onConfirm} aria-describedby="confirm-warning">Delete</button>
     </dialog>
   )
@@ -56,7 +61,7 @@ export function ConfirmDelete({ open, onConfirm, onClose }: { open: boolean; onC
 ```
 
 The browser returns focus to the element that opened a modal `<dialog>` when it closes. Put initial focus on the least destructive
-action.
+action, after `showModal()`: React's `autoFocus` focuses on mount, while the dialog is still closed and its buttons cannot take focus.
 
 ## Workflow
 

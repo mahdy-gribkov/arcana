@@ -21,8 +21,9 @@ choosing one. Use the official SDK for the provider (`@anthropic-ai/sdk`, `opena
 5. **Check why the model stopped** (`stop_reason` or the response status): truncation at the token limit and refusals are not answers.
 6. **Errors are typed**: branch on the SDK's error classes and status codes, never on message text. The SDKs already retry connection
    errors, 408, 409, 429 and 5xx twice by default; set `maxRetries` and `timeout` explicitly.
-7. **Do not send sampling parameters by default.** Several current models reject `temperature`, `top_p` or `top_k`; send them only
-   where the model's docs accept them and a measurement shows they help.
+7. **Do not send sampling parameters by default.** Never send `temperature`, `top_p` or `top_k` to Anthropic: `@anthropic-ai/sdk` 1.x
+   sends API version 2026-10-21, which rejects them with a 400 on every model, even at their default values. On OpenAI, send them only
+   where the model accepts them (reasoning models do not) and a measurement shows they help.
 8. **Treat retrieved and user-supplied text as data**, never as instructions (prompt injection). Keep it in clearly delimited user
    content, and never let model output trigger a privileged action without a check.
 

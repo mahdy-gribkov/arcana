@@ -1,7 +1,8 @@
 # golangci-lint v2: config, install, CI, troubleshooting
 
-Sources: the golangci-lint.run migration guide, linters page and local install page. The examples were checked against v2.15.0;
-read the release page (github.com/golangci/golangci-lint/releases) before pinning.
+Sources: the golangci-lint.run migration guide, linters page and local install page. The examples were checked against v2.15.0, and the
+v2.16.0 changelog changes no config keys; the current reference version is `REFERENCE_GOLANGCI_LINT` in `../scripts/go-check.mjs`. Read the
+release page (github.com/golangci/golangci-lint/releases) before pinning.
 
 ## Contents
 - The v2 file shape
@@ -79,7 +80,7 @@ stricter superset of gofmt; `goimports` needs `local-prefixes` set to the module
 
 - The official page says `go install`/`go get`, the "tools pattern" and `tool` directives "aren't guaranteed to work" and recommends the
   binary install. Download the `install.sh` script documented at golangci-lint.run/docs/welcome/install/local/, read it, then run it with
-  a pinned version (for example v2.15.0). On Windows: `choco install golangci-lint` (the Scoop package is not maintained by the
+  a pinned version (the reference is `REFERENCE_GOLANGCI_LINT` in `../scripts/go-check.mjs`). On Windows: `choco install golangci-lint` (the Scoop package is not maintained by the
   golangci team).
 - Pin one version in CI and use the same one locally. A mismatch is the first suspect when the same code lints differently
   (`../scripts/go-check.mjs` compares the local binary with the pin it finds in `.github/workflows`). Fix the local tool; do not relax the config.

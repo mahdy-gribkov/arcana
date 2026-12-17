@@ -123,7 +123,7 @@ error semantics. When an endpoint or version is going away:
 
 ```http
 Deprecation: @1767225600
-Sunset: Thu, 31 Dec 2026 23:59:59 GMT
+Sunset: Fri, 31 Dec 2027 23:59:59 GMT
 Link: <https://api.example.com/docs/migrate-v2>; rel="deprecation"
 ```
 

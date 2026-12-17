@@ -5,7 +5,7 @@ description: "Designs PostgreSQL and SQLite schemas and keeps queries fast and m
 
 # Database design
 
-Scope: PostgreSQL (currently supported majors 14 to 18) and SQLite, from a running application's point of view. Read the existing
+Scope: PostgreSQL (supported majors 15 to 19 as of December 2026) and SQLite, from a running application's point of view. Read the existing
 schema, migrations folder and ORM config before proposing anything; follow the project's migration tool and naming.
 
 ## Rules
@@ -48,12 +48,13 @@ tool's transaction wrapping turned off.
 2. **For a slow query**: capture it with real parameters, run `EXPLAIN (ANALYZE, BUFFERS)`, find the dominant node, fix the query or add
    the narrowest index that serves it, and run the plan again.
 3. **For a schema change**: write the expand migration, the backfill (batched), the code change, and the contract migration as
-   separate steps; run `bash ${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh <migrations dir>` on the new files.
+   separate steps; run `bash "${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh" <migrations dir>` on the new files.
 4. **For a new table**: keys, types, constraints, the indexes its first queries need, and who deletes its rows.
 5. **Verify** on a copy with production-like volume; a plan on ten rows says nothing.
 
-`scripts/lint-migration.sh` flags common unsafe statements (an index built without `CONCURRENTLY`, `NOT NULL` added to an existing
-column, a rename, a type change, a `DROP` without `IF EXISTS`). Each hit is a question to answer, not an automatic failure.
+`scripts/lint-migration.sh` flags common unsafe PostgreSQL statements (an index built or dropped without `CONCURRENTLY`, `NOT NULL` added
+to an existing column, a constraint validated under a lock, a table rewrite, a rename, a type change, every `DROP`). Each hit is a
+question to answer, not an automatic failure; a reviewed line takes `-- lint-migration: allow <reason>`.
 
 ## Which reference
 

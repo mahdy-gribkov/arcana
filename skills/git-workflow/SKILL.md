@@ -13,7 +13,8 @@ commitlint config. The defaults below apply where the project says nothing.
 1. **One logical change per commit**, with the tests and docs it needs, so it can be reviewed, reverted and bisected alone.
 2. **Conventional Commits**: `type(scope): imperative summary`, at most about 72 characters, with a body that says why.
 3. **Never rewrite shared history.** Rebase only commits nobody else has pulled; after a rebase, push with
-   `--force-with-lease`, never `--force`, and never to `main`.
+   `--force-with-lease --force-if-includes` (the second flag refuses when a background fetch moved the remote ref past what you have
+   integrated), never `--force`, and never to `main`.
 4. **Stage explicit paths** (`git add src/auth.ts`) and read `git diff --cached` before committing; avoid `git add -A` in a dirty tree.
 5. **Secrets never enter history.** A secret scan runs before commit; a leaked secret is rotated first, then removed.
 6. **Use worktrees, not stash juggling,** to work on two branches at once.
@@ -41,7 +42,7 @@ Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`
 
 | Situation | Do |
 | --- | --- |
-| Your own branch, not pulled by anyone, behind `main` | `git fetch origin && git rebase origin/main`, then `git push --force-with-lease` |
+| Your own branch, not pulled by anyone, behind `main` | `git fetch origin && git rebase origin/main`, then `git push --force-with-lease --force-if-includes` |
 | A branch others also push to | `git merge origin/main` (or agree on a rebase first) |
 | Landing a pull request | the repository's chosen method (squash, rebase or merge commit), the same every time |
 | Cleaning up your commits before review | `git rebase -i origin/main` (in a terminal; squash fixups, reword messages) |
