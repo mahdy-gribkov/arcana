@@ -48,7 +48,7 @@ tool's transaction wrapping turned off.
 2. **For a slow query**: capture it with real parameters, run `EXPLAIN (ANALYZE, BUFFERS)`, find the dominant node, fix the query or add
    the narrowest index that serves it, and run the plan again.
 3. **For a schema change**: write the expand migration, the backfill (batched), the code change, and the contract migration as
-   separate steps; run `bash ${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh <migrations dir>` on the new files.
+   separate steps; run `bash "${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh" <migrations dir>` on the new files.
 4. **For a new table**: keys, types, constraints, the indexes its first queries need, and who deletes its rows.
 5. **Verify** on a copy with production-like volume; a plan on ten rows says nothing.
 

@@ -1,7 +1,7 @@
 ---
 name: go-dev
 description: Writes, reviews and lints Go code, with idiomatic error handling, table-driven tests, golangci-lint v2 configuration, and a one-command run of format, lint, vet, tidy, govulncheck and race tests. Use when working on a .go file or go.mod, reviewing a Go PR or function, asking "is this idiomatic Go", setting up or fixing golangci-lint, writing Go tests, or chasing a Go lint, vet or race failure. Not for other languages.
-allowed-tools: Read, Glob, Grep, Bash(node ${CLAUDE_SKILL_DIR}/scripts/go-check.mjs:*)
+allowed-tools: Read, Glob, Grep, Bash(node "${CLAUDE_SKILL_DIR}/scripts/go-check.mjs" *)
 ---
 
 # Go development and review
@@ -23,7 +23,7 @@ conventions. If the project already has its own written Go conventions, they win
 1. **Know the module.** Read `go.mod` (module path, `go` directive), the lint config (`.golangci.yml`) and `.github/workflows` for the
    pinned golangci-lint version. A repo with no lint config is the first finding.
 2. **Run the mechanical gates before judging anything.**
-   `node ${CLAUDE_SKILL_DIR}/scripts/go-check.mjs <module-dir>` (add `--fast` to skip govulncheck and the test run). It prints one
+   `node "${CLAUDE_SKILL_DIR}/scripts/go-check.mjs" <module-dir>` (add `--fast` to skip govulncheck and the test run). It prints one
    PASS, FAIL, MISS or WARN line per gate: format, `golangci-lint run`, `go vet`, `go mod tidy -diff`, `govulncheck`, `go test -race`.
    It uses the repo's own lint config, else the baseline in `assets/golangci.yml`, and says which. A MISS line means a tool is not
    installed: report it and install the pinned version; do not skip the gate. Exit 2 means the directory has no `go.mod`.

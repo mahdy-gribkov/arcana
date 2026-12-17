@@ -96,7 +96,7 @@ Use the project's tool: Prisma Migrate, Drizzle Kit, Alembic, golang-migrate, At
 generate `down` migrations; for production, prefer a forward fix over a down migration that drops data.
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh migrations/
+bash "${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh" migrations/
 ```
 
 The script reads `.sql` files and reports, per file and line: `CREATE INDEX` without `CONCURRENTLY`, `SET NOT NULL` or `ADD COLUMN ...

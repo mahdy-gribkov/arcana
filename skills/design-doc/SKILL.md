@@ -1,7 +1,7 @@
 ---
 name: design-doc
 description: "Writes the design note a non-trivial change needs before code (problem, evidence, options weighed, decision and why, invariants, failure modes, observability, rollback) and, when the change spans apps, packages or services, builds a high-level design diagram or a step-by-step HLD with a defect-checked Excalidraw builder. Use when asked for a design note, design doc, technical spec, HLD, high-level design, architecture, component or flow diagram, or how should we build this, and before adding a new table, route, package, seam, third-party service, or a payment, auth or data-boundary change. Not for a screen or UI mockup, a bug report or GitHub issue, a code review (ts-dev, go-dev) or an audit of an existing codebase (codebase-analysis)."
-allowed-tools: Read, Glob, Grep, Write, Edit, Bash(node ${CLAUDE_SKILL_DIR}/scripts/check-design-note.mjs:*), Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/build_hld.py:*), Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py:*), Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/export_scene.py:*), Bash(python ${CLAUDE_SKILL_DIR}/scripts/build_hld.py:*), Bash(python ${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py:*), Bash(python ${CLAUDE_SKILL_DIR}/scripts/export_scene.py:*)
+allowed-tools: Read, Glob, Grep, Write, Edit, Bash(node "${CLAUDE_SKILL_DIR}/scripts/check-design-note.mjs" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/export_scene.py" *), Bash(python "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" *), Bash(python "${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py" *), Bash(python "${CLAUDE_SKILL_DIR}/scripts/export_scene.py" *)
 ---
 
 # Design doc
@@ -44,11 +44,11 @@ Set `Spans components: yes` when the change crosses apps, packages or services. 
 Read `references/diagram-guide.md` first and pin altitude and scope before drawing: a component sketch, a subsystem view or a full HLD. Build the diagram with a short generator script that imports `scripts/excalidraw_lib.py`. `check()` raises on overlapping boxes, arrows through nodes, labels on the wrong box and text that would overflow, so a diagram that passes is legible before anyone opens it. The palette is a neutral light default (dark ink, light gray fills, one accent) defined as constants at the top of the library; edit them to match your brand. There is no dark variant. For one small flow or a data model, a Mermaid block is enough (`references/specs-and-lighter-docs.md`).
 
 Make a PNG for the README with `scripts/smooth_scene.py` then `scripts/export_scene.py`. They need Pillow (`pip install -r
-${CLAUDE_SKILL_DIR}/scripts/requirements.txt`) and an Arial-style font; on Windows, run them with `python` instead of `python3`:
+"${CLAUDE_SKILL_DIR}/scripts/requirements.txt"`) and an Arial-style font; on Windows, run them with `python` instead of `python3`:
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py overview.excalidraw
-python3 ${CLAUDE_SKILL_DIR}/scripts/export_scene.py overview.excalidraw overview.png
+python3 "${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py" overview.excalidraw
+python3 "${CLAUDE_SKILL_DIR}/scripts/export_scene.py" overview.excalidraw overview.png
 ```
 
 Keep the `.excalidraw` source and the PNG beside the README that holds the note, and link both in the Diagram section. Keep the scene inside the 1300 by 1040 canvas.
@@ -58,9 +58,9 @@ Keep the `.excalidraw` source and the PNG beside the README that holds the note,
 When one design has several entrypoints (a webhook, a poll, a user action) and concrete API calls, trace each step on the same base diagram with a focus image. Write a manifest per `references/hld-manifest.md` (start from `assets/manifest.example.json`), then:
 
 ```
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_hld.py hld.json --validate-source
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_hld.py hld.json --annotate
-python3 ${CLAUDE_SKILL_DIR}/scripts/build_hld.py hld.json --output <output dir>
+python3 "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" hld.json --validate-source
+python3 "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" hld.json --annotate
+python3 "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" hld.json --output <output dir>
 ```
 
 `hld.md` is the note body to paste into the plan or README; `hld.html` is a standalone preview to review. Validation fails on stale focus images, unknown targets or routes, unused routes and missing evidence. Fix the manifest and rerun; never edit generated files.
@@ -68,7 +68,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/build_hld.py hld.json --output <output dir>
 ## 6. Check and report
 
 ```
-node ${CLAUDE_SKILL_DIR}/scripts/check-design-note.mjs <plan or README>
+node "${CLAUDE_SKILL_DIR}/scripts/check-design-note.mjs" <plan or README>
 ```
 
 Fix every ERROR and read every WARN. Then report: where the note lives, the decision in one line, the check result, and what is still `untested` or open. Do not start the build in the same step unless asked; the note is the deliverable.
