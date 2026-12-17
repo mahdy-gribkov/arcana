@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/mahdy-gribkov/arcana/master/assets/banner.svg" alt="arcana" width="600"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mahdy-gribkov/arcana/master/assets/banner-dark.svg"/>
+    <img src="https://raw.githubusercontent.com/mahdy-gribkov/arcana/master/assets/banner.svg" alt="Arcana, by SporeSec: context intelligence for AI coding agents" width="800"/>
+  </picture>
 </p>
 
 <p align="center">
