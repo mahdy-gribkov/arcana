@@ -28,7 +28,7 @@ Related skills: `nextjs-16` owns `proxy.ts` and routing in general, `seo-meta` o
 3. **Always include the `other` branch** in plural and select messages.
 4. **Format with Intl.** Dates, numbers, currency, lists, and relative times go through `Intl` or the library formatter, never `toFixed` or a hardcoded pattern.
 5. **Logical CSS only.** Use `margin-inline-start`, `text-align: start`, and Tailwind `ms-*`/`pe-*`. Never `left` or `right` for layout.
-6. **Set `lang` and `dir` on `<html>`** from the active locale. Cover `he`, `ar`, `fa`, and `ur` as RTL.
+6. **Set `lang` and `dir` on `<html>`** from the active locale. Take the direction from `Intl.Locale` text info, not a hand list (`he`, `ar`, `fa`, `ur` miss `yi`, `ps`, `ckb`, `dv` and more; see `references/rtl-layout.md`).
 7. **Validate the locale at the boundary** (route segment, cookie, header) against the configured list. Unknown locale means 404 or the default, never a thrown import error.
 8. **Load only the active locale.** No static imports of every message file.
 9. **Keep locale files in sync.** Same keys and same ICU placeholders in every language. Fail CI when they drift.
@@ -46,15 +46,20 @@ Related skills: `nextjs-16` owns `proxy.ts` and routing in general, `seo-meta` o
 }
 ```
 
-**GOOD: namespaced by feature, nested by meaning**
+**GOOD: namespaced by feature, nested by meaning**, one file per namespace:
+
+`messages/en/common.json`
 ```json
-// messages/en/common.json
 { "welcome": "Welcome", "loading": "Loading...", "error": "An error occurred" }
+```
 
-// messages/en/home.json
+`messages/en/home.json`
+```json
 { "title": "Home", "hero": { "heading": "Welcome to our platform", "subheading": "Build amazing things" } }
+```
 
-// messages/en/user.json
+`messages/en/user.json`
+```json
 { "profile": { "name": "Name", "email": "Email", "updatedAt": "Last updated {date}" } }
 ```
 
