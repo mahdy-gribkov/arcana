@@ -140,6 +140,17 @@ describe('gate lines', () => {
         assert.equal(lines.at(-1), 'go-check: ALL PASS');
     });
 
+    it('--no-test runs govulncheck but never go test, and says so', () => {
+        const directory = makeModule({ 'go.mod': GO_MOD });
+        const { run, calls } = fakeRunner(noMissingLint);
+        const { lines, exitCode } = runGoCheck({ directory, noTest: true, run });
+        assert.equal(exitCode, 0);
+        assert.ok(calls.includes('govulncheck ./...'));
+        assert.equal(calls.filter((call) => call.startsWith('go test')).length, 0);
+        assert.ok(lines.includes("  skip  go test (--no-test: the module's code was not run)"));
+        assert.ok(!lines.some((line) => line.includes('the race detector needs cgo')));
+    });
+
     it('runs go test -race when cgo is on, and without -race (with a warning) when it is off', () => {
         const directory = makeModule({ 'go.mod': GO_MOD });
         const withCgo = fakeRunner(noMissingLint);

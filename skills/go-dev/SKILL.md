@@ -18,12 +18,37 @@ conventions. If the project already has its own written Go conventions, they win
 - Table-driven tests for every new function, with named cases.
 - No secrets or personal data in logs or error messages.
 
+BAD: the error is compared by its text and the lookup failure comes back as a nil user with a nil error.
+
+```go
+user, err := repo.Get(ctx, id)
+if err != nil && err.Error() == "not found" {
+	return nil, nil
+}
+return user, err
+```
+
+GOOD: compared with `errors.Is`, mapped to a domain error, and every other error wrapped with context.
+
+```go
+user, err := repo.Get(ctx, id)
+if errors.Is(err, ErrNotFound) {
+	return nil, ErrUnknownUser
+}
+if err != nil {
+	return nil, fmt.Errorf("get user %d: %w", id, err)
+}
+return user, nil
+```
+
 ## Workflow
 
 1. **Know the module.** Read `go.mod` (module path, `go` directive), the lint config (`.golangci.yml`) and `.github/workflows` for the
    pinned golangci-lint version. A repo with no lint config is the first finding.
 2. **Run the mechanical gates before judging anything.**
-   `node "${CLAUDE_SKILL_DIR}/scripts/go-check.mjs" <module-dir>` (add `--fast` to skip govulncheck and the test run). It prints one
+   `node "${CLAUDE_SKILL_DIR}/scripts/go-check.mjs" <module-dir>` (add `--fast` to skip govulncheck and the test run).
+   `go test` compiles and runs the module's own code and this skill pre-approves the script, so on an untrusted PR or module add
+   `--no-test`, which skips only the test run. It prints one
    PASS, FAIL, MISS or WARN line per gate: format, `golangci-lint run`, `go vet`, `go mod tidy -diff`, `govulncheck`, `go test -race`.
    It uses the repo's own lint config, else the baseline in `assets/golangci.yml`, and says which. A MISS line means a tool is not
    installed: report it and install the pinned version; do not skip the gate. Exit 2 means the directory has no `go.mod`.

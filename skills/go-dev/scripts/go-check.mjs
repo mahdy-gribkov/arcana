@@ -1,7 +1,9 @@
 // go-check.mjs: the mechanical Go gates in one place, one PASS/FAIL/MISS line each, so a review spends its time on judgment.
 //
-// Usage: node scripts/go-check.mjs [module-dir] [--fast]
+// Usage: node scripts/go-check.mjs [module-dir] [--fast] [--no-test]
 //   --fast skips govulncheck and the race run (the slow steps).
+//   --no-test skips only `go test`, which compiles and runs the module's own code: use it on an untrusted PR or module.
+//   The other gates read and type-check the code without running it.
 // Exit codes: 0 every gate passed, 1 a gate failed or a tool is missing, 2 bad input (no go.mod).
 //
 // The lint config is the repo's own .golangci.* file when it has one; otherwise the bundled baseline in
@@ -14,8 +16,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const BASELINE_CONFIG = join(HERE, '..', 'assets', 'golangci.yml');
 export const LINES_PER_FAILURE = 20;
-// Reference version, read from the upstream release page when this script was written. A repo's CI pin always wins over it.
-export const REFERENCE_GOLANGCI_LINT = 'v2.15.0';
+// Reference version: the latest upstream release when last checked (github.com/golangci/golangci-lint/releases, v2.16.0 of
+// 2026-12-09, read 2026-12-17). The single source for this number; the references and assets point here. A repo's CI pin wins.
+export const REFERENCE_GOLANGCI_LINT = 'v2.16.0';
 export const GOLANGCI_INSTALL_DOC = 'https://golangci-lint.run/docs/welcome/install/local/';
 export const GOVULNCHECK_INSTALL = 'go install golang.org/x/vuln/cmd/govulncheck@latest';
 const CONFIG_NAMES = ['.golangci.yml', '.golangci.yaml', '.golangci.toml', '.golangci.json'];
@@ -45,15 +48,15 @@ export function parseLintVersion(output) {
 }
 
 /** The ordered gate list. `configArgs` is [] for a repo with its own config, else ["--config", baseline]. */
-export function buildPlan({ fast, raceAvailable, configArgs }) {
+export function buildPlan({ fast, noTest = false, raceAvailable, configArgs }) {
     const plan = [
-        { label: 'format: gofumpt + goimports (golangci-lint fmt --diff)', tool: 'golangci-lint', args: ['fmt', '--diff', ...configArgs, './...'], cleanOutput: true },
+        { label: 'format: the formatters in the lint config (golangci-lint fmt --diff)', tool: 'golangci-lint', args: ['fmt', '--diff', ...configArgs, './...'], cleanOutput: true },
         { label: 'golangci-lint run', tool: 'golangci-lint', args: ['run', ...configArgs, './...'] },
         { label: 'go vet', tool: 'go', args: ['vet', './...'] },
         { label: 'go mod tidy leaves no diff', tool: 'go', args: ['mod', 'tidy', '-diff'] },
     ];
     if (!fast) plan.push({ label: 'govulncheck (dependencies and stdlib, call-graph aware)', tool: 'govulncheck', args: ['./...'] });
-    if (!fast) {
+    if (!fast && !noTest) {
         plan.push(raceAvailable
             ? { label: 'go test -race -count=1', tool: 'go', args: ['test', '-race', '-count=1', './...'] }
             : { label: 'go test -count=1 (no race detector: needs cgo)', tool: 'go', args: ['test', '-count=1', './...'] });
@@ -78,7 +81,7 @@ function indent(text) {
 }
 
 /** Runs every gate in `directory` and returns { exitCode, lines }. `run` is injectable so tests need no toolchain. */
-export function runGoCheck({ directory, fast = false, run = spawnRunner }) {
+export function runGoCheck({ directory, fast = false, noTest = false, run = spawnRunner }) {
     const root = resolve(directory);
     if (!existsSync(join(root, 'go.mod'))) {
         return { exitCode: 2, lines: [`go-check: no go.mod in ${root}. Run it from a Go module root or pass the module directory as the first argument.`] };
@@ -103,10 +106,10 @@ export function runGoCheck({ directory, fast = false, run = spawnRunner }) {
 
     const cgo = run('go', ['env', 'CGO_ENABLED'], root);
     const raceAvailable = cgo.error === null && cgo.stdout.trim() === '1';
-    if (!fast && !raceAvailable) lines.push('  WARN  the race detector needs cgo (CGO_ENABLED is not 1 here); tests run without -race. Run them with -race on a machine with a C compiler or in CI');
+    if (!fast && !noTest && !raceAvailable) lines.push('  WARN  the race detector needs cgo (CGO_ENABLED is not 1 here); tests run without -race. Run them with -race on a machine with a C compiler or in CI');
 
     let failures = 0;
-    for (const step of buildPlan({ fast, raceAvailable, configArgs })) {
+    for (const step of buildPlan({ fast, noTest, raceAvailable, configArgs })) {
         const result = run(step.tool, step.args, root);
         if (result.error !== null && result.error.code === 'ENOENT') {
             lines.push(`  MISS  ${step.label}: ${step.tool} is not installed (${INSTALL_HINTS[step.tool] ?? 'install it'})`);
@@ -120,14 +123,16 @@ export function runGoCheck({ directory, fast = false, run = spawnRunner }) {
         failures += 1;
     }
     if (fast) lines.push('  skip  govulncheck and go test (--fast)');
+    else if (noTest) lines.push('  skip  go test (--no-test: the module\'s code was not run)');
     lines.push(failures === 0 ? 'go-check: ALL PASS' : `go-check: ${failures} FAIL`);
     return { exitCode: failures === 0 ? 0 : 1, lines };
 }
 
 function main(argv) {
     const fast = argv.includes('--fast');
+    const noTest = argv.includes('--no-test');
     const directory = argv.find((arg) => !arg.startsWith('--')) ?? '.';
-    const { exitCode, lines } = runGoCheck({ directory, fast });
+    const { exitCode, lines } = runGoCheck({ directory, fast, noTest });
     const stream = exitCode === 2 ? process.stderr : process.stdout;
     stream.write(`${lines.join('\n')}\n`);
     process.exitCode = exitCode;

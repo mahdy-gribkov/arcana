@@ -1,4 +1,5 @@
-# golangci-lint v2 baseline for a new Go module. Checked against golangci-lint v2.15.0; read the release page before pinning.
+# golangci-lint v2 baseline for a new Go module. Checked against golangci-lint v2.15.0 (v2.16.0 changes no config keys);
+# the reference version is REFERENCE_GOLANGCI_LINT in ../scripts/go-check.mjs. Read the release page before pinning.
 # Copy it to the repo root as .golangci.yml, set goimports local-prefixes to the module path, and add one depguard
 # rule that keeps the core package from importing infrastructure. Pin the same golangci-lint version locally and in CI.
 version: "2"
