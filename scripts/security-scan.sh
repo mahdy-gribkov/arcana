@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# security-scan.sh - Scan repo for leaked secrets, hardcoded paths, and personal data
+# security-scan.sh - Scan tracked files for leaked secrets, hardcoded paths, and personal data
 # Run: bash scripts/security-scan.sh
 # Exit 1 if any issues found
 
@@ -15,27 +15,30 @@ dim() { printf '\033[0;90m%s\033[0m\n' "$1"; }
 echo "Security scan: $REPO_ROOT"
 echo "---"
 
-# 1. Hardcoded absolute paths (Windows and Unix)
-echo "Checking for hardcoded paths..."
-PATH_PATTERNS='(/Users/[A-Za-z]|/home/[A-Za-z]|C:\\Users\\[A-Za-z]|/c/Users/[A-Za-z])'
-EXCLUDE_DIRS='(node_modules|dist|\.git/|package-lock\.json|\.claude/)'
-# Test fixtures hold deliberate fake paths, keys and emails for the scanners they test.
-TEST_FILES='(\.test\.[cm]?[jt]s:|/test_[^/]*\.py:)'
-TEXT_FILES=('*.ts' '*.js' '*.json' '*.md' '*.yml' '*.yaml' '*.sh' '*.mjs' '*.py' '*.cff' '*.txt')
-
 # Scan what git tracks, never the working tree: generated output (coverage reports, builds) holds
-# runner paths and is not part of the repo. Usage: grep_tracked <grep flags> <pattern> <pathspec...>
+# runner paths and is not part of the repo. Every tracked text file is scanned (grep -I skips binaries).
+# Usage: grep_tracked <grep flags> <pattern> [pathspec...]
 grep_tracked() {
   local flags=$1 pattern=$2
   shift 2
-  (cd "$REPO_ROOT" && git ls-files -z -- "$@" | xargs -0 -r grep "$flags" "$pattern" --) || true
+  (cd "$REPO_ROOT" && git ls-files -z -- "$@" | xargs -0 -r grep -I "$flags" "$pattern" --) || true
 }
 
-path_hits=$(grep_tracked -EnH "$PATH_PATTERNS" "${TEXT_FILES[@]}" \
-  | grep -Ev "$EXCLUDE_DIRS" \
-  | grep -Ev '(CHANGELOG\.md|CLAUDE\.md|\.claude/|rules/|memory/|project-migration/)' \
-  | grep -Ev 'Users.Dev|/home/product/' \
-  | grep -Ev "$TEST_FILES" \
+# Drop hits whose file path (the text before the first ':') matches an extended regex.
+# Exclusions match the path only, never the line content, so a listed file name inside a line excludes nothing.
+drop_paths() {
+  awk -v re="$1" '{ path = $0; sub(/:.*/, "", path); if (path !~ re) print }'
+}
+
+# Test files hold deliberate fake paths and identifiers for the code they test.
+TEST_FILES='(\.test\.[cm]?[jt]sx?|(^|/)test_[^/]*\.py)$'
+
+# 1. Hardcoded absolute paths (Windows and Unix)
+echo "Checking for hardcoded paths..."
+PATH_PATTERNS='(/Users/[A-Za-z]|/home/[A-Za-z]|C:\\Users\\[A-Za-z]|/c/Users/[A-Za-z])'
+
+path_hits=$(grep_tracked -EnH "$PATH_PATTERNS" \
+  | drop_paths "$TEST_FILES" \
   || true)
 
 if [ -n "$path_hits" ]; then
@@ -46,14 +49,31 @@ else
   green "OK: No hardcoded paths"
 fi
 
-# 2. Secret patterns
+# 2. Secret patterns: private keys and the token shapes of the providers agents most often handle.
 echo "Checking for secrets..."
-SECRET_PATTERNS='(PRIVATE KEY|sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36}|gho_[a-zA-Z0-9]{36}|npm_[a-zA-Z0-9]{36}|glpat-[a-zA-Z0-9-]{20,}|xox[bpoas]-[a-zA-Z0-9-]+|:[^@\s]+@[a-zA-Z0-9.-]+\.[a-z]{2,})'
+SECRET_PATTERNS='(PRIVATE KEY-----'
+SECRET_PATTERNS+='|sk-ant-[a-z]+[0-9]*-[A-Za-z0-9_-]{20,}'     # Anthropic
+SECRET_PATTERNS+='|sk-(proj-)?[A-Za-z0-9]{20,}'                 # OpenAI
+SECRET_PATTERNS+='|gh[pousr]_[A-Za-z0-9]{36}'                   # GitHub classic, OAuth, app, refresh
+SECRET_PATTERNS+='|github_pat_[A-Za-z0-9_]{22,}'                # GitHub fine-grained
+SECRET_PATTERNS+='|npm_[A-Za-z0-9]{36}'                         # npm
+SECRET_PATTERNS+='|glpat-[A-Za-z0-9_-]{20,}'                    # GitLab
+SECRET_PATTERNS+='|xox[bpoas]-[A-Za-z0-9-]{10,}'                # Slack
+SECRET_PATTERNS+='|(AKIA|ASIA)[0-9A-Z]{16}'                     # AWS access key id
+SECRET_PATTERNS+='|[sr]k_live_[0-9A-Za-z]{20,}'                 # Stripe
+SECRET_PATTERNS+='|AIza[0-9A-Za-z_-]{35}'                       # Google API key
+SECRET_PATTERNS+='|://[^/@:[:space:]]+:[^/@[:space:]]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[a-z]{2,})' # user:password in a URL to a public host
 
-secret_hits=$(grep_tracked -EnH "$SECRET_PATTERNS" "${TEXT_FILES[@]}" '*.env*' \
-  | grep -Ev "$EXCLUDE_DIRS" \
-  | grep -Ev '(security-scan\.sh|scan-secrets\.sh|scan-package\.mjs|security\.yml|CHANGELOG\.md|SECURITY\.md|README\.md|\.example|@example\.com|@b\.com|package\.json|NOTICE|CITATION\.cff|RELEASING\.md)' \
-  | grep -Ev "$TEST_FILES" \
+# Files allowed to hold secret shapes, by exact path: the scanners' own patterns and their test fixtures.
+# A new fixture is added here by name, so a real token in any other file, test or not, still fails.
+SECRET_FIXTURES='^(scripts/security-scan\.sh'
+SECRET_FIXTURES+='|skills/bugbounty-report/scripts/scan-package\.mjs'
+SECRET_FIXTURES+='|skills/bugbounty-report/scripts/scan-package\.test\.mjs'
+SECRET_FIXTURES+='|cli/src/utils/scanner\.test\.ts'
+SECRET_FIXTURES+='|cli/src/utils/http\.test\.ts)$'
+
+secret_hits=$(grep_tracked -EnH "$SECRET_PATTERNS" \
+  | drop_paths "$SECRET_FIXTURES" \
   || true)
 
 if [ -n "$secret_hits" ]; then
@@ -82,8 +102,8 @@ fi
 echo "Checking skills for personal data..."
 PERSONAL_PATTERNS='([a-zA-Z0-9._%+-]+@(gmail|hotmail|yahoo|outlook)\.[a-z]{2,}|mahdy|gribkov|sporesec)'
 
-personal_hits=$(grep_tracked -EinH "$PERSONAL_PATTERNS" 'skills/*.md' 'skills/*.py' 'skills/*.mjs' 'skills/*.json' 'skills/*.yml' \
-  | grep -Ev "$TEST_FILES" \
+personal_hits=$(grep_tracked -EinH "$PERSONAL_PATTERNS" 'skills/' \
+  | drop_paths "$TEST_FILES" \
   || true)
 
 if [ -n "$personal_hits" ]; then
