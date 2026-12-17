@@ -5,24 +5,48 @@ on:
     tags:
       - "v*"
 
+# No token scope by default; each job asks only for what it uses.
+permissions: {}
+
+# One release at a time; never cancel a publish halfway.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
+      id-token: write # npm trusted publishing (OIDC) and provenance
     steps:
-      - uses: actions/checkout@v7
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
 
-      - uses: pnpm/action-setup@v6
+      # Full history so the tag commit can be checked against master. No credentials stay in .git/config.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Only commits already on master can be released; a tag on a side branch or a fork commit stops here.
+      - name: Tag commit is on master
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/master; then
+            echo "::error::Tag $GITHUB_REF_NAME points to $GITHUB_SHA, which is not on origin/master"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: cli/package.json
 
-      - uses: actions/setup-node@v7
+      # No dependency cache in the release job: a cache written by another workflow run must not reach a published build.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: cli/pnpm-lock.yaml
+          package-manager-cache: false
 
       # Fail early and readably when the tag and package.json disagree, before the gates run.
       - name: Tag matches package version
@@ -34,7 +58,7 @@ jobs:
           fi
         working-directory: cli
 
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
@@ -42,6 +66,11 @@ jobs:
         run: for req in skills/*/scripts/requirements.txt; do python3 -m pip install -r "$req"; done
 
       - run: pnpm install --frozen-lockfile
+        working-directory: cli
+
+      # A runtime dependency with a known advisory never ships.
+      - name: Audit production dependencies
+        run: pnpm audit --prod
         working-directory: cli
 
       # The same gate set as CI and local (lint, format, types, tests, build, skill gates, security scan),
@@ -55,3 +84,43 @@ jobs:
 
       - run: npm publish --provenance --access public
         working-directory: cli
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the GitHub Release for this tag
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Release notes are the CHANGELOG.md section of this version ("## X.Y.Z (date)" up to the next "## ").
+      - name: Extract release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 == "## " v || index($0, "## " v " ") == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+
+      # Re-running the workflow must not fail on a release that already exists.
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists"
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
