@@ -1,10 +1,16 @@
-# Release Protocol
+# Releasing
 
-## Before Bumping a Version
+## Version types
 
-Run the full gate set from `cli/`. It is the same set CI runs. The skill script tests need the Python packages in
-`skills/*/scripts/requirements.txt` (Pillow for design-doc). Install them into a project-local `.venv` (git-ignored),
-never into the system Python. CI uses Python 3.13:
+- **patch** (5.2.x): bug fixes, skill content updates, typo fixes
+- **minor** (5.x.0): new skills, new commands, new flags or features
+- **major** (x.0.0): removed or renamed skills, commands or flags, and other breaking changes
+
+## Gates
+
+Run the full gate set from `cli/`; it is the set CI and the publish workflow run. The skill script tests need the
+Python packages in `skills/*/scripts/requirements.txt` (Pillow for design-doc) in a project-local `.venv`
+(git-ignored), never in the system Python. CI uses Python 3.13:
 
 ```bash
 python3.13 -m venv ../.venv   # or: uv venv --seed --python 3.13 ../.venv
@@ -12,39 +18,42 @@ for req in ../skills/*/scripts/requirements.txt; do ../.venv/bin/python -m pip i
 source ../.venv/bin/activate  # check-skills.sh runs the python3 on PATH
 pnpm install --frozen-lockfile
 pnpm run ci
+npm pack --dry-run            # the tarball lists dist, README.md, LICENSE and NOTICE
 ```
 
-`pnpm run ci` runs lint, the format check, the type check, the tests with coverage and the build. It then runs
-`scripts/check-skills.sh` (validate, cross-validate, quality floor, skill script tests) and `scripts/security-scan.sh`.
+The tests already fail when the README skill count or command names, the marketplace versions or the CITATION.cff
+version disagree with the code.
 
-Also check by hand:
-1. CHANGELOG.md has an entry for the new version.
-2. README.md skill count and badges match `skills/`.
-3. CITATION.cff version and date are updated.
-
-## Version Types
-
-- **patch** (5.0.x): bug fixes, skill content updates, typo fixes
-- **minor** (5.x.0): new skills, new commands, new features
-- **major** (x.0.0): breaking changes (removed or renamed skills, removed commands, API changes)
-
-## Release Steps
+## Steps
 
 1. Bump `cli/package.json` `version`, `.claude-plugin/marketplace.json` `metadata.version` and every entry `version`
-   to the same value. `src/release.test.ts` and `validate --cross` fail when they differ; Claude Code uses the entry
-   version as its update signal.
-2. Update `CHANGELOG.md` and `CITATION.cff`.
+   to the same value. Claude Code uses the entry version as its update signal.
+2. Add the `CHANGELOG.md` entry and set `CITATION.cff` `date-released`. The release date is the day the tag is
+   pushed.
 3. `pnpm run ci` in `cli/`.
-4. Commit: `chore: release vX.Y.Z`.
-5. Push to `master` and wait for every CI job to pass.
-6. Tag `vX.Y.Z` and push the tag. `.github/workflows/publish.yml` builds, tests and publishes with provenance.
+4. Commit `chore: release vX.Y.Z`, push it to `master` and wait until every CI job on that commit is green. Never tag
+   a commit that is red or not on `master`.
+5. Tag `vX.Y.Z` on that commit and push the tag. `.github/workflows/publish.yml` checks that the tag matches the
+   package version, runs the gates again and publishes with `npm publish --provenance`.
+6. Create the GitHub Release for the tag with the CHANGELOG section as its notes:
+   `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <section.md>`.
 
-## Never Publish Locally
+## Publishing
 
-Every npm publish goes through GitHub Actions for provenance attestation. A local `npm publish` skips provenance and
-the CI gates.
+npm releases come only from the publish workflow, authenticated by npm trusted publishing (OIDC): the package
+trusts `mahdy-gribkov/arcana`, workflow `publish.yml`, and no npm token exists in the repository. A local
+`npm publish` skips the gates and the provenance attestation.
 
-## After Release
+`prepack` copies `README.md`, `LICENSE` and `NOTICE` from the repository root into `cli/`, so the npm page and the
+tarball carry the root files; the copies are git-ignored.
 
-1. `npm view @sporesec/arcana version`
-2. Check the provenance badge on npmjs.com.
+## After a release
+
+```bash
+npm view @sporesec/arcana version                 # the new version
+npm view @sporesec/arcana dist.attestations       # a provenance predicate (slsa.dev/provenance/v1)
+npm install -g @sporesec/arcana && arcana --version
+npm audit signatures                              # run in a project that depends on the package
+```
+
+Then check that the GitHub Release is marked Latest and the README renders on npmjs.com.
