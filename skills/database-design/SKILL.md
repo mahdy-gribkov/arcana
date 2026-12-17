@@ -52,8 +52,9 @@ tool's transaction wrapping turned off.
 4. **For a new table**: keys, types, constraints, the indexes its first queries need, and who deletes its rows.
 5. **Verify** on a copy with production-like volume; a plan on ten rows says nothing.
 
-`scripts/lint-migration.sh` flags common unsafe statements (an index built without `CONCURRENTLY`, `NOT NULL` added to an existing
-column, a rename, a type change, a `DROP` without `IF EXISTS`). Each hit is a question to answer, not an automatic failure.
+`scripts/lint-migration.sh` flags common unsafe PostgreSQL statements (an index built or dropped without `CONCURRENTLY`, `NOT NULL` added
+to an existing column, a constraint validated under a lock, a table rewrite, a rename, a type change, every `DROP`). Each hit is a
+question to answer, not an automatic failure; a reviewed line takes `-- lint-migration: allow <reason>`.
 
 ## Which reference
 

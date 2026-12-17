@@ -99,7 +99,11 @@ generate `down` migrations; for production, prefer a forward fix over a down mig
 bash "${CLAUDE_SKILL_DIR}/scripts/lint-migration.sh" migrations/
 ```
 
-The script reads `.sql` files and reports, per file and line: `CREATE INDEX` without `CONCURRENTLY`, `SET NOT NULL` or `ADD COLUMN ...
-NOT NULL` without a default, `RENAME`, column type changes, `DROP TABLE` or `DROP COLUMN` without `IF EXISTS`, and a foreign key added
-without `NOT VALID`. It exits 1 when it finds anything. Each hit is a prompt to apply the pattern above or to state why it is safe here
-(a new, empty table needs none of this).
+The script reads `.sql` files and reports, per file and line: `CREATE INDEX` or `DROP INDEX` without `CONCURRENTLY`, `SET NOT NULL`,
+`ADD COLUMN ... NOT NULL` without a default, a column added with a volatile default (`gen_random_uuid()`, `clock_timestamp()`), an
+identity, serial or stored generated column (each rewrites the table), a `FOREIGN KEY` or `CHECK` added without `NOT VALID`, a `UNIQUE`
+or `PRIMARY KEY` constraint not built from a concurrent index (`ADD CONSTRAINT ... USING INDEX`), `RENAME`, column type changes, every
+`DROP TABLE` or `DROP COLUMN` (a contract step, `IF EXISTS` or not), and an enum `ADD VALUE` beside other statements (in one transaction
+the new value cannot be used until commit). It ignores comments and string literals, exempts statements on a table created earlier in
+the same file (a new, empty table needs none of this), and exits 1 when it finds anything. Each hit is a prompt to apply the pattern
+above or to state why it is safe: end the line with `-- lint-migration: allow <reason>`.
