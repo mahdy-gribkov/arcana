@@ -20,7 +20,9 @@ pnpm run ci
 
 `pnpm run ci` is the gate CI runs: lint, the format check, the type check, the tests with coverage, the build,
 `scripts/check-skills.sh` (validate, cross-validate against the marketplace, the audit score floor, every skill
-script test) and `scripts/security-scan.sh`. A pull request is merged only when it passes.
+script test) and `scripts/security-scan.sh`. It starts with `pnpm audit`. A pull request is merged only when it passes.
+
+Run the security scan before every commit with the bundled hook: `git config core.hooksPath scripts/hooks`.
 
 ## Pull requests
 

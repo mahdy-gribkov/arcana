@@ -20,7 +20,7 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "prepack": "node -e \"for (const f of ['README.md', 'LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../' + f, f)\"",
     "prepublishOnly": "pnpm run build",
-    "ci": "pnpm run lint && pnpm run format:check && tsc --noEmit && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
+    "ci": "pnpm audit && pnpm run lint && pnpm run format:check && tsc --noEmit && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
   "keywords": [
     "sporesec",
@@ -52,7 +52,7 @@
     "url": "git+https://github.com/mahdy-gribkov/arcana.git",
     "directory": "cli"
   },
-  "homepage": "https://sporesec.com/en/tools",
+  "homepage": "https://sporesec.com/en/tools#arcana",
   "bugs": {
     "url": "https://github.com/mahdy-gribkov/arcana/issues"
   },
@@ -80,7 +80,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^25.9.13",
+    "@types/node": "^22.20.8",
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",

@@ -42,15 +42,6 @@ Thumbs.db
 *.bak
 *.orig
 
-# Research / analysis (temporary)
-deep-analysis-*/
-snyk_research.txt
-
-# Promo build output
-promo/node_modules/
-promo/out/
-promo/package-lock.json
-
 # Python (scripts)
 __pycache__/
 *.pyc
@@ -59,9 +50,6 @@ __pycache__/
 .venv/
 .coverage
 htmlcov/
-
-# NotebookLM Chrome profile
-.notebooklm-chrome/
 
 # Claude Code
 .claude/
