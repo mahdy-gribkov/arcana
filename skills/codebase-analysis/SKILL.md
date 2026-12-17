@@ -43,7 +43,7 @@ Fix: parameterized query; add the test above to the suite (effort: 1 hour)
 2. **Data**: trace input to storage for the main journeys; note where validation, authorization and transformation happen (phase 2).
 3. **Logic and flow**: concurrency, error handling, external calls, dead code (phase 3).
 4. **Score** each of the eight domains and look for chains across domains (`references/scoring-and-report.md`).
-5. **Plan**: group findings into remediation phases by priority, each item with an owner layer and an effort estimate.
+5. **Plan**: group findings into remediation phases by priority, each item with an owner layer and an effort estimate (phase 4).
 6. **Report** with the template, including coverage: what was read, what was run, what was skipped.
 
 For a large repository, split phases 1 to 3 by domain and run them in parallel if your environment supports subagents, then merge
