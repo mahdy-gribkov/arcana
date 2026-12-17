@@ -5,10 +5,12 @@ import { listSkillDirs } from "../utils/installed.js";
 import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 import { ui, banner } from "../utils/ui.js";
 import { SKILL_MAX_LINES } from "../constants.js";
+import { rateScore, toPercent, type QualityRating } from "../utils/score-scale.js";
 
 export interface AuditResult {
   skill: string;
-  rating: "PERFECT" | "STRONG" | "ADEQUATE" | "WEAK";
+  rating: QualityRating;
+  /** Percent of AUDIT_MAX_POINTS, 0 to 100. */
   score: number;
   checks: { name: string; passed: boolean; detail?: string }[];
 }
@@ -121,14 +123,8 @@ export function auditSkill(skillDir: string, skillName: string): AuditResult {
   checks.push({ name: "Has numbered steps (3+)", passed: hasSteps, detail: `${numberedSteps} steps` });
   if (hasSteps) score += 5;
 
-  // Rating (max possible: 110, penalty can reduce below 0)
-  let rating: AuditResult["rating"];
-  if (score >= 90) rating = "PERFECT";
-  else if (score >= 65) rating = "STRONG";
-  else if (score >= 40) rating = "ADEQUATE";
-  else rating = "WEAK";
-
-  return { skill: skillName, rating, score, checks };
+  const percent = toPercent(score);
+  return { skill: skillName, rating: rateScore(percent), score: percent, checks };
 }
 
 export async function auditCommand(
@@ -200,7 +196,7 @@ export async function auditCommand(
             ? ui.warn
             : ui.error;
 
-    console.log(`  ${ratingColor(`[${r.rating}]`)} ${ui.bold(r.skill)} ${ui.dim(`(${r.score}/110)`)}`);
+    console.log(`  ${ratingColor(`[${r.rating}]`)} ${ui.bold(r.skill)} ${ui.dim(`(${r.score}/100)`)}`);
 
     for (const check of r.checks) {
       if (!check.passed) {
