@@ -30,6 +30,25 @@ runner config and sibling tests, those win over the examples here. The Go equiva
 | A coverage threshold is red, or a file must join the measured set | tests to the threshold, then the include list | v8 | `references/coverage-gates.md` |
 | A bug fix, or a test you doubt | the mutation check and the regression recipe | any | `references/regression-and-golden.md` |
 
+BAD: asserts that something ran, so it passes when the total is wrong.
+
+```ts
+it("applies the coupon", () => {
+  const spy = vi.spyOn(pricing, "cartTotalCents");
+  checkout(cart);
+  expect(spy).toHaveBeenCalled();
+});
+```
+
+GOOD: builds the exact state and asserts the concrete outcome, so breaking the line under test turns it red.
+
+```ts
+it("discounts the items but not the shipping fee", () => {
+  const cart = { items: [{ priceCents: 1000, qty: 2 }], shippingCents: 500, couponPercent: 10 };
+  expect(cartTotalCents(cart)).toBe(2300);
+});
+```
+
 Database code is tested against a real database (SQLite in memory, a container, or the platform's own test runtime), not a hand-written
 fake. A component is never snapshotted to lift a number.
 
