@@ -1,26 +1,11 @@
-## What does this PR do?
+## What and why
 
-Brief description.
+<!-- What changes for a user, and why. Link the issue: Closes #123 -->
 
-## Checklist
+## Checks
 
-- [ ] SKILL.md has YAML frontmatter with `name` and `description`
-- [ ] Description includes WHAT it does, WHEN to use it, and trigger phrases
-- [ ] Description is 80-1024 characters
-- [ ] No hardcoded personal paths or configs
-- [ ] Scripts work cross-platform where applicable
-- [ ] Tested locally with at least one AI coding tool
-
-## Testing
-
-- [ ] Tested manually with the following tool(s):
-- [ ] CI passes locally (`npm run build`, `python test_*.py`)
-
-## Breaking Changes
-
-- [ ] No breaking changes
-- [ ] Yes (describe below):
-
-## Related Issues
-
-Closes #
+- [ ] `pnpm run ci` passes in `cli/` (see [CONTRIBUTING.md](https://github.com/mahdy-gribkov/arcana/blob/master/CONTRIBUTING.md#development-setup))
+- [ ] A skill change meets the [skill checklist](https://github.com/mahdy-gribkov/arcana/blob/master/CONTRIBUTING.md#adding-or-changing-a-skill)
+- [ ] A CLI change has tests, and the README and `--help` text match it
+- [ ] User-facing changes are described above for the CHANGELOG
+- [ ] Breaking change (removed or renamed skill, command or flag): described above
