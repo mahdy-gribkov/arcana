@@ -1,0 +1,5 @@
+# Runs a bundled script, so it needs: claude plugin eval . --tag script --scaffold --allow-tools Bash
+schema_version: "1.1"
+name: gate-run-module
+context:
+  scaffold_script: fixture.sh
