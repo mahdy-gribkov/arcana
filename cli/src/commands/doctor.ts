@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { ui, banner, suggest } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
 import { arcanaHome, claudePath } from "../utils/paths.js";
 import { configPath } from "../utils/config.js";
@@ -79,7 +80,7 @@ function checkInstallDir(): DoctorCheck {
       fix: "Run: arcana install --all",
     };
   }
-  const skills = readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirectory());
+  const skills = listInstalledSkills();
   return { name: "Skills directory", status: "pass", message: `${skills.length} skills installed` };
 }
 

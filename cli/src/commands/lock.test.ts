@@ -43,6 +43,7 @@ describe("lockCommand", () => {
       readdirSync: mockReaddirSync,
       readFileSync: mockReadFileSync,
       lstatSync: mockLstatSync,
+      statSync: (...args: unknown[]) => mockLstatSync(...args),
     }));
 
     vi.doMock("node:os", () => ({

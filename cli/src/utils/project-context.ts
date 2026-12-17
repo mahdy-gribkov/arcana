@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, basename } from "node:path";
-import { getInstallDir } from "./fs.js";
+import { listInstalledSkills } from "./installed.js";
 
 export interface ProjectContext {
   /** Project name from directory or package.json */
@@ -266,24 +266,6 @@ function readRuleFiles(cwd: string): string[] {
   }
 }
 
-function getInstalledSkillNames(): string[] {
-  const dir = getInstallDir();
-  if (!existsSync(dir)) return [];
-  try {
-    return readdirSync(dir)
-      .filter((d) => {
-        try {
-          return statSync(join(dir, d)).isDirectory();
-        } catch {
-          return false;
-        }
-      })
-      .sort();
-  } catch {
-    return [];
-  }
-}
-
 export function detectProjectContext(cwd: string): ProjectContext {
   const { name, type, lang } = detectTypeAndLang(cwd);
 
@@ -311,7 +293,7 @@ export function detectProjectContext(cwd: string): ProjectContext {
   const ruleFiles = readRuleFiles(cwd);
 
   // Get installed skills
-  const installedSkills = getInstalledSkillNames();
+  const installedSkills = listInstalledSkills();
 
   return {
     name,

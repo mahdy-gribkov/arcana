@@ -1,15 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 
-const mockHelpers = vi.hoisted(() => ({
-  getInstalledNames: vi.fn(() => [] as string[]),
+const mockInstalled = vi.hoisted(() => ({
+  listInstalledSkills: vi.fn(() => [] as string[]),
+  readSkillContent: vi.fn(() => null as { content: string; bytes: number } | null),
 }));
 
 const mockScoring = vi.hoisted(() => ({
   rankSkills: vi.fn(() => [] as { skill: string; score: number; verdict: string; reasons: string[] }[]),
-}));
-
-const mockLoad = vi.hoisted(() => ({
-  readSkillContent: vi.fn(() => null as { content: string; bytes: number } | null),
 }));
 
 const mockContext = vi.hoisted(() => ({
@@ -25,9 +22,8 @@ const mockFs = vi.hoisted(() => ({
   getInstallDir: vi.fn(() => "/mock-install"),
 }));
 
-vi.mock("../interactive/helpers.js", () => mockHelpers);
+vi.mock("../utils/installed.js", () => mockInstalled);
 vi.mock("../utils/scoring.js", () => mockScoring);
-vi.mock("./load.js", () => mockLoad);
 vi.mock("../utils/project-context.js", () => mockContext);
 vi.mock("../utils/fs.js", () => mockFs);
 vi.mock("../utils/ui.js", () => ({
@@ -56,9 +52,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   logOutput = [];
   console.log = (...args: unknown[]) => logOutput.push(args.join(" "));
-  mockHelpers.getInstalledNames.mockReturnValue([]);
+  mockInstalled.listInstalledSkills.mockReturnValue([]);
   mockScoring.rankSkills.mockReturnValue([]);
-  mockLoad.readSkillContent.mockReturnValue(null);
+  mockInstalled.readSkillContent.mockReturnValue(null);
 });
 
 afterAll(() => {
@@ -67,7 +63,7 @@ afterAll(() => {
 
 describe("curateForContext", () => {
   it("returns empty when no skills installed", () => {
-    mockHelpers.getInstalledNames.mockReturnValue([]);
+    mockInstalled.listInstalledSkills.mockReturnValue([]);
     const result = curateForContext("/project", {});
     expect(result.selected).toEqual([]);
     expect(result.skipped).toEqual([]);
@@ -75,12 +71,12 @@ describe("curateForContext", () => {
   });
 
   it("selects skills within budget", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["typescript", "golang"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["typescript", "golang"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "typescript", score: 80, verdict: "include", reasons: ["match"] },
       { skill: "golang", score: 60, verdict: "include", reasons: ["match"] },
     ]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Skill", bytes: 1024 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# Skill", bytes: 1024 });
 
     const result = curateForContext("/project", {});
     expect(result.selected.length).toBe(2);
@@ -89,13 +85,13 @@ describe("curateForContext", () => {
   });
 
   it("skips skills that exceed budget", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["huge-skill"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["huge-skill"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "huge-skill", score: 90, verdict: "include", reasons: ["match"] },
     ]);
     // Return a massive skill that exceeds the default 30% of 200k = 60k tokens
     // 60k tokens * 4 bytes/token = 240KB -> return bigger than that
-    mockLoad.readSkillContent.mockReturnValue({ content: "x".repeat(300_000), bytes: 300_000 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "x".repeat(300_000), bytes: 300_000 });
 
     const result = curateForContext("/project", {});
     expect(result.skipped.length).toBe(1);
@@ -103,9 +99,9 @@ describe("curateForContext", () => {
   });
 
   it("force-includes specified skills", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["forced-skill"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["forced-skill"]);
     mockScoring.rankSkills.mockReturnValue([]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Forced", bytes: 512 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# Forced", bytes: 512 });
 
     const result = curateForContext("/project", { forceInclude: ["forced-skill"] });
     expect(result.selected.length).toBe(1);
@@ -114,9 +110,9 @@ describe("curateForContext", () => {
   });
 
   it("skips unreadable skills", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["broken"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["broken"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "broken", score: 80, verdict: "include", reasons: ["match"] }]);
-    mockLoad.readSkillContent.mockReturnValue(null);
+    mockInstalled.readSkillContent.mockReturnValue(null);
 
     const result = curateForContext("/project", {});
     expect(result.skipped.length).toBe(1);
@@ -124,9 +120,9 @@ describe("curateForContext", () => {
   });
 
   it("resolves model context for budget calculation", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["small"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["small"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "small", score: 80, verdict: "include", reasons: ["match"] }]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Small", bytes: 256 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# Small", bytes: 256 });
 
     // Use a known model
     const result = curateForContext("/project", { model: "claude-opus-4.6" });
@@ -135,9 +131,9 @@ describe("curateForContext", () => {
   });
 
   it("uses custom budget percentage", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["small"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["small"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "small", score: 80, verdict: "include", reasons: ["match"] }]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Small", bytes: 256 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# Small", bytes: 256 });
 
     const result = curateForContext("/project", { budgetPct: 50 });
     // Budget should be 50% of 200_000 = 100_000
@@ -146,7 +142,7 @@ describe("curateForContext", () => {
   });
 
   it("skips skills with skip verdict", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["skipped"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["skipped"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "skipped", score: 10, verdict: "skip", reasons: ["low relevance"] },
     ]);
@@ -156,10 +152,10 @@ describe("curateForContext", () => {
   });
 
   it("estimates tokens from byte size", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["skill"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["skill"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "skill", score: 80, verdict: "include", reasons: ["match"] }]);
     // 1024 bytes = 1 KB -> 256 tokens per KB -> 256 tokens
-    mockLoad.readSkillContent.mockReturnValue({ content: "x".repeat(1024), bytes: 1024 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "x".repeat(1024), bytes: 1024 });
 
     const result = curateForContext("/project", {});
     expect(result.selected[0]!.tokens).toBe(256);
@@ -168,9 +164,9 @@ describe("curateForContext", () => {
 
 describe("curateCommand", () => {
   it("outputs JSON when json flag set", async () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["ts"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["ts"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "ts", score: 80, verdict: "include", reasons: ["match"] }]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# TS", bytes: 256 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# TS", bytes: 256 });
 
     await curateCommand({ json: true });
 
@@ -180,7 +176,7 @@ describe("curateCommand", () => {
   });
 
   it("shows error when no skills installed", async () => {
-    mockHelpers.getInstalledNames.mockReturnValue([]);
+    mockInstalled.listInstalledSkills.mockReturnValue([]);
 
     await curateCommand({ json: true });
 
@@ -189,9 +185,9 @@ describe("curateCommand", () => {
   });
 
   it("displays budget bar in non-JSON mode", async () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["ts"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["ts"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "ts", score: 80, verdict: "include", reasons: ["match"] }]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# TS", bytes: 256 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# TS", bytes: 256 });
 
     await curateCommand({});
 
@@ -199,12 +195,12 @@ describe("curateCommand", () => {
   });
 
   it("JSON mode writes _active.md and returns selected/skipped in output", async () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["ts", "golang"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["ts", "golang"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "ts", score: 80, verdict: "include", reasons: ["match"] },
       { skill: "golang", score: 60, verdict: "include", reasons: ["match"] },
     ]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Skill content", bytes: 512 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# Skill content", bytes: 512 });
 
     await curateCommand({ json: true });
 
@@ -220,10 +216,10 @@ describe("curateCommand", () => {
 
 describe("curateForContext additional coverage", () => {
   it("force-include skill that exceeds budget is skipped with reason (line 86)", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["huge-forced"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["huge-forced"]);
     mockScoring.rankSkills.mockReturnValue([]);
     // Return a massive skill that exceeds budget
-    mockLoad.readSkillContent.mockReturnValue({ content: "x".repeat(300_000), bytes: 300_000 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "x".repeat(300_000), bytes: 300_000 });
 
     const result = curateForContext("/project", { forceInclude: ["huge-forced"] });
     expect(result.skipped.length).toBe(1);
@@ -231,11 +227,11 @@ describe("curateForContext additional coverage", () => {
   });
 
   it("skill with unreadable content is skipped (line 100)", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["broken-skill"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["broken-skill"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "broken-skill", score: 80, verdict: "include", reasons: ["match"] },
     ]);
-    mockLoad.readSkillContent.mockReturnValue(null);
+    mockInstalled.readSkillContent.mockReturnValue(null);
 
     const result = curateForContext("/project", {});
     expect(result.skipped.length).toBe(1);
@@ -243,9 +239,9 @@ describe("curateForContext additional coverage", () => {
   });
 
   it("force-include with null content is silently skipped", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["no-content"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["no-content"]);
     mockScoring.rankSkills.mockReturnValue([]);
-    mockLoad.readSkillContent.mockReturnValue(null);
+    mockInstalled.readSkillContent.mockReturnValue(null);
 
     const result = curateForContext("/project", { forceInclude: ["no-content"] });
     // null content means the skill is silently skipped (line 82: if (!content) continue)
@@ -255,12 +251,12 @@ describe("curateForContext additional coverage", () => {
 
 describe("regenerateActive", () => {
   it("creates _active.md with each selected skill", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["ts", "golang"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["ts", "golang"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "ts", score: 80, verdict: "include", reasons: ["match"] },
       { skill: "golang", score: 60, verdict: "include", reasons: ["match"] },
     ]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Skill body", bytes: 512 });
+    mockInstalled.readSkillContent.mockReturnValue({ content: "# Skill body", bytes: 512 });
 
     const result = regenerateActive({ budgetPct: 30 });
 
@@ -269,11 +265,11 @@ describe("regenerateActive", () => {
   });
 
   it("skips content insertion when readSkillContent returns null during file generation", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["ghost"]);
+    mockInstalled.listInstalledSkills.mockReturnValue(["ghost"]);
     mockScoring.rankSkills.mockReturnValue([{ skill: "ghost", score: 80, verdict: "include", reasons: ["match"] }]);
     // First call (during curateForContext) returns valid content, second (during file generation) returns null
     let callCount = 0;
-    mockLoad.readSkillContent.mockImplementation(() => {
+    mockInstalled.readSkillContent.mockImplementation(() => {
       callCount++;
       if (callCount <= 1) return { content: "# Ghost", bytes: 256 };
       return null;

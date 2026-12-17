@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { readSkillMeta } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { readLockfile } from "../utils/integrity.js";
 import { OFFICIAL_REPO_SLUG } from "../constants.js";
 
@@ -15,17 +14,8 @@ interface SkillManifestEntry {
   description: string;
 }
 
-function getInstalledSkillDirs(): string[] {
-  const installDir = getInstallDir();
-  try {
-    return readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
-  } catch {
-    return [];
-  }
-}
-
 export async function exportCommand(opts: { json?: boolean; sbom?: boolean }): Promise<void> {
-  const dirs = getInstalledSkillDirs();
+  const dirs = listInstalledSkills();
 
   if (dirs.length === 0) {
     console.log(JSON.stringify({ skills: [], message: "No skills installed" }));

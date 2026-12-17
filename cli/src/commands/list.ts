@@ -1,7 +1,6 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { ui, banner, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
-import { isSkillInstalled, getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { getProviders } from "../registry.js";
 
 const DESC_TRUNCATE_LENGTH = 80;
@@ -98,10 +97,7 @@ export async function listCommand(opts: {
 }
 
 function listInstalled(json?: boolean): void {
-  const installDir = getInstallDir();
-  const dirs = existsSync(installDir)
-    ? readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory())
-    : [];
+  const dirs = listInstalledSkills();
 
   if (json) {
     const skills = dirs.map((name) => {

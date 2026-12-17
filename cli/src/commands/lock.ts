@@ -3,6 +3,7 @@ import { join } from "node:path";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { readLockfile, writeLockfile, computeHash, type LockEntry } from "../utils/integrity.js";
 import { renderBanner } from "../utils/help.js";
 import { printErrorWithHint } from "../utils/ui.js";
@@ -55,13 +56,7 @@ async function generateMode(json?: boolean): Promise<void> {
     /* v8 ignore stop */
   }
 
-  const dirs = readdirSync(installDir).filter((d) => {
-    try {
-      return lstatSync(join(installDir, d)).isDirectory();
-    } catch {
-      return false;
-    }
-  });
+  const dirs = listInstalledSkills();
 
   const entries: LockEntry[] = [];
 
@@ -128,15 +123,7 @@ async function ciMode(json?: boolean): Promise<void> {
   }
 
   const installDir = getInstallDir();
-  const installedDirs = existsSync(installDir)
-    ? readdirSync(installDir).filter((d) => {
-        try {
-          return lstatSync(join(installDir, d)).isDirectory();
-        } catch {
-          return false;
-        }
-      })
-    : [];
+  const installedDirs = listInstalledSkills();
 
   const lockedNames = new Set(existing.map((e) => e.skill));
   const installedNames = new Set(installedDirs);

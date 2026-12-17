@@ -20,6 +20,7 @@ describe("detectProjectContext", () => {
     mockFs = await import("node:fs");
     mockFsUtils = await import("./fs.js");
     vi.mocked(mockFsUtils.getInstallDir).mockReturnValue("/tmp/test-install");
+    vi.mocked(mockFs.readdirSync).mockReturnValue([]);
   });
 
   afterEach(() => {
@@ -238,7 +239,7 @@ describe("detectProjectContext", () => {
     expect(ctx.tags).toContain("github-actions");
   });
 
-  it("returns installed skills from getInstalledNames", async () => {
+  it("returns installed skills from listInstalledSkills", async () => {
     vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
       const s = String(p);
       if (s === "/tmp/test-install") return true;

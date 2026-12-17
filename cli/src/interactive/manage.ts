@@ -2,17 +2,18 @@ import * as p from "@clack/prompts";
 import chalk from "chalk";
 import semver from "semver";
 import { isSkillInstalled, readSkillMeta, installSkill, writeSkillMeta } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider } from "../registry.js";
 import { ui } from "../utils/ui.js";
 import { updateLockEntry } from "../utils/integrity.js";
 import type { SkillInfo } from "../types.js";
-import { handleCancel, getInstalledNames } from "./helpers.js";
+import { handleCancel } from "./helpers.js";
 import { SKILL_CATEGORIES } from "./categories.js";
 import { skillDetailFlow, doUninstall } from "./skill-detail.js";
 
 export async function manageInstalled(allSkills: SkillInfo[], providerName: string): Promise<void> {
   while (true) {
-    const names = getInstalledNames();
+    const names = listInstalledSkills();
 
     if (names.length === 0) {
       p.log.info("No skills installed.");
@@ -133,7 +134,7 @@ async function bulkUninstall(installedNames: string[]): Promise<void> {
 }
 
 async function updateAll(providerName: string): Promise<void> {
-  const installed = getInstalledNames();
+  const installed = listInstalledSkills();
 
   if (installed.length === 0) {
     p.log.info("No skills installed.");

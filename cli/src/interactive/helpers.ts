@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 import * as p from "@clack/prompts";
-import { getInstallDir, getSkillDir, getDirSize } from "../utils/fs.js";
+import { getSkillDir, getDirSize } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { clearProviderCache } from "../registry.js";
 import { BRAND } from "../utils/ui.js";
 
@@ -15,34 +15,8 @@ export function handleCancel(value: unknown): void {
   if (p.isCancel(value)) cancelAndExit();
 }
 
-export function countInstalled(): number {
-  const dir = getInstallDir();
-  if (!existsSync(dir)) return 0;
-  return readdirSync(dir).filter((d) => {
-    try {
-      return statSync(join(dir, d)).isDirectory();
-    } catch {
-      return false;
-    }
-  }).length;
-}
-
 export function truncate(str: string, max: number): string {
   return str.length > max ? str.slice(0, max) + "..." : str;
-}
-
-export function getInstalledNames(): string[] {
-  const dir = getInstallDir();
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((d) => {
-      try {
-        return statSync(join(dir, d)).isDirectory();
-      } catch {
-        return false;
-      }
-    })
-    .sort();
 }
 
 export function getTokenEstimate(skillName: string): { tokens: number; kb: number } {
@@ -58,7 +32,7 @@ export function getTotalTokenBudget(): {
   count: number;
   skills: { name: string; tokens: number; kb: number }[];
 } {
-  const names = getInstalledNames();
+  const names = listInstalledSkills();
   const skills = names.map((name) => {
     const est = getTokenEstimate(name);
     return { name, tokens: est.tokens, kb: est.kb };

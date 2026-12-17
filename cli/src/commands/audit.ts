@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
+import { listSkillDirs } from "../utils/installed.js";
 import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 import { ui, banner } from "../utils/ui.js";
 import { SKILL_MAX_LINES } from "../constants.js";
@@ -152,13 +153,7 @@ export async function auditCommand(
 
   let skills: string[];
   if (opts.all) {
-    skills = readdirSync(baseDir).filter((d) => {
-      try {
-        return statSync(join(baseDir, d)).isDirectory();
-      } catch {
-        return false;
-      }
-    });
+    skills = listSkillDirs(baseDir);
   } else if (skill) {
     skills = [skill];
   } else {

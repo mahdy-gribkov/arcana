@@ -5,7 +5,8 @@ import { loadConfig } from "../utils/config.js";
 import { getProviders, clearProviderCache } from "../registry.js";
 import { getCliReference } from "../command-defs.js";
 import type { SkillInfo } from "../types.js";
-import { countInstalled, buildMenuOptions } from "./helpers.js";
+import { buildMenuOptions } from "./helpers.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { SKILL_CATEGORIES } from "./categories.js";
 import { browseByCategory } from "./browse.js";
 import { searchFlow } from "./search.js";
@@ -33,7 +34,7 @@ export async function showInteractiveMenu(version: string): Promise<void> {
   }
 
   // Banner (shown once)
-  const installedOnEntry = countInstalled();
+  const installedOnEntry = listInstalledSkills().length;
   console.log();
   console.log(renderBanner());
   console.log();
@@ -72,7 +73,7 @@ export async function showInteractiveMenu(version: string): Promise<void> {
 
   // Main loop
   while (true) {
-    const installedCount = countInstalled();
+    const installedCount = listInstalledSkills().length;
     const options = buildMenuOptions(installedCount, availableCount);
 
     const selected = await p.select({

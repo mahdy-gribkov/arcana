@@ -1,8 +1,7 @@
-import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { getInstallDir, isSkillInstalled } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { verifySkillIntegrity } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
 import { renderBanner } from "../utils/help.js";
@@ -34,11 +33,7 @@ export async function verifyCommand(skillNames: string[], opts: { all?: boolean;
   let skills: string[];
 
   if (opts.all) {
-    try {
-      skills = readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
-    } catch {
-      skills = [];
-    }
+    skills = listInstalledSkills();
 
     if (skills.length === 0) {
       p.intro(chalk.bold("Verify skill integrity"));
@@ -103,11 +98,7 @@ async function verifyJson(skillNames: string[], opts: { all?: boolean }): Promis
   let skills: string[];
 
   if (opts.all) {
-    try {
-      skills = readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
-    } catch {
-      skills = [];
-    }
+    skills = listInstalledSkills();
   } else if (skillNames.length === 0) {
     console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
     process.exit(1);

@@ -1,13 +1,12 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
+import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
-import { readSkillContent } from "./load.js";
 import { ACTIVE_FILENAME, CONTEXT_BUDGET_PCT, MODEL_CONTEXTS, TOKENS_PER_KB } from "../constants.js";
 import { ui, banner } from "../utils/ui.js";
-import { getInstalledNames } from "../interactive/helpers.js";
 import type { SkillInfo } from "../types.js";
 
 export interface CuratedSkill {
@@ -48,7 +47,7 @@ export function curateForContext(
   opts: { budgetPct?: number; model?: string; forceInclude?: string[] },
 ): CurationResult {
   const context = detectProjectContext(cwd);
-  const installedNames = getInstalledNames();
+  const installedNames = listInstalledSkills();
   if (installedNames.length === 0) {
     return { selected: [], skipped: [], totalTokens: 0, budgetTokens: 0, budgetPct: 0 };
   }
@@ -173,7 +172,7 @@ export async function curateCommand(opts: {
     forceInclude: opts.include,
   });
 
-  if (result.selected.length === 0 && getInstalledNames().length === 0) {
+  if (result.selected.length === 0 && listInstalledSkills().length === 0) {
     if (opts.json) {
       console.log(JSON.stringify({ error: "No skills installed" }));
     } else {

@@ -1,9 +1,10 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import semver from "semver";
 import type { Provider } from "../providers/base.js";
 import type { SkillFile } from "../types.js";
 import { getInstallDir, installSkill, readSkillMeta, writeSkillMeta } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider, getProviders } from "../registry.js";
 import { ui, banner, spinner, noopSpinner } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
@@ -241,7 +242,7 @@ async function updateBatch(
     }
   }
 
-  const installed = skillNames ?? readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
+  const installed = skillNames ?? listInstalledSkills();
 
   if (installed.length === 0) {
     if (json) {
