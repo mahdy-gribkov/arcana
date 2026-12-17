@@ -9,15 +9,18 @@ authors:
     email: mahdyg@sporesec.com
     affiliation: SporeSec
 repository-code: "https://github.com/mahdy-gribkov/arcana"
-url: "https://sporesec.com"
+repository-artifact: "https://www.npmjs.com/package/@sporesec/arcana"
+url: "https://sporesec.com/en"
 license: Apache-2.0
 version: 5.1.0
-date-released: "2026-11-16"
+date-released: "2026-12-17"
 keywords:
-  - ai-skills
-  - developer-tools
-  - cli
-  - automation
+  - agent-skills
   - claude-code
   - cursor
   - codex
+  - gemini-cli
+  - mcp
+  - context-engineering
+  - developer-tools
+  - cli

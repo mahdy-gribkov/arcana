@@ -71,3 +71,8 @@ sporesec-skills/
 
 # claude plugin eval run output
 skills/*/evals/results/
+
+# Copied from the repository root by the cli prepack script; the root files are the source
+cli/README.md
+cli/LICENSE
+cli/NOTICE

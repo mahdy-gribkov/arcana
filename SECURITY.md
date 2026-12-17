@@ -1,63 +1,47 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
 | Version | Supported |
 |---------|-----------|
 | 5.x     | Yes       |
-| 4.x     | Security fixes only |
-| < 4.0   | No        |
+| < 5.0   | No        |
 
-## Reporting a Vulnerability
+Fixes ship in a new 5.x release. Upgrade with `npm install -g @sporesec/arcana@latest`, or with
+`claude plugin update <skill>@arcana` for skills installed through the Claude Code marketplace.
 
-If you find a security issue in Arcana, please report it responsibly.
+## Reporting a vulnerability
 
-**Do not open a public issue.** Instead:
+Do not open a public issue, pull request or discussion for a vulnerability.
 
-1. Use [GitHub Security Advisories](https://github.com/mahdy-gribkov/arcana/security/advisories/new) to report privately.
-2. Or email: security@sporesec.com
+1. Preferred: [report it privately on GitHub](https://github.com/mahdy-gribkov/arcana/security/advisories/new)
+   (Security tab, "Report a vulnerability").
+2. Or email security@sporesec.com.
 
-Include:
-- Which skill or CLI component is affected
-- Steps to reproduce
-- Impact assessment (what could go wrong)
+Include the affected skill or CLI command and version, steps to reproduce, and the impact you see.
 
-We will respond within 48 hours and work with you on a fix before any public disclosure.
+You get an acknowledgement within 3 business days. A fix is coordinated with you in a private advisory, and the
+advisory is published, with credit if you want it, once a fixed version is on npm. The target from report to public
+advisory is 90 days.
 
 ## Scope
 
-This policy covers:
-- All skills in the `skills/` directory
-- The CLI tool (`cli/`)
-- CI/CD workflows (`.github/workflows/`)
-- Bundled scripts (`skills/*/scripts/`)
+- Every skill in `skills/`, including its bundled scripts
+- The CLI (`cli/`) and the published npm package `@sporesec/arcana`
+- The CI and release workflows (`.github/workflows/`)
+- `.claude-plugin/marketplace.json`
 
-## What Counts as a Vulnerability
+Examples: command injection or unsafe `eval` in a script or the CLI, path traversal in a file operation, a skill that
+tells an agent to do something unsafe, committed secrets, and dependency or release supply-chain issues.
 
-- Command injection in scripts
-- Path traversal in file operations
-- Secrets or credentials accidentally committed
-- Supply chain issues in dependencies
-- Personal path leaks (PII exposure)
-- Unsafe eval or shell execution patterns
+Not in scope: a skill giving wrong but harmless advice (open a bug), and issues in the agent tools or MCP servers
+Arcana configures (report those upstream).
 
-## Built-in Security
+## What Arcana checks
 
-Arcana includes automated security scanning:
-- `arcana scan --all` detects path leaks, injection, secrets, and eval patterns
-- `arcana verify --all` checks SHA-256 integrity of installed skills
-- `arcana lock --ci` validates reproducible installs in CI pipelines
-- Pre-install security scan blocks skills with critical findings
-
-## Disclosure Timeline
-
-We target a 90-day disclosure timeline from initial report to public advisory.
-
-## What Does Not Count
-
-- Skills that produce incorrect output (that is a bug, not a security issue)
-- Missing input validation in SKILL.md descriptions
-
-## License
-
-This project is licensed under [Apache 2.0](LICENSE), which includes patent and trademark protections. See [NOTICE](NOTICE) for attribution requirements.
+- `arcana install` scans each skill's `SKILL.md` and refuses one with critical findings unless `--force` is passed.
+- `arcana scan --all` looks for path leaks, injection, secrets and `eval` patterns in installed skills.
+- `arcana verify --all` checks installed skills against their SHA-256 hashes; `arcana lock --ci` fails when installs
+  differ from the lockfile.
+- npm releases are published from GitHub Actions through npm trusted publishing with a provenance attestation;
+  `npm audit signatures` verifies it.

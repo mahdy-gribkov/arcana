@@ -1,57 +1,54 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="arcana" width="600"/>
+  <img src="https://raw.githubusercontent.com/mahdy-gribkov/arcana/master/assets/banner.svg" alt="arcana" width="600"/>
 </p>
 
 <p align="center">
   <strong>Context intelligence for AI coding agents.</strong><br/>
-  22 focused, tested skills and a CLI that loads only what your project needs.<br/>
-  Built and maintained by <a href="https://sporesec.com/en">SporeSec (ספורסק)</a>, AI agents and integrations for businesses.
+  22 focused, tested skills and a CLI that loads only what your project needs.
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@sporesec/arcana"><img src="https://img.shields.io/npm/v/@sporesec/arcana?style=for-the-badge&labelColor=1D2521&color=B5E655" alt="npm"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-B5E655?style=for-the-badge&labelColor=1D2521" alt="Apache 2.0"/></a>
-  <a href="https://github.com/mahdy-gribkov/arcana/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mahdy-gribkov/arcana/ci.yml?style=for-the-badge&labelColor=1D2521" alt="CI"/></a>
+  <a href="https://github.com/mahdy-gribkov/arcana/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mahdy-gribkov/arcana/ci.yml?branch=master&style=for-the-badge&labelColor=1D2521" alt="CI"/></a>
+  <a href="https://github.com/mahdy-gribkov/arcana/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-B5E655?style=for-the-badge&labelColor=1D2521" alt="Apache 2.0"/></a>
   <a href="#skills"><img src="https://img.shields.io/badge/Skills-22-B5E655?style=for-the-badge&labelColor=1D2521" alt="Skills"/></a>
 </p>
-
-Built by **Mahdy Lorens Gribkov** (מהדי לורנס גריבקוב) | [mahdygribkov.com](https://mahdygribkov.com) | [SporeSec](https://sporesec.com/en/mahdy-lorens-gribkov)
-
----
 
 ## What it does
 
 Every skill an agent has installed costs context on every turn. Load all of them and the context bloats; load none and
-the agent does not know your stack. Arcana installs skills and then curates which ones load, based on your project,
-your token budget and your usage.
+the agent does not know your stack. Arcana installs skills and then curates which ones load, based on your project
+and your token budget.
 
 Each skill is a `SKILL.md` with job-first triggers, references for the detail, tested scripts where a step is
 mechanical, and eval cases that check the skill fires when it should and stays quiet when it should not.
 
 ## Install
 
-Pick one:
+Requirements: Node.js 22 or newer for the CLI. The skills themselves are plain markdown and need nothing.
 
 ```bash
-# Claude Code plugin marketplace
+# Claude Code: add the marketplace, then install the skills you want by name
 claude plugin marketplace add mahdy-gribkov/arcana
+claude plugin install go-dev@arcana
 
-# Any agent, via skills.sh
+# Any agent, skills only, via skills.sh
 npx skills add mahdy-gribkov/arcana
 
-# The Arcana CLI (curation, compression, memory)
-npm i -g @sporesec/arcana
+# The Arcana CLI: install, curate, compress output, manage MCP servers
+npm install -g @sporesec/arcana
 ```
 
 Then, in a project:
 
 ```bash
-arcana init          # detect the project, scaffold agent config, suggest skills
+arcana init          # detect the project and write the agent config files
 arcana install go-dev testing security-review
-arcana curate        # write _active.md: the relevant skills that fit your budget
+arcana curate        # pick the installed skills that fit your token budget
 ```
 
-Skills install to `~/.agents/skills/`.
+The CLI installs skills to `~/.agents/skills/` and `arcana init` writes the config file each agent reads, which points
+the agent at them. Skills installed through `claude plugin` are managed by Claude Code, not by the CLI.
 
 ## The CLI
 
@@ -59,11 +56,10 @@ Skills install to `~/.agents/skills/`.
 arcana curate --model gpt-5.4 --budget 40     # 40% of that model's context
 arcana curate --include go-dev ts-dev          # force-include skills
 arcana compress git status                     # strip noise from tool output
-arcana compress npm test                       # keep failures and the summary
-arcana remember "use vitest, not jest"         # memory that survives sessions
+arcana remember "use vitest, not jest"         # a note kept across sessions
 arcana recall vitest
 arcana mcp install context7                    # add an MCP server to your agent config
-arcana index && arcana load go-dev             # tiny index first, full skill on demand
+arcana doctor                                  # check the setup and explain what is wrong
 ```
 
 | Group | Commands |
@@ -77,7 +73,11 @@ arcana index && arcana load go-dev             # tiny index first, full skill on
 | Configuration | `config`, `providers`, `clean` |
 | Workflow | `export`, `import`, `completions` |
 
-Every command supports `--json` and respects `NO_COLOR`. `arcana <command> --help` shows the options.
+`arcana <command> --help` shows the options. Most commands accept `--json` for scripts, and all of them respect
+`NO_COLOR`.
+
+To remove everything: `arcana uninstall <skill>` for each skill (or delete `~/.agents/skills/`), then
+`npm uninstall -g @sporesec/arcana`. CLI settings and caches live in `~/.arcana/`.
 
 ## Skills
 
@@ -95,12 +95,11 @@ cloud vendors and others) remain in the git history at tag `v4.0.0`.
 
 ## Compatibility
 
-Skills are plain markdown with YAML frontmatter. Claude Code loads them natively; `arcana init` scaffolds the config
-that points other agents at them.
+Skills are plain markdown with YAML frontmatter. `arcana init` writes the config file each agent reads:
 
 | Agent | Config file |
 |-------|-------------|
-| Claude Code | `CLAUDE.md` (plus native skill loading) |
+| Claude Code | `CLAUDE.md` (the plugin marketplace loads skills natively) |
 | Codex CLI | `AGENTS.md` |
 | Cursor | `.cursor/rules/` |
 | Gemini CLI | `GEMINI.md` |
@@ -108,21 +107,23 @@ that points other agents at them.
 | Antigravity | `AGENT.md` |
 | Aider | `.aider.conf.yml` |
 
-## Quality gates
+## Quality and supply chain
 
 `pnpm run ci` in `cli/` runs what CI runs: lint, format, types, tests with coverage, build, then
 `scripts/check-skills.sh` (strict YAML frontmatter, a "Use when" trigger, a 500-line cap, licence and version
 checks, the audit score floor, every skill script test) and `scripts/security-scan.sh`. The manifest passes
 `claude plugin validate . --strict`.
 
+Every npm release is built and published by GitHub Actions through npm trusted publishing, with a provenance
+attestation. `npm audit signatures` checks it after install. How to report a vulnerability:
+[SECURITY.md](https://github.com/mahdy-gribkov/arcana/blob/master/SECURITY.md).
+
 ## Built by SporeSec
 
-Arcana is the open-source agent toolkit of [SporeSec](https://sporesec.com/en), which builds AI agents and
-integrations for businesses. Private versions of these skills drive SporeSec's own engineering, which is why the public
-ones ship with tests and evals.
-
-- Arcana on the SporeSec site: [sporesec.com/en/tools](https://sporesec.com/en/tools)
-- Want an AI agent built for your stack? [SporeSec AI agent services](https://sporesec.com/en/services/ai-agents) | [שירותי סוכני AI](https://sporesec.com/he/services/ai-agents)
+Arcana is the open-source agent toolkit of [SporeSec](https://sporesec.com/en), built and maintained by Mahdy Lorens
+Gribkov (מהדי לורנס גריבקוב). SporeSec builds AI agents and integrations for businesses; private versions of these
+skills drive its own engineering, which is why the public ones ship with tests and evals.
+[AI agent services](https://sporesec.com/en/services/ai-agents) | [שירותי סוכני AI](https://sporesec.com/he/services/ai-agents)
 
 ## Acknowledgments
 
@@ -134,12 +135,13 @@ ones ship with tests and evals.
 | [mem0](https://github.com/mem0ai/mem0) | Cross-session memory |
 | [Context7](https://github.com/upstash/context7) | The MCP server for live documentation |
 
-## Contributing, security, contact
+## Contributing
 
-- [CONTRIBUTING.md](CONTRIBUTING.md)
-- Report vulnerabilities via [SECURITY.md](SECURITY.md).
-- Mahdy Lorens Gribkov, [SporeSec](https://sporesec.com/en), [GitHub](https://github.com/mahdy-gribkov)
+See [CONTRIBUTING.md](https://github.com/mahdy-gribkov/arcana/blob/master/CONTRIBUTING.md) and the
+[code of conduct](https://github.com/mahdy-gribkov/arcana/blob/master/CODE_OF_CONDUCT.md). Changes per release:
+[CHANGELOG.md](https://github.com/mahdy-gribkov/arcana/blob/master/CHANGELOG.md).
 
 ## License
 
-[Apache 2.0](LICENSE). See [NOTICE](NOTICE).
+[Apache 2.0](https://github.com/mahdy-gribkov/arcana/blob/master/LICENSE). See
+[NOTICE](https://github.com/mahdy-gribkov/arcana/blob/master/NOTICE).

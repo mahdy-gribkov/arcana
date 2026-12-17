@@ -3,7 +3,8 @@
   "name": "arcana",
   "owner": {
     "name": "Mahdy Lorens Gribkov",
-    "url": "https://github.com/mahdy-gribkov"
+    "url": "https://github.com/mahdy-gribkov",
+    "email": "mahdyg@sporesec.com"
   },
   "metadata": {
     "description": "Focused, tested agent skills for TypeScript, Go, testing, security and web work, by SporeSec (sporesec.com)",
@@ -24,13 +25,7 @@
         "web",
         "design"
       ],
-      "metadata": {
-        "arcana": {
-          "companions": [],
-          "conflicts": []
-        }
-      },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/accessibility-wcag"
     },
     {
       "name": "api-design",
@@ -50,11 +45,10 @@
         "arcana": {
           "companions": [
             "security-review"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/api-design"
     },
     {
       "name": "bugbounty-report",
@@ -74,11 +68,10 @@
         "arcana": {
           "companions": [
             "security-review"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/bugbounty-report"
     },
     {
       "name": "ci-cd-pipelines",
@@ -98,11 +91,10 @@
         "arcana": {
           "companions": [
             "docker-kubernetes"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/ci-cd-pipelines"
     },
     {
       "name": "codebase-analysis",
@@ -121,11 +113,10 @@
         "arcana": {
           "companions": [
             "security-review"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/codebase-analysis"
     },
     {
       "name": "database-design",
@@ -145,11 +136,10 @@
         "arcana": {
           "companions": [
             "security-review"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/database-design"
     },
     {
       "name": "design-doc",
@@ -171,11 +161,10 @@
           "companions": [
             "api-design",
             "database-design"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/design-doc"
     },
     {
       "name": "docker-kubernetes",
@@ -195,11 +184,10 @@
         "arcana": {
           "companions": [
             "ci-cd-pipelines"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/docker-kubernetes"
     },
     {
       "name": "git-workflow",
@@ -213,13 +201,7 @@
       "tags": [
         "git"
       ],
-      "metadata": {
-        "arcana": {
-          "companions": [],
-          "conflicts": []
-        }
-      },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/git-workflow"
     },
     {
       "name": "go-dev",
@@ -241,11 +223,10 @@
           "companions": [
             "testing",
             "security-review"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/go-dev"
     },
     {
       "name": "i18n-localization",
@@ -265,11 +246,10 @@
         "arcana": {
           "companions": [
             "nextjs-16"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/i18n-localization"
     },
     {
       "name": "llm-integration",
@@ -285,13 +265,7 @@
         "api",
         "typescript"
       ],
-      "metadata": {
-        "arcana": {
-          "companions": [],
-          "conflicts": []
-        }
-      },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/llm-integration"
     },
     {
       "name": "nextjs-16",
@@ -312,11 +286,10 @@
         "arcana": {
           "companions": [
             "tailwind-css"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/nextjs-16"
     },
     {
       "name": "oauth-auth",
@@ -337,11 +310,10 @@
           "companions": [
             "security-review",
             "nextjs-16"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/oauth-auth"
     },
     {
       "name": "performance-optimization",
@@ -357,13 +329,7 @@
         "node",
         "database"
       ],
-      "metadata": {
-        "arcana": {
-          "companions": [],
-          "conflicts": []
-        }
-      },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/performance-optimization"
     },
     {
       "name": "python-best-practices",
@@ -377,13 +343,7 @@
       "tags": [
         "python"
       ],
-      "metadata": {
-        "arcana": {
-          "companions": [],
-          "conflicts": []
-        }
-      },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/python-best-practices"
     },
     {
       "name": "scraping-automation",
@@ -400,13 +360,7 @@
         "typescript",
         "python"
       ],
-      "metadata": {
-        "arcana": {
-          "companions": [],
-          "conflicts": []
-        }
-      },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/scraping-automation"
     },
     {
       "name": "security-review",
@@ -425,11 +379,10 @@
         "arcana": {
           "companions": [
             "oauth-auth"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/security-review"
     },
     {
       "name": "seo-meta",
@@ -449,11 +402,10 @@
         "arcana": {
           "companions": [
             "nextjs-16"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/seo-meta"
     },
     {
       "name": "tailwind-css",
@@ -473,11 +425,10 @@
         "arcana": {
           "companions": [
             "nextjs-16"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/tailwind-css"
     },
     {
       "name": "testing",
@@ -499,11 +450,10 @@
           "companions": [
             "ts-dev",
             "ci-cd-pipelines"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/testing"
     },
     {
       "name": "ts-dev",
@@ -525,11 +475,10 @@
           "companions": [
             "testing",
             "nextjs-16"
-          ],
-          "conflicts": []
+          ]
         }
       },
-      "homepage": "https://sporesec.com/en/tools"
+      "homepage": "https://github.com/mahdy-gribkov/arcana/tree/master/skills/ts-dev"
     }
   ]
 }

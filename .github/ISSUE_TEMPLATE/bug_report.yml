@@ -1,0 +1,58 @@
+name: Bug report
+description: A CLI command or a skill does not do what it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A vulnerability goes through [private reporting](https://github.com/mahdy-gribkov/arcana/security/advisories/new), not an issue.
+  - type: input
+    id: component
+    attributes:
+      label: Command or skill
+      description: The CLI command (for example `arcana curate`) or the skill name.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands or the prompt you gave the agent.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      description: What should happen, what happened instead, and the full error text.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Arcana version
+      description: Output of `arcana --version`, or the plugin version for marketplace installs.
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent tool
+      options:
+        - Claude Code
+        - Codex CLI
+        - Cursor
+        - Gemini CLI
+        - Windsurf
+        - Antigravity
+        - Aider
+        - Other or not relevant
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Environment
+      description: Output of `arcana doctor --json`, plus OS, shell and `node --version`. Remove anything private.
+      render: json

@@ -1,5 +1,8 @@
-# The label set the issue templates and release.yml use. Nothing syncs this file: GitHub labels are
-# created by hand (gh label create) from it. Names match GitHub's defaults where they overlap.
+# The full label set: the issue forms and release.yml use these names, and Dependabot applies dependencies,
+# javascript and github_actions on its own. No workflow syncs this file; a maintainer applies it with
+#   gh label create <name> --color <color> --description <description> --force
+# for each entry. breaking-change, new-skill, security and chore are missing on GitHub until then, so release
+# notes file those pull requests under "Other Changes".
 - name: breaking-change
   color: "d73a4a"
   description: "Introduces a breaking change"
@@ -13,7 +16,7 @@
   color: "d73a4a"
   description: "Something is broken"
 - name: security
-  color: "e4e669"
+  color: "b60205"
   description: "Security-related change"
 - name: documentation
   color: "0075ca"
@@ -30,3 +33,21 @@
 - name: dependencies
   color: "0366d6"
   description: "Dependency updates"
+- name: javascript
+  color: "168700"
+  description: "Dependabot: JavaScript dependency updates"
+- name: github_actions
+  color: "000000"
+  description: "Dependabot: GitHub Actions updates"
+- name: question
+  color: "d876e3"
+  description: "Further information is requested"
+- name: duplicate
+  color: "cfd3d7"
+  description: "This issue or pull request already exists"
+- name: invalid
+  color: "e4e669"
+  description: "This does not seem right"
+- name: wontfix
+  color: "ffffff"
+  description: "This will not be worked on"

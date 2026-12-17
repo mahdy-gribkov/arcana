@@ -1,0 +1,23 @@
+name: Skill request
+description: Suggest a new skill or a gap in an existing one
+labels: [enhancement]
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: What should the skill do?
+      description: The job an agent should do better with it.
+    validations:
+      required: true
+  - type: textarea
+    id: scenarios
+    attributes:
+      label: When should it load?
+      description: Two or three prompts or situations that should trigger it, and one that should not.
+    validations:
+      required: true
+  - type: textarea
+    id: existing
+    attributes:
+      label: Existing skills or tools
+      description: Which Arcana skill comes closest, and what it misses.

@@ -1,80 +1,65 @@
 # Contributing to Arcana
 
-Thanks for considering a contribution. Here is how to add a skill or improve an existing one.
+Issues and pull requests are welcome. Report vulnerabilities through [SECURITY.md](SECURITY.md), never in a public
+issue. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
-## Adding a New Skill
+## Development setup
 
-1. Fork the repo
-2. Create a new directory under `skills/your-skill-name/`
-3. Add a `SKILL.md` with YAML frontmatter (see below)
-4. Optional: add `scripts/`, `references/`, or `assets/` directories
-5. Open a PR
+Requirements: Node.js 22 or newer, pnpm 10 (`corepack enable` picks the version pinned in `cli/package.json`), and
+Python 3.13 for the skill script tests.
 
-### SKILL.md Format
-
-```yaml
----
-name: your-skill-name
-description: What it does. When to use it. Trigger phrases. (80-1024 characters)
----
+```bash
+git clone https://github.com/mahdy-gribkov/arcana.git
+cd arcana
+python3.13 -m venv .venv && source .venv/bin/activate
+for req in skills/*/scripts/requirements.txt; do python -m pip install -r "$req"; done
+cd cli
+pnpm install --frozen-lockfile
+pnpm run ci
 ```
 
-Here is a minimal complete example:
+`pnpm run ci` is the gate CI runs: lint, the format check, the type check, the tests with coverage, the build,
+`scripts/check-skills.sh` (validate, cross-validate against the marketplace, the audit score floor, every skill
+script test) and `scripts/security-scan.sh`. A pull request is merged only when it passes.
+
+## Pull requests
+
+1. Fork, branch from `master`, keep one concern per pull request.
+2. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example
+   `fix(compress): keep the wrapped command's exit code` or `docs(readme): ...`.
+3. A CLI change comes with tests and, when behaviour or flags change, the README and the command's `--help` text.
+4. Note user-facing changes for the next CHANGELOG.md entry in the pull request description.
+5. AI-assisted contributions are fine; you are responsible for every line, and the checklist below applies in full.
+
+## Adding or changing a skill
+
+A skill is a directory `skills/<name>/` with a `SKILL.md`, and optionally `references/`, `scripts/` and `assets/`.
 
 ```markdown
 ---
-name: my-skill-name
-description: A clear description of what this skill does, when to use it, and what triggers it (80-1024 chars).
+name: my-skill
+description: What the skill does, in one or two sentences. Use when (concrete scenarios and trigger phrases). Not for (the neighbouring skill that covers it).
 ---
 
-# my-skill-name
+# my-skill
 
-Brief overview of the skill.
-
-## Instructions
-
-The actual instructions the AI agent will follow.
+The rules, one BAD/GOOD example, a numbered workflow, and a table pointing at `references/` for detail.
 ```
 
-The description is the most important part. It controls when the skill gets loaded. Include:
-- WHAT the skill does
-- WHEN to use it (concrete scenarios)
-- Trigger phrases (words that should activate it)
+The description decides when an agent loads the skill: say what it does, when to use it and when not.
 
-After the frontmatter, write the skill instructions in markdown. Keep it under 500 lines (validate fails above that). If you need more detail, put it in `references/` files.
+Checklist (the gates enforce the first five):
 
-## Skill Quality Checklist
-
-Before submitting a PR, make sure:
-
-- [ ] SKILL.md has YAML frontmatter with `name` and `description`
-- [ ] Description is 80-1024 characters
-- [ ] Description includes what, when, and trigger phrases
-- [ ] SKILL.md is under 500 lines
-- [ ] Description has a "Use when" clause and is valid YAML (quote it if it contains ": ")
+- [ ] Frontmatter is strict YAML with `name` and `description`; quote a description that contains `": "`
+- [ ] The description is 80 to 1024 characters and has a "Use when" clause
+- [ ] `SKILL.md` is under 500 lines; detail lives in `references/`, linked from `SKILL.md`
+- [ ] The skill scores at least 80 in `arcana audit <name>`
+- [ ] No licence file or `license:` field of its own: every skill ships under the repository licence
 - [ ] `evals/` has at least two should-fire cases and one should-not-fire case (see `skills/go-dev/evals/`)
-- [ ] No licence file of its own: every skill ships under the repository licence
-- [ ] No hardcoded personal paths or machine-specific configs
-- [ ] Scripts work cross-platform (Windows + macOS + Linux) where applicable
-- [ ] Tests exist for any Python scripts (test_*.py files)
-- [ ] No secrets, API keys, or credentials anywhere in the skill
+- [ ] Every script has a test (`test_*.py` or `*.test.mjs`) and works on macOS, Linux and Windows where it applies
+- [ ] A new skill has an entry in `.claude-plugin/marketplace.json` whose description matches `SKILL.md`
+- [ ] No secrets, personal paths or machine-specific configuration
 
-## Improving an Existing Skill
+## Writing style
 
-Open a PR with the changes. Explain what you changed and why in the PR description.
-
-## Writing Style
-
-- No em dashes. Use periods or commas.
-- No emojis.
-- Short sentences. Direct.
-- Say what it does, not what it "aims to do."
-- Active voice. "This skill reviews code" not "Code can be reviewed using this skill."
-
-## Reporting Issues
-
-Use the issue templates. Include the skill name and what went wrong.
-
-## Code of Conduct
-
-See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Be respectful. Keep feedback constructive.
+Short, direct sentences in the active voice. Say what the skill or command does. No em dashes, no emojis.
