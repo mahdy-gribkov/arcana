@@ -132,7 +132,7 @@ await expect(page.getByText('Alice')).toBeVisible();
 ## Debugging a failure
 
 Read the output already captured; the HTML report is `playwright-report/`, and the trace of a retried test is in `test-results/`. Re-run
-the one spec with `pnpm exec playwright test -g "<title>"` (`npx --no playwright ...` with npm), adding `--trace on`, `--headed` or `--debug` when needed. `pnpm exec playwright codegen`
+the one spec with `pnpm exec playwright test -g "<title>"` (`npx --no -- playwright ...` with npm), adding `--trace on`, `--headed` or `--debug` when needed. `pnpm exec playwright codegen`
 is for finding a locator, not for pasting a recording into the suite.
 
 ## Run discipline

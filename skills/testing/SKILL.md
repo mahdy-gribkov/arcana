@@ -1,7 +1,7 @@
 ---
 name: testing
 description: Writes, fixes and reviews tests for TypeScript and JavaScript projects, which means vitest unit and DOM tests, Playwright end-to-end specs, coverage thresholds, regression tests that reproduce the bug state, and tests of Cloudflare Workers code on real bindings. Use when adding or fixing a test, a coverage gate is red, a spec is flaky or fails in CI, a bug fix needs its regression test, a test passes but you doubt it can fail, or asked "how do we test this". Not for Go tests (go-dev), Lighthouse audits or manual QA scripts.
-allowed-tools: Read, Glob, Grep, Bash(pnpm exec vitest *), Bash(pnpm exec playwright *), Bash(npx --no vitest *), Bash(npx --no playwright *), Bash(pnpm test *), Bash(npm test *)
+allowed-tools: Read, Glob, Grep, Bash(pnpm exec vitest *), Bash(pnpm exec playwright *), Bash(npx --no -- vitest *), Bash(npx --no -- playwright *), Bash(pnpm test *), Bash(npm test *)
 ---
 
 # Testing TypeScript and JavaScript projects
