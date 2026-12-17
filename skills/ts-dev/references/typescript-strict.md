@@ -21,7 +21,10 @@ against them.
 
 - `tsconfig`: `strict`, `noImplicitReturns`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`,
   `noFallthroughCasesInSwitch`, `isolatedModules`, a current ES target, and `moduleResolution: bundler` for bundled apps. Framework apps
-  (Next.js) keep the framework's own tsconfig and layer these flags on. Use the current stable TypeScript. `@total-typescript/ts-reset` is
+  (Next.js) keep the framework's own tsconfig and layer these flags on. Use the newest TypeScript that typescript-eslint supports: its
+  `typescript` peer range decides (`npm view typescript-eslint peerDependencies`), not npm `latest`. On 2026-12-17 that range is
+  `>=4.8.4 <6.1.0`, so typed linting needs TypeScript 6.0.x while `latest` is 7.0.2; move to 7 when the range admits it.
+  `@total-typescript/ts-reset` is
   optional; it makes `JSON.parse` and `.json()` return `unknown`, not `any`.
 - TypeScript 6 changed defaults (`strict` on, `types: []`, `module: esnext`) and deprecated `moduleResolution: node10`, `baseUrl` as a
   lookup root, `target: es5` and `--outFile`; TypeScript 7, the native compiler, drops them. Write `strict` and `types` explicitly so
