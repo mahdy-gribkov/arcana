@@ -5,7 +5,7 @@ description: "Designs PostgreSQL and SQLite schemas and keeps queries fast and m
 
 # Database design
 
-Scope: PostgreSQL (currently supported majors 14 to 18) and SQLite, from a running application's point of view. Read the existing
+Scope: PostgreSQL (supported majors 15 to 19 as of December 2026) and SQLite, from a running application's point of view. Read the existing
 schema, migrations folder and ORM config before proposing anything; follow the project's migration tool and naming.
 
 ## Rules
