@@ -12,10 +12,6 @@ const mockLoad = vi.hoisted(() => ({
   readSkillContent: vi.fn(() => null as { content: string; bytes: number } | null),
 }));
 
-const mockUsage = vi.hoisted(() => ({
-  recordCuration: vi.fn(),
-}));
-
 const mockContext = vi.hoisted(() => ({
   detectProjectContext: vi.fn(() => ({
     tags: ["typescript"],
@@ -32,7 +28,6 @@ const mockFs = vi.hoisted(() => ({
 vi.mock("../interactive/helpers.js", () => mockHelpers);
 vi.mock("../utils/scoring.js", () => mockScoring);
 vi.mock("./load.js", () => mockLoad);
-vi.mock("../utils/usage.js", () => mockUsage);
 vi.mock("../utils/project-context.js", () => mockContext);
 vi.mock("../utils/fs.js", () => mockFs);
 vi.mock("../utils/ui.js", () => ({
@@ -259,7 +254,7 @@ describe("curateForContext additional coverage", () => {
 });
 
 describe("regenerateActive", () => {
-  it("creates _active.md and calls recordCuration for each skill", () => {
+  it("creates _active.md with each selected skill", () => {
     mockHelpers.getInstalledNames.mockReturnValue(["ts", "golang"]);
     mockScoring.rankSkills.mockReturnValue([
       { skill: "ts", score: 80, verdict: "include", reasons: ["match"] },
@@ -271,23 +266,6 @@ describe("regenerateActive", () => {
 
     expect(result.selected.length).toBe(2);
     expect(result.totalTokens).toBeGreaterThan(0);
-    // recordCuration should have been called for each selected skill
-    expect(mockUsage.recordCuration).toHaveBeenCalledTimes(2);
-    expect(mockUsage.recordCuration).toHaveBeenCalledWith("ts");
-    expect(mockUsage.recordCuration).toHaveBeenCalledWith("golang");
-  });
-
-  it("handles recordCuration throwing an error (best-effort)", () => {
-    mockHelpers.getInstalledNames.mockReturnValue(["ts"]);
-    mockScoring.rankSkills.mockReturnValue([{ skill: "ts", score: 80, verdict: "include", reasons: ["match"] }]);
-    mockLoad.readSkillContent.mockReturnValue({ content: "# Skill body", bytes: 512 });
-    mockUsage.recordCuration.mockImplementation(() => {
-      throw new Error("Write failed");
-    });
-
-    // Should not throw
-    const result = regenerateActive();
-    expect(result.selected.length).toBe(1);
   });
 
   it("skips content insertion when readSkillContent returns null during file generation", () => {

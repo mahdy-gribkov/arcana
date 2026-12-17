@@ -1,4 +1,4 @@
-import { compress, compressionStats, recordCompression } from "../compress/index.js";
+import { compress, compressionStats } from "../compress/index.js";
 
 export async function compressCommand(
   command: string[],
@@ -29,7 +29,6 @@ export async function compressCommand(
   const tool = opts.tool ?? command[0] ?? "unknown";
   const compressed = compress(input, tool);
   const stats = compressionStats(input, compressed);
-  recordCompression(tool, stats.originalTokens, stats.compressedTokens);
 
   if (opts.json) {
     console.log(JSON.stringify(stats));

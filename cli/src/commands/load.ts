@@ -4,7 +4,6 @@ import { getInstallDir } from "../utils/fs.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { LOADED_FILENAME } from "../constants.js";
 import { ui, banner } from "../utils/ui.js";
-import { recordLoad } from "../utils/usage.js";
 
 /** Read full content of a skill (SKILL.md + references/ + rules/). */
 export function readSkillContent(skillName: string): { content: string; files: number; bytes: number } | null {
@@ -85,11 +84,6 @@ export async function loadCommand(skillNames: string[], opts: { json?: boolean; 
     }
     results.push({ name, files: result.files, bytes: result.bytes });
     loadedParts.push(result.content);
-    try {
-      recordLoad(name);
-    } catch {
-      /* best-effort */
-    }
   }
 
   if (opts.json) {

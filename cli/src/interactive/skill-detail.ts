@@ -2,7 +2,6 @@ import { existsSync, rmSync } from "node:fs";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { isSkillInstalled, readSkillMeta, getSkillDir, getDirSize } from "../utils/fs.js";
-import { appendHistory } from "../utils/history.js";
 import { installOneCore } from "../utils/install-core.js";
 import { backupSkill } from "../utils/backup.js";
 import type { SkillInfo } from "../types.js";
@@ -24,7 +23,6 @@ async function doInstall(skillName: string, providerName: string): Promise<boole
       return false;
     }
     s.stop(`Installed ${chalk.bold(skillName)} (${result.files?.length ?? 0} files)`);
-    appendHistory("install", skillName);
     return true;
   } catch (err) {
     s.stop(`Failed to install ${skillName}`);
@@ -40,7 +38,6 @@ function doUninstall(skillName: string): { success: boolean; backupPath?: string
     const backupPath = backupSkill(skillName);
     rmSync(skillDir, { recursive: true, force: true });
     removeSymlinksFor(skillName);
-    appendHistory("uninstall", skillName);
     return { success: true, backupPath: backupPath ?? undefined };
   } catch {
     return { success: false };

@@ -6,7 +6,6 @@ import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
 import { readSkillContent } from "./load.js";
 import { ACTIVE_FILENAME, CONTEXT_BUDGET_PCT, MODEL_CONTEXTS, TOKENS_PER_KB } from "../constants.js";
-import { recordCuration } from "../utils/usage.js";
 import { ui, banner } from "../utils/ui.js";
 import { getInstalledNames } from "../interactive/helpers.js";
 import type { SkillInfo } from "../types.js";
@@ -151,15 +150,6 @@ export function regenerateActive(opts?: { budgetPct?: number; model?: string }):
 
   const activePath = join(installDir, ACTIVE_FILENAME);
   atomicWriteSync(activePath, parts.join("\n"), 0o644);
-
-  // Record usage for each curated skill
-  for (const skill of result.selected) {
-    try {
-      recordCuration(skill.name);
-    } catch {
-      /* best-effort */
-    }
-  }
 
   return result;
 }

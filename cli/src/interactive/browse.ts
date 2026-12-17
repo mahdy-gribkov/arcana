@@ -3,7 +3,6 @@ import chalk from "chalk";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { installOneCore } from "../utils/install-core.js";
-import { appendHistory } from "../utils/history.js";
 import { ui } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel, truncate } from "./helpers.js";
@@ -22,7 +21,6 @@ async function doBatchInstall(names: string[], providerName: string): Promise<nu
       const result = await installOneCore(name, provider, {});
       if (result.success) {
         installed++;
-        appendHistory("install", name);
       }
     } catch (err) {
       s.stop(`Failed: ${name}`);

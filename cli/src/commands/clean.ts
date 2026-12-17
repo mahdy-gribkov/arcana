@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 import { ui, banner } from "../utils/ui.js";
 import { getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
-import { clearHistory } from "../utils/history.js";
 
 interface CleanResult {
   dryRun: boolean;
@@ -325,10 +324,6 @@ export async function cleanCommand(opts: {
   }
   /* v8 ignore next */
   if (result.purgedDirs.length === 0 && !opts.json) console.log(ui.dim("    All clean"));
-
-  // 5. Clear action history
-  if (!dryRun) clearHistory();
-  result.actions++;
 
   // 6. Clean disk cache
   const cacheDir = join(homedir(), ".arcana", "cache");

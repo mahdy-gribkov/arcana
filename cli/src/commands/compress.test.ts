@@ -7,7 +7,6 @@ describe("compressCommand", () => {
   let stdoutWriteSpy: ReturnType<typeof vi.spyOn>;
   let compressMock: ReturnType<typeof vi.fn>;
   let compressionStatsMock: ReturnType<typeof vi.fn>;
-  let recordCompressionMock: ReturnType<typeof vi.fn>;
   let execSyncMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -20,13 +19,11 @@ describe("compressCommand", () => {
 
     compressMock = vi.fn((input: string) => `compressed:${input}`);
     compressionStatsMock = vi.fn(() => ({ originalTokens: 100, compressedTokens: 50 }));
-    recordCompressionMock = vi.fn();
     execSyncMock = vi.fn(() => "command output");
 
     vi.doMock("../compress/index.js", () => ({
       compress: compressMock,
       compressionStats: compressionStatsMock,
-      recordCompression: recordCompressionMock,
     }));
 
     vi.doMock("node:child_process", () => ({
@@ -61,7 +58,6 @@ describe("compressCommand", () => {
     });
     expect(compressMock).toHaveBeenCalledWith("command output", "git");
     expect(compressionStatsMock).toHaveBeenCalledWith("command output", "compressed:command output");
-    expect(recordCompressionMock).toHaveBeenCalledWith("git", 100, 50);
   });
 
   it("outputs JSON stats when opts.json is true", async () => {
@@ -85,7 +81,6 @@ describe("compressCommand", () => {
     await compressCommand(["some-cmd"], { tool: "custom-tool" });
 
     expect(compressMock).toHaveBeenCalledWith("command output", "custom-tool");
-    expect(recordCompressionMock).toHaveBeenCalledWith("custom-tool", 100, 50);
   });
 
   it("captures stdout from failed execSync", async () => {
@@ -135,7 +130,6 @@ describe("compressCommand", () => {
     await compressCommand([], { stdin: true, tool: "git" });
 
     expect(compressMock).toHaveBeenCalledWith("stdin input", "git");
-    expect(recordCompressionMock).toHaveBeenCalledWith("git", 100, 50);
 
     // Restore
     Object.defineProperty(process, "stdin", { value: originalStdin, writable: true, configurable: true });

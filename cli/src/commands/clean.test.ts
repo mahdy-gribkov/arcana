@@ -22,9 +22,6 @@ vi.mock("../utils/fs.js", async (importOriginal) => {
 });
 
 // Mock history utility
-vi.mock("../utils/history.js", () => ({
-  clearHistory: () => {},
-}));
 
 beforeEach(() => {
   tempHome = mkdtempSync(join(tmpdir(), "arcana-clean-test-"));
