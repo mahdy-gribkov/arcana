@@ -10,6 +10,7 @@ import { ui } from "../utils/ui.js";
 import { getProvider } from "../registry.js";
 import { handleCancel } from "./helpers.js";
 import { getCategoryFor, getRelatedSkills } from "./categories.js";
+import { skillTokenEstimate } from "../utils/tokens.js";
 
 async function doInstall(skillName: string, providerName: string): Promise<boolean> {
   const provider = getProvider(providerName);
@@ -44,13 +45,6 @@ function doUninstall(skillName: string): { success: boolean; backupPath?: string
   }
 }
 
-function getTokenEstimate(skillName: string): { tokens: number; kb: number } {
-  const dir = getSkillDir(skillName);
-  if (!existsSync(dir)) return { tokens: 0, kb: 0 };
-  const bytes = getDirSize(dir);
-  return { tokens: Math.round(bytes / 4), kb: Math.round(bytes / 1024) };
-}
-
 export async function skillDetailFlow(
   skillName: string,
   allSkills: SkillInfo[],
@@ -71,7 +65,7 @@ export async function skillDetailFlow(
   // Status (most important, shown first)
   if (installed && meta) {
     const date = meta.installedAt ? new Date(meta.installedAt).toLocaleDateString() : "";
-    const est = getTokenEstimate(skillName);
+    const est = skillTokenEstimate(skillName);
     const tokenStr = est.tokens > 0 ? `  ~${(est.tokens / 1000).toFixed(1)}K tokens` : "";
     lines.push(`${chalk.green("Installed")}  v${meta.version}${date ? `  ${date}` : ""}${tokenStr}`);
   } else {

@@ -14,10 +14,12 @@ import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { ui, banner, suggest } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
-import { listInstalledSkills } from "../utils/installed.js";
+import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
 import { arcanaHome, claudePath } from "../utils/paths.js";
 import { configPath } from "../utils/config.js";
+import { estimateTokens } from "../utils/tokens.js";
+import { LARGE_SKILL_KB_THRESHOLD } from "../constants.js";
 
 /** Auto-fix a doctor check. Returns true if fixed. */
 function autoFix(check: DoctorCheck): boolean {
@@ -233,21 +235,20 @@ function checkSkillSizes(): DoctorCheck {
   }
 
   const large: { name: string; kb: number }[] = [];
-  let totalKB = 0;
-  for (const entry of readdirSync(dir)) {
-    const skillDir = join(dir, entry);
-    if (!statSync(skillDir).isDirectory()) continue;
-    const size = getDirSize(skillDir);
-    const kb = size / 1024;
-    totalKB += kb;
-    if (kb > 50) large.push({ name: entry, kb });
+  let totalBytes = 0;
+  for (const entry of listInstalledSkills()) {
+    const bytes = readSkillContent(entry)?.bytes ?? 0;
+    totalBytes += bytes;
+    if (bytes / 1024 > LARGE_SKILL_KB_THRESHOLD) large.push({ name: entry, kb: bytes / 1024 });
   }
+  const totalKB = totalBytes / 1024;
+  const totalK = Math.round(estimateTokens(totalBytes) / 1000);
 
   if (large.length === 0) {
     return {
       name: "Skill sizes",
       status: "pass",
-      message: `All skills under 50 KB (total: ${totalKB.toFixed(0)} KB, ~${Math.round((totalKB * 256) / 1000)}K tokens)`,
+      message: `All skills under ${LARGE_SKILL_KB_THRESHOLD} KB of loaded text (total: ${totalKB.toFixed(0)} KB, ~${totalK}K tokens)`,
     };
   }
 
@@ -259,7 +260,7 @@ function checkSkillSizes(): DoctorCheck {
   return {
     name: "Skill sizes",
     status: "warn",
-    message: `${large.length} skills >50 KB (high token usage). Total: ${totalKB.toFixed(0)} KB (~${Math.round((totalKB * 256) / 1000)}K tokens). Largest: ${top3}`,
+    message: `${large.length} skills >${LARGE_SKILL_KB_THRESHOLD} KB of loaded text (high token usage). Total: ${totalKB.toFixed(0)} KB (~${totalK}K tokens). Largest: ${top3}`,
   };
 }
 

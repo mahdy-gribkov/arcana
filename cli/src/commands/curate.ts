@@ -5,9 +5,10 @@ import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
-import { ACTIVE_FILENAME, CONTEXT_BUDGET_PCT, MODEL_CONTEXTS, TOKENS_PER_KB } from "../constants.js";
+import { ACTIVE_FILENAME, CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
 import { ui, banner } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
+import { estimateTokens } from "../utils/tokens.js";
 
 export interface CuratedSkill {
   name: string;
@@ -31,11 +32,6 @@ function resolveModelContext(model?: string): number {
   if (MODEL_CONTEXTS[model] !== undefined) return MODEL_CONTEXTS[model]!;
   const key = Object.keys(MODEL_CONTEXTS).find((k) => model.startsWith(k));
   return key ? MODEL_CONTEXTS[key]! : MODEL_CONTEXTS["default"]!;
-}
-
-/** Estimate token count from byte size. */
-function estimateTokens(bytes: number): number {
-  return Math.round((bytes / 1024) * TOKENS_PER_KB);
 }
 
 /**

@@ -3,6 +3,8 @@
  * 4-stage pipeline: filter -> group -> truncate -> dedup
  */
 
+import { estimateTokens } from "../utils/tokens.js";
+
 export interface CompressRule {
   name: string;
   /** Tool names this rule applies to (e.g. "git", "npm") */
@@ -121,9 +123,8 @@ export function compressionStats(
   savedTokens: number;
   savedPct: number;
 } {
-  // ~4 chars per token approximation
-  const originalTokens = Math.round(original.length / 4);
-  const compressedTokens = Math.round(compressed.length / 4);
+  const originalTokens = estimateTokens(Buffer.byteLength(original, "utf-8"));
+  const compressedTokens = estimateTokens(Buffer.byteLength(compressed, "utf-8"));
   const savedTokens = originalTokens - compressedTokens;
   const savedPct = originalTokens > 0 ? Math.round((savedTokens / originalTokens) * 100) : 0;
   return { originalTokens, compressedTokens, savedTokens, savedPct };

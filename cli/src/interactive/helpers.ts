@@ -1,9 +1,8 @@
-import { existsSync } from "node:fs";
 import * as p from "@clack/prompts";
-import { getSkillDir, getDirSize } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { clearProviderCache } from "../registry.js";
 import { BRAND } from "../utils/ui.js";
+import { skillTokenEstimate } from "../utils/tokens.js";
 
 export function cancelAndExit(): never {
   clearProviderCache();
@@ -19,13 +18,6 @@ export function truncate(str: string, max: number): string {
   return str.length > max ? str.slice(0, max) + "..." : str;
 }
 
-export function getTokenEstimate(skillName: string): { tokens: number; kb: number } {
-  const dir = getSkillDir(skillName);
-  if (!existsSync(dir)) return { tokens: 0, kb: 0 };
-  const bytes = getDirSize(dir);
-  return { tokens: Math.round(bytes / 4), kb: Math.round(bytes / 1024) };
-}
-
 export function getTotalTokenBudget(): {
   totalKB: number;
   totalTokens: number;
@@ -34,7 +26,7 @@ export function getTotalTokenBudget(): {
 } {
   const names = listInstalledSkills();
   const skills = names.map((name) => {
-    const est = getTokenEstimate(name);
+    const est = skillTokenEstimate(name);
     return { name, tokens: est.tokens, kb: est.kb };
   });
   skills.sort((a, b) => b.tokens - a.tokens);

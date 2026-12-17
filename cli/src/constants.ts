@@ -8,7 +8,6 @@ export const PRUNE_KEEP_NEWEST = 3;
 
 // Skill size warnings
 export const LARGE_SKILL_KB_THRESHOLD = 50;
-export const TOKENS_PER_KB = 256;
 export const CONTEXT_WINDOW_TOKENS = 200_000;
 
 // Progressive disclosure
