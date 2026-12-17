@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/mahdy-gribkov/arcana/security/advisories/new
+    about: Private reporting. See SECURITY.md; never open a public issue for a vulnerability.
+  - name: SporeSec
+    url: https://sporesec.com/en/book
+    about: Talk to the team behind Arcana about building AI agents for your stack.
