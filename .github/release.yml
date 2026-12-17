@@ -4,6 +4,9 @@ changelog:
       - dependencies
       - documentation
       - chore
+      - duplicate
+      - invalid
+      - wontfix
     authors:
       - dependabot
       - dependabot[bot]
