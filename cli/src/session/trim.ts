@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { atomicWriteSync } from "../utils/atomic.js";
+import { arcanaPath } from "../utils/paths.js";
 
 export interface TrimResult {
   originalLines: number;
@@ -132,7 +132,7 @@ export function trimSession(filePath: string): { destPath: string; result: TrimR
   }
 
   // Write to ~/.arcana/trimmed/
-  const trimmedDir = join(homedir(), ".arcana", "trimmed");
+  const trimmedDir = arcanaPath("trimmed");
   if (!existsSync(trimmedDir)) mkdirSync(trimmedDir, { recursive: true });
 
   const trimmedContent = trimmedLines.join("\n") + "\n";

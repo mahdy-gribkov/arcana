@@ -1,7 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { homedir } from "node:os";
-import { loadConfig, saveConfig } from "../utils/config.js";
+import { configPath, loadConfig, saveConfig } from "../utils/config.js";
 import { ui, banner, table } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
 
@@ -45,9 +43,9 @@ export async function configCommand(
     ];
     table(rows);
     console.log();
-    const configPath = join(homedir(), ".arcana", "config.json");
-    console.log(ui.dim(`  Config file: ${configPath}`));
-    console.log(ui.dim(`  ${existsSync(configPath) ? "Custom config" : "Using defaults"}`));
+    const configFile = configPath();
+    console.log(ui.dim(`  Config file: ${configFile}`));
+    console.log(ui.dim(`  ${existsSync(configFile) ? "Custom config" : "Using defaults"}`));
     console.log();
     return;
     /* v8 ignore stop */
@@ -60,14 +58,14 @@ export async function configCommand(
       console.log(ui.warn(`  'path' does not take a value (ignoring "${value}")`));
     }
     /* v8 ignore stop */
-    const configPath = join(homedir(), ".arcana", "config.json");
+    const configFile = configPath();
     if (opts?.json) {
-      console.log(JSON.stringify({ path: configPath, exists: existsSync(configPath) }));
+      console.log(JSON.stringify({ path: configFile, exists: existsSync(configFile) }));
       return;
     }
     /* v8 ignore start */
-    console.log(`  ${configPath}`);
-    console.log(ui.dim(`  ${existsSync(configPath) ? "Custom config" : "Using defaults (file does not exist)"}`));
+    console.log(`  ${configFile}`);
+    console.log(ui.dim(`  ${existsSync(configFile) ? "Custom config" : "Using defaults (file does not exist)"}`));
     console.log();
     return;
     /* v8 ignore stop */
@@ -75,11 +73,11 @@ export async function configCommand(
 
   // arcana config reset
   if (action === "reset") {
-    const configPath = join(homedir(), ".arcana", "config.json");
-    const existed = existsSync(configPath);
+    const configFile = configPath();
+    const existed = existsSync(configFile);
     if (existed) {
       try {
-        rmSync(configPath, { force: true });
+        rmSync(configFile, { force: true });
       } catch (err) {
         if (opts?.json) {
           console.log(

@@ -44,6 +44,7 @@ describe("config command", () => {
     }));
 
     vi.doMock("../utils/config.js", () => ({
+      configPath: () => `${mockHomedir()}/.arcana/config.json`,
       loadConfig: mockLoadConfig,
       saveConfig: mockSaveConfig,
     }));

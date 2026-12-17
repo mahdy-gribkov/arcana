@@ -1,19 +1,19 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { atomicWriteSync } from "./atomic.js";
 import { CACHE_MAX_AGE_MS } from "../constants.js";
+import { arcanaPath } from "./paths.js";
 
-const CACHE_DIR = join(homedir(), ".arcana", "cache");
+const cacheDir = (): string => arcanaPath("cache");
 
 function ensureCacheDir(): void {
-  if (!existsSync(CACHE_DIR)) {
-    mkdirSync(CACHE_DIR, { recursive: true });
+  if (!existsSync(cacheDir())) {
+    mkdirSync(cacheDir(), { recursive: true });
   }
 }
 
 function cacheFile(key: string): string {
-  return join(CACHE_DIR, `${key}.json`);
+  return join(cacheDir(), `${key}.json`);
 }
 
 export function readCache<T>(key: string, maxAgeMs: number = CACHE_MAX_AGE_MS): T | null {

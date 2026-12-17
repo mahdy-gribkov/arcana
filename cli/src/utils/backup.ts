@@ -1,23 +1,22 @@
 import { existsSync, mkdirSync, cpSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { getSkillDir } from "./fs.js";
+import { arcanaPath } from "./paths.js";
 
-const BACKUP_DIR = join(homedir(), ".arcana", "backups");
 const MAX_BACKUPS_PER_SKILL = 10;
 
 export function getBackupDir(): string {
-  return BACKUP_DIR;
+  return arcanaPath("backups");
 }
 
 export function backupSkill(skillName: string): string | null {
   const skillDir = getSkillDir(skillName);
   if (!existsSync(skillDir)) return null;
 
-  mkdirSync(BACKUP_DIR, { recursive: true });
+  mkdirSync(getBackupDir(), { recursive: true });
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const dest = join(BACKUP_DIR, `${skillName}_${timestamp}`);
+  const dest = join(getBackupDir(), `${skillName}_${timestamp}`);
   cpSync(skillDir, dest, { recursive: true });
 
   pruneOldBackups(skillName);
@@ -25,15 +24,15 @@ export function backupSkill(skillName: string): string | null {
 }
 
 export function pruneOldBackups(skillName: string): void {
-  if (!existsSync(BACKUP_DIR)) return;
+  if (!existsSync(getBackupDir())) return;
 
   const prefix = `${skillName}_`;
-  const entries = readdirSync(BACKUP_DIR)
+  const entries = readdirSync(getBackupDir())
     .filter((d) => d.startsWith(prefix))
     .sort();
 
   while (entries.length > MAX_BACKUPS_PER_SKILL) {
     const oldest = entries.shift()!;
-    rmSync(join(BACKUP_DIR, oldest), { recursive: true, force: true });
+    rmSync(join(getBackupDir(), oldest), { recursive: true, force: true });
   }
 }

@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { ui, banner } from "../utils/ui.js";
 import { getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 
@@ -17,6 +16,7 @@ interface CleanResult {
 }
 
 import { STALE_PROJECT_DAYS, AGENT_LOG_MAX_AGE_DAYS, MAIN_LOG_MAX_AGE_DAYS } from "../constants.js";
+import { arcanaPath, claudePath } from "../utils/paths.js";
 
 const AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
 
@@ -164,7 +164,7 @@ export async function cleanCommand(opts: {
   // 2. Clean orphaned + stale project dirs
   /* v8 ignore next */
   if (!opts.json) console.log(ui.bold("\n  Project Data"));
-  const projectsDir = join(homedir(), ".claude", "projects");
+  const projectsDir = claudePath("projects");
   if (existsSync(projectsDir)) {
     for (const entry of readdirSync(projectsDir)) {
       const projDir = join(projectsDir, entry);
@@ -308,7 +308,7 @@ export async function cleanCommand(opts: {
   // 4. Purge auxiliary directories
   /* v8 ignore next */
   if (!opts.json) console.log(ui.bold("\n  Auxiliary Data"));
-  const claudeDir = join(homedir(), ".claude");
+  const claudeDir = claudePath();
   for (const dirName of AUXILIARY_DIRS) {
     const dir = join(claudeDir, dirName);
     if (!existsSync(dir)) continue;
@@ -326,7 +326,7 @@ export async function cleanCommand(opts: {
   if (result.purgedDirs.length === 0 && !opts.json) console.log(ui.dim("    All clean"));
 
   // 6. Clean disk cache
-  const cacheDir = join(homedir(), ".arcana", "cache");
+  const cacheDir = arcanaPath("cache");
   if (existsSync(cacheDir)) {
     for (const file of readdirSync(cacheDir)) {
       if (!dryRun) {

@@ -10,10 +10,10 @@ import {
   readlinkSync,
 } from "node:fs";
 import { join, dirname, resolve, sep } from "node:path";
-import { homedir } from "node:os";
 import type { SkillFile, SkillMeta } from "../types.js";
 import { loadConfig } from "../utils/config.js";
 import { atomicWriteSync } from "./atomic.js";
+import { claudePath } from "./paths.js";
 
 export function getInstallDir(): string {
   return loadConfig().installDir;
@@ -226,7 +226,7 @@ export function isOrphanedProject(projectDirName: string): boolean {
 }
 
 export function listSymlinks(): SymlinkInfo[] {
-  const symlinkDir = join(homedir(), ".claude", "skills");
+  const symlinkDir = claudePath("skills");
   if (!existsSync(symlinkDir)) return [];
 
   const results: SymlinkInfo[] = [];

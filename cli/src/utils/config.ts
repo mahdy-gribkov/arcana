@@ -1,12 +1,13 @@
 import { existsSync, readFileSync, mkdirSync } from "node:fs";
-import { join, dirname, isAbsolute } from "node:path";
-import { homedir } from "node:os";
+import { dirname, isAbsolute } from "node:path";
 import type { ArcanaConfig, ProviderConfig } from "../types.js";
 import { ui } from "./ui.js";
 import { atomicWriteSync } from "./atomic.js";
 import { OFFICIAL_REPO_SLUG, RETIRED_REPO_SLUGS } from "../constants.js";
+import { arcanaPath, defaultInstallDir } from "./paths.js";
 
-const CONFIG_PATH = join(homedir(), ".arcana", "config.json");
+/** Resolved per call so ARCANA_HOME applies. */
+export const configPath = (): string => arcanaPath("config.json");
 
 /** Module-level config cache. Avoids repeated disk reads during a single CLI invocation. */
 let _cache: ArcanaConfig | null = null;
@@ -16,7 +17,7 @@ const SLUG_RE = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
 
 const DEFAULT_CONFIG: ArcanaConfig = {
   defaultProvider: "arcana",
-  installDir: join(homedir(), ".agents", "skills"),
+  installDir: defaultInstallDir(),
   providers: [
     {
       name: "arcana",
@@ -68,11 +69,11 @@ export function loadConfig(): ArcanaConfig {
   if (_cache) return cloneConfig(_cache);
 
   let config: ArcanaConfig;
-  if (!existsSync(CONFIG_PATH)) {
+  if (!existsSync(configPath())) {
     config = applyEnvOverrides(cloneConfig(DEFAULT_CONFIG));
   } else {
     try {
-      const raw = readFileSync(CONFIG_PATH, "utf-8");
+      const raw = readFileSync(configPath(), "utf-8");
       const loaded = JSON.parse(raw) as Partial<ArcanaConfig>;
       config = applyEnvOverrides({
         ...DEFAULT_CONFIG,
@@ -119,11 +120,11 @@ function applyEnvOverrides(base: ArcanaConfig): ArcanaConfig {
 }
 
 export function saveConfig(config: ArcanaConfig): void {
-  const dir = dirname(CONFIG_PATH);
+  const dir = dirname(configPath());
   if (!existsSync(dir)) {
     mkdirSync(dir, { recursive: true });
   }
-  atomicWriteSync(CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", 0o600);
+  atomicWriteSync(configPath(), JSON.stringify(config, null, 2) + "\n", 0o600);
   _cache = null; // Invalidate cache on write
 }
 

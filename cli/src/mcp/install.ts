@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { getServerDef, type McpServerDef } from "./registry.js";
+import { claudeJsonPath } from "../utils/paths.js";
 
 interface McpConfig {
   mcpServers: Record<string, { command: string; args: string[]; env?: Record<string, string> }>;
@@ -10,7 +10,7 @@ interface McpConfig {
 
 /** Get the path to Claude Code's MCP config file. */
 function getClaudeMcpPath(): string {
-  return join(homedir(), ".claude.json");
+  return claudeJsonPath();
 }
 
 /** Get the path to Cursor's MCP config file. */
