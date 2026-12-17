@@ -72,13 +72,14 @@ or park a by-design/precondition-gated one has been shaped to pass your current 
 
 ## Package hygiene (scan every file in the zip)
 
-Run the package scanner first (SKILL.md workflow step 3); it covers the personal data, secret, endpoint and dash bullets mechanically. Read what it cannot judge.
+Run the package scanner first (SKILL.md workflow step 3); it covers the personal data, secret, endpoint and symbolic link bullets mechanically, and the dash and emoji bullet with `--style`. Read what it cannot judge.
 
 - No emails, usernames, local user paths (for example /home/<name> or a Windows profile folder), machine names.
 - No secrets/tokens/keys.
 - No client/employer/personal identifiers.
 - No external/production endpoints in scripts (reserved test domains are fine).
-- No em/en dashes, no emojis in source files and comments.
+- No symbolic links (a link can point outside the package).
+- With a no-dash or no-emoji house style: no em/en dashes, no emojis in source files and comments.
 - Comments are factual and professional; code uses the project's standards; no dead code.
 - Evidence response bodies are from your own infra (not proxied third-party data).
 
