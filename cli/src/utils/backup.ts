@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, cpSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, cpSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { getSkillDir } from "./fs.js";
-import { arcanaPath } from "./paths.js";
+import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
 const MAX_BACKUPS_PER_SKILL = 10;
 
@@ -13,7 +13,7 @@ export function backupSkill(skillName: string): string | null {
   const skillDir = getSkillDir(skillName);
   if (!existsSync(skillDir)) return null;
 
-  mkdirSync(getBackupDir(), { recursive: true });
+  ensureArcanaDir("backups");
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const dest = join(getBackupDir(), `${skillName}_${timestamp}`);

@@ -163,14 +163,13 @@ describe("isFirstRun and markInitialized", () => {
     expect(mockWriteFileSync).toHaveBeenCalled();
   });
 
-  it("markInitialized skips mkdir when dir exists", async () => {
-    mockExistsSync.mockImplementation((p: string) => {
-      if (p.endsWith(".initialized")) return false;
-      return true; // dir exists
-    });
+  it("markInitialized creates the home owner-only and writes the flag 0600", async () => {
     const { markInitialized } = await import("./help.js");
     markInitialized();
-    expect(mockMkdirSync).not.toHaveBeenCalled();
-    expect(mockWriteFileSync).toHaveBeenCalled();
+    expect(mockMkdirSync).toHaveBeenCalledWith(expect.stringContaining(".arcana"), { recursive: true, mode: 0o700 });
+    expect(mockWriteFileSync).toHaveBeenCalledWith(expect.stringContaining(".initialized"), expect.any(String), {
+      encoding: "utf-8",
+      mode: 0o600,
+    });
   });
 });

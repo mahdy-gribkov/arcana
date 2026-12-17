@@ -1,3 +1,4 @@
+import { chmodSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
@@ -30,4 +31,23 @@ export function claudePath(...parts: string[]): string {
 /** Claude Code's account and user-scope MCP file. */
 export function claudeJsonPath(): string {
   return join(homedir(), ".claude.json");
+}
+
+/**
+ * Create Arcana's data directory (and an optional subfolder) owner-only (0700).
+ * An existing home directory is tightened to 0700 too; that chmod is best effort
+ * because a read-only or foreign-owned home must not stop the command, and the
+ * files inside are still written 0600 by atomicWriteSync.
+ */
+export function ensureArcanaDir(...parts: string[]): string {
+  const home = arcanaHome();
+  mkdirSync(home, { recursive: true, mode: 0o700 });
+  try {
+    chmodSync(home, 0o700);
+  } catch {
+    /* best effort: see the doc comment */
+  }
+  const dir = join(home, ...parts);
+  if (parts.length > 0) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return dir;
 }

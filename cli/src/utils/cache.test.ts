@@ -175,7 +175,7 @@ describe("cache", () => {
 
       writeCache("test-key", { data: "test" });
 
-      expect(mockFs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining("cache"), { recursive: true });
+      expect(mockFs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining("cache"), { recursive: true, mode: 0o700 });
     });
 
     it("should write JSON via atomicWriteSync", async () => {
@@ -188,7 +188,6 @@ describe("cache", () => {
       expect(mockAtomic.atomicWriteSync).toHaveBeenCalledWith(
         expect.stringContaining("test-key.json"),
         JSON.stringify(testData, null, 2) + "\n",
-        0o644,
       );
     });
 
@@ -205,7 +204,6 @@ describe("cache", () => {
       expect(mockAtomic.atomicWriteSync).toHaveBeenCalledWith(
         expect.stringContaining("test-key.json"),
         expect.stringContaining('"array"'),
-        0o644,
       );
     });
 

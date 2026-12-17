@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, mkdirSync, readdirSync, lstatSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
-import { arcanaHome, arcanaPath } from "./paths.js";
+import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
 export interface LockEntry {
   skill: string;
@@ -33,9 +33,8 @@ export function readLockfile(): LockEntry[] {
 
 export function writeLockfile(entries: LockEntry[]): void {
   const lockPath = getLockfilePath();
-  const dir = arcanaHome();
-  mkdirSync(dir, { recursive: true });
-  atomicWriteSync(lockPath, JSON.stringify(entries, null, 2) + "\n", 0o600);
+  ensureArcanaDir();
+  atomicWriteSync(lockPath, JSON.stringify(entries, null, 2) + "\n");
 }
 
 export function updateLockEntry(

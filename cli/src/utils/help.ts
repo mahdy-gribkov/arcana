@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { ui, BRAND_HEX, BRAND_LABEL_HEX } from "./ui.js";
 import { getGroupedCommands } from "../command-defs.js";
 import { OFFICIAL_REPO_SLUG, SPORESEC_TALK_URL } from "../constants.js";
-import { arcanaHome, arcanaPath } from "./paths.js";
+import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
 /* v8 ignore start */
 const noColor = !!(process.env.NO_COLOR || process.env.TERM === "dumb");
@@ -106,11 +106,8 @@ export function isFirstRun(): boolean {
 }
 
 export function markInitialized(): void {
-  const dir = arcanaHome();
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
-  }
-  writeFileSync(firstRunFlag(), new Date().toISOString(), "utf-8");
+  ensureArcanaDir();
+  writeFileSync(firstRunFlag(), new Date().toISOString(), { encoding: "utf-8", mode: 0o600 });
 }
 
 /* v8 ignore start */

@@ -1,15 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, unlinkSync, statSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
 import { CACHE_MAX_AGE_MS } from "../constants.js";
-import { arcanaPath } from "./paths.js";
+import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
 const cacheDir = (): string => arcanaPath("cache");
 
 function ensureCacheDir(): void {
-  if (!existsSync(cacheDir())) {
-    mkdirSync(cacheDir(), { recursive: true });
-  }
+  ensureArcanaDir("cache");
 }
 
 function cacheFile(key: string): string {
@@ -31,7 +29,7 @@ export function readCache<T>(key: string, maxAgeMs: number = CACHE_MAX_AGE_MS): 
 export function writeCache<T>(key: string, data: T): void {
   try {
     ensureCacheDir();
-    atomicWriteSync(cacheFile(key), JSON.stringify(data, null, 2) + "\n", 0o644);
+    atomicWriteSync(cacheFile(key), JSON.stringify(data, null, 2) + "\n");
   } catch {
     // Best-effort cache write, don't crash on disk full or permission errors
   }

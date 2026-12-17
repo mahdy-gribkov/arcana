@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
 import { randomBytes } from "node:crypto";
-import { arcanaHome, arcanaPath } from "./paths.js";
+import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
 export interface Memory {
   id: string;
@@ -30,8 +30,7 @@ function readMemories(): Memory[] {
 }
 
 function writeMemories(memories: Memory[]): void {
-  const dir = arcanaHome();
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  ensureArcanaDir();
   atomicWriteSync(memoriesPath(), JSON.stringify(memories, null, 2));
 }
 

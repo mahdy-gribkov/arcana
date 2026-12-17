@@ -77,7 +77,7 @@ export async function validateCommand(
           const content = readFileSync(skillMd, "utf-8");
           const fixed = fixSkillFrontmatter(content);
           if (fixed !== content) {
-            atomicWriteSync(skillMd, fixed);
+            atomicWriteSync(skillMd, fixed, statSync(skillMd).mode & 0o777);
             result = validateSkillDir(skillDir, name);
             result.fixed = true;
           }

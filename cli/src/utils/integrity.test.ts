@@ -99,11 +99,13 @@ describe("integrity", () => {
       const { writeLockfile } = await import("./integrity.js");
       writeLockfile(entries);
 
-      expect(mockFs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".arcana"), { recursive: true });
+      expect(mockFs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".arcana"), {
+        recursive: true,
+        mode: 0o700,
+      });
       expect(mockAtomic.atomicWriteSync).toHaveBeenCalledWith(
         expect.stringContaining("arcana-lock.json"),
         JSON.stringify(entries, null, 2) + "\n",
-        0o600,
       );
     });
   });

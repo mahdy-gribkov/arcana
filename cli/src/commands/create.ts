@@ -91,14 +91,14 @@ export async function createCommand(name: string): Promise<void> {
 
   try {
     mkdirSync(skillDir, { recursive: true });
-    atomicWriteSync(join(skillDir, "SKILL.md"), generateSkillMd(name, desc));
+    atomicWriteSync(join(skillDir, "SKILL.md"), generateSkillMd(name, desc), 0o644);
 
     const scriptsDir = join(skillDir, "scripts");
     const referencesDir = join(skillDir, "references");
     mkdirSync(scriptsDir, { recursive: true });
     mkdirSync(referencesDir, { recursive: true });
-    atomicWriteSync(join(scriptsDir, ".gitkeep"), "");
-    atomicWriteSync(join(referencesDir, ".gitkeep"), "");
+    atomicWriteSync(join(scriptsDir, ".gitkeep"), "", 0o644);
+    atomicWriteSync(join(referencesDir, ".gitkeep"), "", 0o644);
   } catch (err) {
     p.cancel(`Failed to create skill: ${err instanceof Error ? err.message : "unknown error"}`);
     process.exit(1);

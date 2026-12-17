@@ -1,10 +1,10 @@
-import { existsSync, readFileSync, mkdirSync } from "node:fs";
-import { dirname, isAbsolute } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import type { ArcanaConfig, ProviderConfig } from "../types.js";
 import { ui } from "./ui.js";
 import { atomicWriteSync } from "./atomic.js";
 import { OFFICIAL_REPO_SLUG, RETIRED_REPO_SLUGS } from "../constants.js";
-import { arcanaPath, defaultInstallDir } from "./paths.js";
+import { arcanaPath, defaultInstallDir, ensureArcanaDir } from "./paths.js";
 
 /** Resolved per call so ARCANA_HOME applies. */
 export const configPath = (): string => arcanaPath("config.json");
@@ -120,11 +120,8 @@ function applyEnvOverrides(base: ArcanaConfig): ArcanaConfig {
 }
 
 export function saveConfig(config: ArcanaConfig): void {
-  const dir = dirname(configPath());
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
-  }
-  atomicWriteSync(configPath(), JSON.stringify(config, null, 2) + "\n", 0o600);
+  ensureArcanaDir();
+  atomicWriteSync(configPath(), JSON.stringify(config, null, 2) + "\n");
   _cache = null; // Invalidate cache on write
 }
 
