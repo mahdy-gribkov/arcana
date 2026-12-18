@@ -20,8 +20,6 @@ export default defineConfig({
         "src/interactive/setup.ts",
         "src/interactive/skill-detail.ts",
         "src/compress/index.ts",
-        "src/providers/base.ts",
-        "src/providers/arcana.ts",
         "src/constants.ts",
         "node_modules",
         "dist",

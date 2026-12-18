@@ -33,12 +33,6 @@ export const MODEL_CONTEXTS: Record<string, number> = {
 
 // Official skill repository: the one home for its location (provider, default config, help text).
 export const OFFICIAL_REPO = { owner: "mahdy-gribkov", name: "arcana" } as const;
-/**
- * The official skills are read from the release tag that matches this CLI (`v<version>`), so an install
- * gets the skills that shipped and were tested with it, never the moving default branch. The one
- * override is the ARCANA_SKILLS_REF environment variable (a branch or tag, e.g. `master`), set on purpose.
- */
-export const SKILLS_REF_ENV = "ARCANA_SKILLS_REF";
 export const OFFICIAL_REPO_SLUG = `${OFFICIAL_REPO.owner}/${OFFICIAL_REPO.name}`;
 /** Where the help footer invites a talk with SporeSec, the maker of Arcana. */
 export const SPORESEC_TALK_URL = "https://sporesec.com/en/book";
