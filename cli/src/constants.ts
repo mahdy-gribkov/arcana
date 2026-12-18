@@ -1,8 +1,14 @@
 import { createRequire } from "node:module";
 
-const pkg = createRequire(import.meta.url)("../package.json") as { version: string; engines: { node: string } };
+const pkg = createRequire(import.meta.url)("../package.json") as {
+  version: string;
+  author: { name: string };
+  engines: { node: string };
+};
 /** This CLI's own version, from its package.json. */
 export const CLI_VERSION = pkg.version;
+/** Author of this CLI and of the official skills bundled with it: package.json `author.name`. */
+export const OFFICIAL_AUTHOR = pkg.author.name;
 /** The Node.js range this CLI runs on: package.json `engines.node`, the one copy of the floor. */
 export const NODE_RANGE = pkg.engines.node;
 

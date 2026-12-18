@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Provider } from "./base.js";
-import { CLI_VERSION, OFFICIAL_REPO_SLUG, SKILL_NAME_REGEX } from "../constants.js";
+import { CLI_VERSION, OFFICIAL_AUTHOR, OFFICIAL_REPO_SLUG, SKILL_NAME_REGEX } from "../constants.js";
 import { extractFrontmatter, parseFrontmatter, readSkillRelations } from "../utils/frontmatter.js";
 import { readSkillFiles } from "../utils/integrity.js";
 import { bundledSkillsDir } from "../utils/bundle.js";
@@ -50,6 +50,7 @@ export class ArcanaProvider extends Provider {
         description: parsed.description,
         version: CLI_VERSION,
         source: this.name,
+        author: OFFICIAL_AUTHOR,
         repo: `https://github.com/${OFFICIAL_REPO_SLUG}`,
         tags,
         companions,

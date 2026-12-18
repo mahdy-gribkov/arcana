@@ -35,12 +35,17 @@ describe("ArcanaProvider (official skills bundled with the CLI, read from disk)"
     expect(bundledSkillsDir()).toBe(REPO_SKILLS);
   });
 
-  it("lists every bundled skill of the repo with this CLI's version, relations and verified", async () => {
+  it("lists every bundled skill of the repo with this CLI's version, author, relations and verified", async () => {
     const skills = await new ArcanaProvider().list();
     const folders = readdirSync(REPO_SKILLS, { withFileTypes: true }).filter((d) => d.isDirectory());
     expect(skills.map((s) => s.name)).toEqual(folders.map((d) => d.name).sort());
     const tsDev = skills.find((s) => s.name === "ts-dev")!;
-    expect(tsDev).toMatchObject({ version: CLI_VERSION, source: "arcana", verified: true });
+    expect(tsDev).toMatchObject({
+      version: CLI_VERSION,
+      source: "arcana",
+      author: "Mahdy Lorens Gribkov",
+      verified: true,
+    });
     expect(tsDev.tags).toContain("typescript");
     expect(tsDev.companions).toContain("testing");
   });
