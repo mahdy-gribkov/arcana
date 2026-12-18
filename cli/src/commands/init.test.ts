@@ -1,8 +1,31 @@
-import { describe, it, expect } from "vitest";
-import { mkdtempSync, existsSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { mkdtempSync, existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { detectProject, detectInstalledTools, SKILL_SUGGESTIONS, SKILL_SUGGESTIONS_DEFAULT } from "./init.js";
+import {
+  detectProject,
+  detectInstalledTools,
+  initCommand,
+  SKILL_SUGGESTIONS,
+  SKILL_SUGGESTIONS_DEFAULT,
+} from "./init.js";
+
+const prompts = vi.hoisted(() => ({
+  multiselect: vi.fn(),
+  confirm: vi.fn(),
+}));
+vi.mock("@clack/prompts", () => ({
+  intro: vi.fn(),
+  outro: vi.fn(),
+  note: vi.fn(),
+  cancel: vi.fn(),
+  isCancel: () => false,
+  multiselect: prompts.multiselect,
+  confirm: prompts.confirm,
+  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn(), success: vi.fn() },
+}));
+
+const EMPTY_HOME = mkdtempSync(join(tmpdir(), "arcana-empty-home-"));
 
 describe("detectProject", () => {
   it("detects Go project from go.mod", () => {
@@ -122,74 +145,152 @@ describe("detectInstalledTools", () => {
   it("detects CLAUDE.md", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, "CLAUDE.md"), "# Claude", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("claude");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("claude");
   });
 
   it("detects .cursor directory", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     mkdirSync(join(dir, ".cursor"), { recursive: true });
     writeFileSync(join(dir, ".cursor", "config.json"), "{}", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("cursor");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("cursor");
   });
 
   it("detects AGENTS.md for codex", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, "AGENTS.md"), "# Agents", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("codex");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("codex");
   });
 
   it("detects GEMINI.md", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, "GEMINI.md"), "# Gemini", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("gemini");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("gemini");
   });
 
   it("detects .windsurfrules", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, ".windsurfrules"), "rules", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("windsurf");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("windsurf");
   });
 
   it("detects AGENT.md for antigravity", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, "AGENT.md"), "# Agent", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("antigravity");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("antigravity");
   });
 
   it("detects .aider.conf.yml", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, ".aider.conf.yml"), "model: gpt-4", "utf-8");
-    expect(detectInstalledTools(dir)).toContain("aider");
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toContain("aider");
   });
 
   it("returns empty for clean directory", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
-    expect(detectInstalledTools(dir)).toEqual([]);
+    expect(detectInstalledTools(dir, EMPTY_HOME)).toEqual([]);
   });
 
   it("detects multiple tools", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
     writeFileSync(join(dir, "CLAUDE.md"), "#", "utf-8");
     writeFileSync(join(dir, "GEMINI.md"), "#", "utf-8");
-    const tools = detectInstalledTools(dir);
+    const tools = detectInstalledTools(dir, EMPTY_HOME);
     expect(tools).toContain("claude");
     expect(tools).toContain("gemini");
   });
 });
 
-describe("init template content", () => {
-  const initSourcePath = new URL("./init.ts", import.meta.url);
+describe("detectInstalledTools home markers", () => {
+  it("detects a tool from its per-user folder", () => {
+    const dir = mkdtempSync(join(tmpdir(), "arcana-detect-"));
+    const home = mkdtempSync(join(tmpdir(), "arcana-home-"));
+    mkdirSync(join(home, ".codex"));
+    mkdirSync(join(home, ".claude"));
+    expect(detectInstalledTools(dir, home)).toEqual(["claude", "codex"]);
+  });
+});
 
-  it("Claude template includes active curation reference", () => {
-    const source = readFileSync(initSourcePath, "utf-8");
-    expect(source).toContain("Active skills curated at");
-    expect(source).toContain("arcana curate");
+describe("initCommand", () => {
+  let cwd: string;
+  let home: string;
+  const tty = { in: process.stdin.isTTY, out: process.stdout.isTTY };
+  const setTTY = (on: boolean) => {
+    Object.defineProperty(process.stdin, "isTTY", { value: on, configurable: true });
+    Object.defineProperty(process.stdout, "isTTY", { value: on, configurable: true });
+  };
+
+  beforeEach(() => {
+    cwd = mkdtempSync(join(tmpdir(), "arcana-init-run-"));
+    home = mkdtempSync(join(tmpdir(), "arcana-init-home-"));
+    vi.spyOn(process, "cwd").mockReturnValue(cwd);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.stubEnv("HOME", home);
+    prompts.multiselect.mockReset();
+    prompts.confirm.mockReset().mockResolvedValue(false);
+    setTTY(false);
   });
 
-  it("both Claude and Codex templates reference skill curation", () => {
-    const source = readFileSync(initSourcePath, "utf-8");
-    const matches = source.match(/Active skills curated at/g);
-    expect(matches).not.toBeNull();
-    expect(matches!.length).toBeGreaterThanOrEqual(2);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    Object.defineProperty(process.stdin, "isTTY", { value: tty.in, configurable: true });
+    Object.defineProperty(process.stdout, "isTTY", { value: tty.out, configurable: true });
+    process.exitCode = undefined;
+    rmSync(cwd, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it("writes nothing without --tool in a non-interactive run, and exits 1", async () => {
+    await initCommand({});
+    expect(readdirSync(cwd)).toEqual([]);
+    expect(process.exitCode).toBe(1);
+    expect(prompts.multiselect).not.toHaveBeenCalled();
+  });
+
+  it("asks which tools in a terminal and writes only the chosen ones", async () => {
+    setTTY(true);
+    prompts.multiselect.mockResolvedValue(["claude"]);
+    await initCommand({});
+    expect(readdirSync(cwd).sort()).toEqual(["CLAUDE.md"]);
+  });
+
+  it("never writes a global Claude Code hook", async () => {
+    setTTY(true);
+    prompts.multiselect.mockResolvedValue(["claude"]);
+    prompts.confirm.mockResolvedValue(false);
+    await initCommand({});
+    expect(existsSync(join(home, ".claude", "settings.json"))).toBe(false);
+    const asked = prompts.confirm.mock.calls.map((c) => String(c[0].message));
+    expect(asked.some((m) => /PreCompact|hook/i.test(m))).toBe(false);
+  });
+
+  it("writes an aider config with only documented keys and no auto-commits", async () => {
+    await initCommand({ tool: "aider" });
+    const conf = readFileSync(join(cwd, ".aider.conf.yml"), "utf-8");
+    expect(conf).toContain("read: CONVENTIONS.md");
+    expect(conf).toContain("auto-commits: false");
+    expect(conf).not.toMatch(/^model:/m);
+    expect(conf).not.toMatch(/^conventions:/m);
+    expect(existsSync(join(cwd, "CONVENTIONS.md"))).toBe(true);
+  });
+
+  it("points agents at the project's .arcana/active.md and makes no claim about the codex sandbox", async () => {
+    await initCommand({ tool: "all" });
+    const agents = readFileSync(join(cwd, "AGENTS.md"), "utf-8");
+    expect(agents).not.toMatch(/sandbox/i);
+    expect(agents).toContain(".arcana/active.md");
+    expect(readFileSync(join(cwd, "CLAUDE.md"), "utf-8")).toContain(".arcana/active.md");
+  });
+
+  it("rejects an unknown tool and writes nothing", async () => {
+    await initCommand({ tool: "nope" });
+    expect(readdirSync(cwd)).toEqual([]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("never overwrites an existing config file", async () => {
+    writeFileSync(join(cwd, "CLAUDE.md"), "mine");
+    await initCommand({ tool: "claude" });
+    expect(readFileSync(join(cwd, "CLAUDE.md"), "utf-8")).toBe("mine");
   });
 });
