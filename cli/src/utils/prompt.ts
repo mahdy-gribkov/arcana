@@ -14,7 +14,7 @@ export function isInteractive(): boolean {
 }
 
 function needsTerminal(question: string, hint: string): CliError {
-  return new CliError(`${question} needs an answer, but no interactive terminal is attached. ${hint}`, "NO_TTY", 2);
+  return new CliError(`${question} needs an answer, but no interactive terminal is attached`, "NO_TTY", 2, hint);
 }
 
 /** Yes/no question. `yes` (from --yes) takes the default answer. Cancel (Esc, Ctrl+C) answers no. */

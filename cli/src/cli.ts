@@ -112,7 +112,7 @@ export function reportFatal(err: unknown): number {
     return 1;
   }
   if (err instanceof CliError) {
-    printError(err.message);
+    printError(err.message, err.hint);
     return err.exitCode;
   }
   const message = err instanceof Error ? err.message : String(err);

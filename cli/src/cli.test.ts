@@ -249,6 +249,12 @@ describe("reportFatal", () => {
     expect(printed()).toContain("error: bad input");
   });
 
+  it("CliError with a hint: the hint goes on its own line", () => {
+    expect(reportFatal(new CliError("needs an answer", "NO_TTY", 2, "Pass --yes."))).toBe(2);
+    expect(printed()).toContain("error: needs an answer");
+    expect(printed()).toContain("hint: Pass --yes.");
+  });
+
   it("RateLimitError: names GITHUB_TOKEN", () => {
     expect(reportFatal(new RateLimitError("https://api.github.com/x", null))).toBe(1);
     expect(printed()).toContain("hint: set GITHUB_TOKEN");

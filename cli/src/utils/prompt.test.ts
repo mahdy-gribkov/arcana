@@ -37,7 +37,8 @@ describe("confirm", () => {
     await expect(confirm("Uninstall x?", { hint: "Pass --yes to confirm." })).rejects.toMatchObject({
       code: "NO_TTY",
       exitCode: 2,
-      message: "Uninstall x? needs an answer, but no interactive terminal is attached. Pass --yes to confirm.",
+      message: "Uninstall x? needs an answer, but no interactive terminal is attached",
+      hint: "Pass --yes to confirm.",
     });
     expect(clack.confirm).not.toHaveBeenCalled();
   });
