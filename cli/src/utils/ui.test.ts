@@ -9,6 +9,8 @@ import {
   errorAndExit,
   noopSpinner,
   resolveColorLevel,
+  forcedLevel,
+  terminalLevel,
   useAsciiGlyphs,
   createPalette,
   glyphSet,
@@ -66,8 +68,10 @@ describe("resolveColorLevel (the one color switch)", () => {
   it("empty NO_COLOR is ignored (no-color.org)", () => {
     expect(resolveColorLevel({ NO_COLOR: "" }, true, 2)).toBe(2);
   });
-  it("FORCE_COLOR keeps chalk's reading even when piped or dumb", () => {
+  it("FORCE_COLOR sets its own level even when piped or dumb", () => {
     expect(resolveColorLevel({ FORCE_COLOR: "1", TERM: "dumb" }, false, 1)).toBe(1);
+    expect(resolveColorLevel({ FORCE_COLOR: "3" }, false, 0)).toBe(3);
+    expect(resolveColorLevel({ FORCE_COLOR: "0" }, true, 3)).toBe(0);
   });
   it("TERM=dumb and a non-TTY stream turn color off", () => {
     expect(resolveColorLevel({ TERM: "dumb" }, true, 3)).toBe(0);
@@ -75,6 +79,28 @@ describe("resolveColorLevel (the one color switch)", () => {
   });
   it("otherwise the detected level", () => {
     expect(resolveColorLevel({ TERM: "xterm-256color" }, true, 2)).toBe(2);
+  });
+});
+
+describe("forcedLevel and terminalLevel", () => {
+  it("reads FORCE_COLOR values", () => {
+    expect(forcedLevel("0")).toBe(0);
+    expect(forcedLevel("false")).toBe(0);
+    expect(forcedLevel("")).toBe(1);
+    expect(forcedLevel("true")).toBe(1);
+    expect(forcedLevel("1")).toBe(1);
+    expect(forcedLevel("2")).toBe(2);
+    expect(forcedLevel("3")).toBe(3);
+    expect(forcedLevel("16m")).toBe(3);
+  });
+  it("maps a TTY's color depth and gives a pipe no color", () => {
+    const tty = (depth: number) => ({ isTTY: true, getColorDepth: () => depth }) as unknown as NodeJS.WriteStream;
+    expect(terminalLevel(tty(24), {})).toBe(3);
+    expect(terminalLevel(tty(8), {})).toBe(2);
+    expect(terminalLevel(tty(4), {})).toBe(1);
+    expect(terminalLevel(tty(1), {})).toBe(0);
+    expect(terminalLevel({ isTTY: false } as unknown as NodeJS.WriteStream, {})).toBe(0);
+    expect(terminalLevel({ isTTY: true } as unknown as NodeJS.WriteStream, {})).toBe(0);
   });
 });
 
@@ -102,6 +128,13 @@ describe("createPalette", () => {
     expect(createPalette(1).brand("x")).toContain("\x1b[32m");
     expect(createPalette(1).error("x")).toContain("\x1b[31m");
     expect(createPalette(2).accent("x")).toContain("38;5;189");
+  });
+  it("a nested color re-opens the outer one", () => {
+    const p = createPalette(3);
+    expect(p.brand(`a ${p.accent("b")} c`)).toBe(
+      "\x1b[38;2;181;230;85ma \x1b[38;2;220;207;248mb\x1b[39m\x1b[38;2;181;230;85m c\x1b[39m",
+    );
+    expect(createPalette(1).bold("x")).toBe("\x1b[1mx\x1b[22m");
   });
   it("success words are ANSI green at every level, never lime text", () => {
     expect(createPalette(3).success("x")).toContain("\x1b[32m");

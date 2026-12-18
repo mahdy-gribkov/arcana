@@ -1,5 +1,4 @@
-import { stripVTControlCharacters } from "node:util";
-import { Chalk, supportsColor, supportsColorStderr, type ChalkInstance } from "chalk";
+import { stripVTControlCharacters, styleText } from "node:util";
 import ora, { type Ora } from "ora";
 
 /** The one tagline: README, banner.svg, the root help and package.json `description` start with it. */
@@ -9,14 +8,29 @@ type ColorLevel = 0 | 1 | 2 | 3;
 
 /**
  * The one color switch (L-brand-terminal.md "Color detection"), first match wins:
- * NO_COLOR non-empty, then FORCE_COLOR (chalk's own reading of it), then TERM=dumb or a non-TTY stream, then
- * chalk's detected level.
+ * NO_COLOR non-empty, then FORCE_COLOR (its own level, even when piped), then TERM=dumb or a non-TTY stream, then
+ * the terminal's detected level.
  */
 export function resolveColorLevel(env: NodeJS.ProcessEnv, isTTY: boolean, detected: ColorLevel): ColorLevel {
   if (env.NO_COLOR) return 0;
-  if (env.FORCE_COLOR !== undefined) return detected;
+  if (env.FORCE_COLOR !== undefined) return forcedLevel(env.FORCE_COLOR);
   if (env.TERM === "dumb" || !isTTY) return 0;
   return detected;
+}
+
+/** FORCE_COLOR as the de facto standard reads it: "0" or "false" off, "" or "true" or "1" basic, "2" 256, "3" truecolor. */
+export function forcedLevel(value: string): ColorLevel {
+  if (value === "false" || value === "0") return 0;
+  const n = Number.parseInt(value, 10);
+  return n === 2 ? 2 : n >= 3 ? 3 : 1;
+}
+
+/** A TTY's own color depth (node:tty getColorDepth: 1, 4, 8 or 24 bits) as a level; a pipe has none. */
+export function terminalLevel(stream: NodeJS.WriteStream, env: NodeJS.ProcessEnv): ColorLevel {
+  // isTTY alone is not proof: wrappers and tests set it on plain streams that have no getColorDepth.
+  if (!stream.isTTY || typeof stream.getColorDepth !== "function") return 0;
+  const depth = stream.getColorDepth(env);
+  return depth >= 24 ? 3 : depth >= 8 ? 2 : depth >= 4 ? 1 : 0;
 }
 
 /** ASCII glyphs where the console font lacks the symbols: legacy Windows console and the Linux VT. */
@@ -53,31 +67,50 @@ interface Palette {
   bold: Paint;
 }
 
+type Format = "green" | "magenta" | "red" | "yellow" | "dim" | "bold";
+
+/** A foreground color by SGR parameters (38;2;r;g;b or 38;5;n), closed with 39; a nested close re-opens it. */
+function foreground(params: string): Paint {
+  const open = `\x1b[${params}m`;
+  const close = "\x1b[39m";
+  return (text) => open + text.replaceAll(close, close + open) + close;
+}
+
+function truecolor(hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `38;2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}`;
+}
+
+/**
+ * The roles at one color level. Named styles go through node:util styleText; the level was already decided by
+ * resolveColorLevel, so validateStream is off. Design-system hex and 256 indexes have no styleText name, so they
+ * are written as SGR codes.
+ */
 export function createPalette(level: ColorLevel): Palette {
-  const c: ChalkInstance = new Chalk({ level });
-  const tone =
-    (t: Tone): Paint =>
+  const style =
+    (format: Format): Paint =>
     (text) =>
-      level >= 3 ? c.hex(t.hex)(text) : level === 2 ? c.ansi256(t.ansi256)(text) : c[t.basic](text);
+      level === 0 ? text : styleText(format, text, { validateStream: false });
+  const tone = (t: Tone): Paint =>
+    level >= 3 ? foreground(truecolor(t.hex)) : level === 2 ? foreground(`38;5;${t.ansi256}`) : style(t.basic);
   return {
     brand: tone(BRAND),
     accent: tone(ACCENT),
-    success: (text) => c.green(text),
-    warn: (text) => c.yellow(text),
+    success: style("green"),
+    warn: style("yellow"),
     error: tone(ERROR),
-    dim: (text) => c.dim(text),
-    bold: (text) => c.bold(text),
+    dim: style("dim"),
+    bold: style("bold"),
   };
 }
 
-const detected = (info: typeof supportsColor): ColorLevel => (info ? info.level : 0);
 /** Color level of stdout and stderr; also handed to commander so its help and errors follow the same switch. */
 export const colorLevel = {
-  out: resolveColorLevel(process.env, process.stdout.isTTY === true, detected(supportsColor)),
-  err: resolveColorLevel(process.env, process.stderr.isTTY === true, detected(supportsColorStderr)),
+  out: resolveColorLevel(process.env, process.stdout.isTTY, terminalLevel(process.stdout, process.env)),
+  err: resolveColorLevel(process.env, process.stderr.isTTY, terminalLevel(process.stderr, process.env)),
 };
 
-/** Roles for stdout. Every color in the CLI goes through this object (or `glyph`), never through chalk directly. */
+/** Roles for stdout. Every color in the CLI goes through this object (or `glyph`), never through escape codes. */
 export const ui: Palette = createPalette(colorLevel.out);
 const uiErr: Palette = createPalette(colorLevel.err);
 
