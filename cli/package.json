@@ -17,7 +17,7 @@
     "lint:fix": "oxlint --fix src/ vitest.config.ts",
     "format:check": "oxfmt --check \"src/**/*.ts\" vitest.config.ts",
     "format": "oxfmt \"src/**/*.ts\" vitest.config.ts",
-    "prepack": "node -e \"for (const f of ['README.md', 'LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../' + f, f)\"",
+    "prepack": "node scripts/prepack.mjs",
     "prepublishOnly": "pnpm run build",
     "ci": "pnpm audit && pnpm run lint && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
@@ -57,6 +57,7 @@
   },
   "files": [
     "dist/**/*.js",
+    "skills/**",
     "README.md",
     "LICENSE",
     "NOTICE"
