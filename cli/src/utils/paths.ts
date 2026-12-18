@@ -28,11 +28,6 @@ export function claudePath(...parts: string[]): string {
   return join(homedir(), ".claude", ...parts);
 }
 
-/** Claude Code's account and user-scope MCP file. */
-export function claudeJsonPath(): string {
-  return join(homedir(), ".claude.json");
-}
-
 /**
  * Create Arcana's data directory (and an optional subfolder) owner-only (0700).
  * An existing home directory is tightened to 0700 too; that chmod is best effort

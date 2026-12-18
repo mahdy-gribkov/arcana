@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 
 vi.mock("node:os", async (orig) => ({ ...(await orig<typeof import("node:os")>()), homedir: () => "/home/u" }));
 
-import { arcanaHome, arcanaPath, claudeJsonPath, claudePath, defaultInstallDir, ensureArcanaDir } from "./paths.js";
+import { arcanaHome, arcanaPath, claudePath, defaultInstallDir, ensureArcanaDir } from "./paths.js";
 import { atomicWriteSync } from "./atomic.js";
 
 describe("paths", () => {
@@ -18,7 +18,6 @@ describe("paths", () => {
     expect(arcanaPath("cache", "x.json")).toBe(join("/home/u", ".arcana", "cache", "x.json"));
     expect(defaultInstallDir()).toBe(join("/home/u", ".agents", "skills"));
     expect(claudePath("projects")).toBe(join("/home/u", ".claude", "projects"));
-    expect(claudeJsonPath()).toBe(join("/home/u", ".claude.json"));
   });
 
   it("uses an absolute ARCANA_HOME, read on each call", () => {
