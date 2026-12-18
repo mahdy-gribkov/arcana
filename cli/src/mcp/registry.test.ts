@@ -20,7 +20,7 @@ describe("MCP registry", () => {
     const def = getServerDef("context7");
     expect(def).toBeDefined();
     expect(def!.command).toBe("npx");
-    expect(def!.args).toContain("@upstash/context7-mcp");
+    expect(def!.args).toContain("@upstash/context7-mcp@4.9.14");
     expect(def!.envKeys).toContain("CONTEXT7_API_KEY");
   });
 
@@ -47,5 +47,16 @@ describe("MCP registry", () => {
       expect(server.command).toBeTruthy();
       expect(Array.isArray(server.args)).toBe(true);
     }
+  });
+
+  it("points every npx server at an exact version of a real package", () => {
+    const pinned = /^(@[a-z0-9-]+\/)?[a-z0-9-]+@\d+\.\d+\.\d+$/;
+    for (const server of MCP_REGISTRY) {
+      if (server.command !== "npx") continue;
+      const pkg = server.args.find((a) => !a.startsWith("-"));
+      expect(pkg, server.name).toMatch(pinned);
+    }
+    expect(getServerDef("filesystem")!.args).toContain("@modelcontextprotocol/server-filesystem@2.4.3");
+    expect(getServerDef("memory")!.args).toContain("@modelcontextprotocol/server-memory@2.2.3");
   });
 });

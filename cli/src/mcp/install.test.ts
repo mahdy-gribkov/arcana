@@ -71,7 +71,7 @@ describe("installMcpServer", () => {
     const parsed = JSON.parse(content);
     expect(parsed.mcpServers.context7).toBeDefined();
     expect(parsed.mcpServers.context7.command).toBe("npx");
-    expect(parsed.mcpServers.context7.args).toContain("@upstash/context7-mcp");
+    expect(parsed.mcpServers.context7.args).toContain("@upstash/context7-mcp@4.9.14");
   });
 
   it("installs to cursor config path", async () => {
