@@ -149,7 +149,7 @@ export const COMMANDS: CommandDef[] = [
   // ── Context Intelligence ────────────────────────────────────
   {
     command: "curate",
-    description: "Auto-generate _active.md with budget-aware, project-relevant skills",
+    description: "Write this project's .arcana/active.md with the relevant skills that fit the budget",
     group: "CONTEXT",
     options: [
       { flags: "-b, --budget <pct>", description: "Max % of context window for skills (default: 30)", parseAs: "int" },

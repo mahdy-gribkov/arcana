@@ -92,7 +92,7 @@ export async function indexCommand(opts: { json?: boolean }): Promise<void> {
     console.log(ui.success(`  [OK]`) + ` Indexed ${count} skills`);
     console.log(ui.dim(`  Path: ${indexPath}`));
     console.log();
-    console.log(ui.dim("  Agents load this index instead of all skills at once."));
+    console.log(ui.dim("  Point an agent at this file to list skills without loading them all."));
     console.log(ui.dim("  Use arcana load <skill> to load full skill content on demand."));
   }
   console.log();

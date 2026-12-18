@@ -40,8 +40,8 @@ function claudeTemplate(proj: ProjectInfo): string {
 - **Language:** ${proj.lang}
 
 ## Skills
-Active skills curated at ~/.agents/skills/_active.md (budget-aware, project-specific).
-Full index at ~/.agents/skills/_index.md.
+Read .arcana/active.md: the skills curated for this project by \`arcana curate\`.
+Full index at ~/.agents/skills/_index.md (\`arcana index\`).
 Run \`arcana curate\` to refresh after project changes.
 Run \`arcana load <skill>\` for additional skills on demand.
 
@@ -84,8 +84,8 @@ function codexTemplate(proj: ProjectInfo): string {
 Type: ${proj.type} | Language: ${proj.lang}
 
 ## Skills
-Active skills curated at ~/.agents/skills/_active.md (budget-aware, project-specific).
-Full index at ~/.agents/skills/_index.md.
+Read .arcana/active.md: the skills curated for this project by \`arcana curate\`.
+Full index at ~/.agents/skills/_index.md (\`arcana index\`).
 Run \`arcana curate\` to refresh. Run \`arcana load <skill>\` for on-demand loading.
 
 ## Sandbox
@@ -318,8 +318,10 @@ export async function initCommand(opts: { tool?: string }): Promise<void> {
   });
   if (!p.isCancel(doCurate) && doCurate) {
     try {
-      const { regenerateActive } = await import("./curate.js");
-      const result = regenerateActive();
+      const { curateForContext } = await import("./curate.js");
+      const { writeActiveFile } = await import("../utils/active.js");
+      const result = curateForContext(cwd, {});
+      writeActiveFile(cwd, result);
       p.log.success(`Curated ${result.selected.length} skills (${result.totalTokens.toLocaleString()} tokens)`);
     } catch {
       p.log.info("No skills installed yet. Run curate after installing skills.");

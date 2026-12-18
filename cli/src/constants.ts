@@ -15,7 +15,9 @@ export const CONTEXT_WINDOW_TOKENS = 200_000;
 // Progressive disclosure
 export const INDEX_FILENAME = "_index.md";
 export const LOADED_FILENAME = "_loaded.md";
-export const ACTIVE_FILENAME = "_active.md";
+/** Per-project folder for Arcana's generated output (see utils/active.ts). */
+export const PROJECT_OUTPUT_DIR = ".arcana";
+export const ACTIVE_FILENAME = "active.md";
 
 // Context curation budget
 export const CONTEXT_BUDGET_PCT = 30; // Max % of model context for skills

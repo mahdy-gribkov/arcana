@@ -48,7 +48,7 @@ Then, in a project:
 ```bash
 arcana init          # detect the project, scaffold agent config, suggest skills
 arcana install go-dev testing security-review
-arcana curate        # write _active.md: the relevant skills that fit your budget
+arcana curate        # write .arcana/active.md in this project: the relevant skills that fit your budget
 ```
 
 Skills install to `~/.agents/skills/`.
