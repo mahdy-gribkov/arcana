@@ -2,13 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import {
-  detectProject,
-  detectInstalledTools,
-  initCommand,
-  SKILL_SUGGESTIONS,
-  SKILL_SUGGESTIONS_DEFAULT,
-} from "./init.js";
+import { detectProjectContext } from "../utils/project-context.js";
+import { detectInstalledTools, initCommand, SKILL_SUGGESTIONS, SKILL_SUGGESTIONS_DEFAULT } from "./init.js";
 
 const prompts = vi.hoisted(() => ({
   multiselect: vi.fn(),
@@ -27,11 +22,11 @@ vi.mock("@clack/prompts", () => ({
 
 const EMPTY_HOME = mkdtempSync(join(tmpdir(), "arcana-empty-home-"));
 
-describe("detectProject", () => {
+describe("detectProjectContext", () => {
   it("detects Go project from go.mod", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-init-test-"));
     writeFileSync(join(dir, "go.mod"), "module example.com/test\n\ngo 1.23", "utf-8");
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Go");
     expect(result.lang).toBe("go");
   });
@@ -39,7 +34,7 @@ describe("detectProject", () => {
   it("detects Rust project from Cargo.toml", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-init-test-"));
     writeFileSync(join(dir, "Cargo.toml"), '[package]\nname = "test"', "utf-8");
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Rust");
     expect(result.lang).toBe("rust");
   });
@@ -47,7 +42,7 @@ describe("detectProject", () => {
   it("detects Python project from requirements.txt", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-init-test-"));
     writeFileSync(join(dir, "requirements.txt"), "flask==2.0\n", "utf-8");
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Python");
     expect(result.lang).toBe("python");
   });
@@ -55,7 +50,7 @@ describe("detectProject", () => {
   it("detects Python project from pyproject.toml", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-init-test-"));
     writeFileSync(join(dir, "pyproject.toml"), "[project]\nname = 'test'", "utf-8");
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Python");
     expect(result.lang).toBe("python");
   });
@@ -67,7 +62,7 @@ describe("detectProject", () => {
       JSON.stringify({ name: "test", dependencies: { next: "15.0.0" } }),
       "utf-8",
     );
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Next.js");
     expect(result.lang).toBe("typescript");
   });
@@ -79,7 +74,7 @@ describe("detectProject", () => {
       JSON.stringify({ name: "test", dependencies: { react: "19.0.0" } }),
       "utf-8",
     );
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("React");
     expect(result.lang).toBe("typescript");
   });
@@ -91,21 +86,21 @@ describe("detectProject", () => {
       JSON.stringify({ name: "test", dependencies: { express: "4.0.0" } }),
       "utf-8",
     );
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Node.js");
     expect(result.lang).toBe("typescript");
   });
 
   it("returns Unknown for empty directory", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-init-test-"));
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Unknown");
     expect(result.lang).toBe("general");
   });
 
   it("uses directory basename as project name", () => {
     const dir = mkdtempSync(join(tmpdir(), "my-cool-project-"));
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.name).toContain("my-cool-project");
   });
 
@@ -113,7 +108,7 @@ describe("detectProject", () => {
     const dir = mkdtempSync(join(tmpdir(), "arcana-init-test-"));
     writeFileSync(join(dir, "go.mod"), "module test\ngo 1.23", "utf-8");
     writeFileSync(join(dir, "package.json"), '{"name":"test"}', "utf-8");
-    const result = detectProject(dir);
+    const result = detectProjectContext(dir);
     expect(result.type).toBe("Go");
   });
 });
@@ -282,6 +277,11 @@ describe("initCommand", () => {
     expect(readFileSync(join(cwd, "CLAUDE.md"), "utf-8")).toContain(".arcana/active.md");
   });
 
+  it("with --yes writes .arcana/active.md even when no installed skill fits, so installs refresh it", async () => {
+    await initCommand({ tool: "claude", yes: true });
+    expect(readFileSync(join(cwd, ".arcana", "active.md"), "utf-8")).toContain("# Active Skills (0)");
+  });
+
   it("rejects an unknown tool and writes nothing", async () => {
     await initCommand({ tool: "nope", yes: true });
     expect(readdirSync(cwd)).toEqual([]);
@@ -303,7 +303,7 @@ describe("initCommand", () => {
   it("--yes without --tool writes config for the detected tools only, and adds no MCP server", async () => {
     writeFileSync(join(cwd, "GEMINI.md"), "mine");
     await initCommand({ yes: true });
-    expect(readdirSync(cwd).sort()).toEqual(["GEMINI.md"]);
+    expect(readdirSync(cwd).sort()).toEqual([".arcana", "GEMINI.md"]);
     expect(process.exitCode).toBeUndefined();
     expect(existsSync(join(cwd, ".mcp.json"))).toBe(false);
   });

@@ -1,7 +1,8 @@
 import { Provider } from "./providers/base.js";
 import { ArcanaProvider } from "./providers/arcana.js";
 import { AnthropicsProvider } from "./providers/anthropics.js";
-import { GitHubProvider, validateSlug } from "./providers/github.js";
+import { GitHubProvider } from "./providers/github.js";
+import { validateSlug } from "./utils/validate.js";
 import { loadConfig } from "./utils/config.js";
 import { errorAndExit } from "./utils/ui.js";
 

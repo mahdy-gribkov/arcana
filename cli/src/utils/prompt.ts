@@ -49,7 +49,7 @@ export async function text(
 }
 
 /** Progress for one step. `stop` ends it with a result line (none: the line is cleared), `fail` with an error line. */
-export interface Progress {
+interface Progress {
   start(msg: string): void;
   message(msg: string): void;
   stop(msg?: string): void;

@@ -30,8 +30,6 @@ interface GitHubTreeItem {
   url: string;
 }
 
-export { validateSlug } from "../utils/validate.js";
-
 /** One skill read from a marketplace entry; description is undefined until read from its SKILL.md. */
 interface MarketplaceEntry {
   name: string;

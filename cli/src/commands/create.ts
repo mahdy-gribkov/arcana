@@ -8,7 +8,7 @@ import { MAX_DESC_LENGTH, MIN_DESC_LENGTH, renderFrontmatter } from "../utils/fr
 import { ui } from "../utils/ui.js";
 
 /** Default parent folder for a new skill: ./skills in the author's working directory, as in this repo. */
-export const DEFAULT_CREATE_DIR = "skills";
+const DEFAULT_CREATE_DIR = "skills";
 
 export function generateSkillMd(name: string, description: string): string {
   return `${renderFrontmatter(name, description)}

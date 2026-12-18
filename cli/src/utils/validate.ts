@@ -16,3 +16,9 @@ export function validateSlug(value: string, label: string): void {
     throw new Error(`Invalid ${label}: "${value}". Only letters, numbers, hyphens, dots, underscores allowed.`);
   }
 }
+
+/** owner/repo (e.g. "mahdy-gribkov/arcana"), each part held to the validateSlug rule. */
+export function isRepoSlug(value: string): boolean {
+  const parts = value.split("/");
+  return parts.length === 2 && parts.every((part) => part.length <= MAX_SLUG_LENGTH && VALID_SLUG.test(part));
+}

@@ -3,6 +3,7 @@ import { isAbsolute } from "node:path";
 import type { ArcanaConfig, ProviderConfig } from "../types.js";
 import { printWarning } from "./ui.js";
 import { atomicWriteSync } from "./atomic.js";
+import { isRepoSlug } from "./validate.js";
 import { OFFICIAL_REPO_SLUG, RETIRED_REPO_SLUGS } from "../constants.js";
 import { arcanaPath, defaultInstallDir, ensureArcanaDir } from "./paths.js";
 
@@ -11,9 +12,6 @@ export const configPath = (): string => arcanaPath("config.json");
 
 /** Module-level config cache. Avoids repeated disk reads during a single CLI invocation. */
 let _cache: ArcanaConfig | null = null;
-
-/** Matches owner/repo slug format (e.g. "mahdy-gribkov/arcana") */
-const SLUG_RE = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
 
 const DEFAULT_CONFIG: ArcanaConfig = {
   defaultProvider: "arcana",
@@ -44,7 +42,7 @@ export function validateConfig(config: ArcanaConfig): string[] {
 
   // Validate providers have valid owner/repo slugs
   for (const p of config.providers) {
-    if (p.type === "github" && !SLUG_RE.test(p.url)) {
+    if (p.type === "github" && !isRepoSlug(p.url)) {
       warnings.push(`Provider "${p.name}" has invalid URL "${p.url}". Expected owner/repo format.`);
     }
   }
@@ -56,7 +54,7 @@ export function validateConfig(config: ArcanaConfig): string[] {
 
   // Validate defaultProvider matches a configured provider or valid slug
   const providerNames = config.providers.map((p) => p.name);
-  if (!providerNames.includes(config.defaultProvider) && !SLUG_RE.test(config.defaultProvider)) {
+  if (!providerNames.includes(config.defaultProvider) && !isRepoSlug(config.defaultProvider)) {
     warnings.push(
       `defaultProvider "${config.defaultProvider}" doesn't match any configured provider and isn't a valid slug.`,
     );
@@ -110,7 +108,7 @@ function applyEnvOverrides(base: ArcanaConfig): ArcanaConfig {
     const trimmed = envProvider.trim();
     if (trimmed.length === 0) {
       printWarning("ARCANA_DEFAULT_PROVIDER is empty; ignored");
-    } else if (!SLUG_RE.test(trimmed) && !config.providers.some((p) => p.name === trimmed)) {
+    } else if (!isRepoSlug(trimmed) && !config.providers.some((p) => p.name === trimmed)) {
       printWarning(`ARCANA_DEFAULT_PROVIDER "${trimmed}" is not a valid slug; ignored`);
     } else {
       config.defaultProvider = trimmed;
