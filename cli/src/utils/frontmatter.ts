@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument, stringify } from "yaml";
 import { SKILL_MAX_LINES, SKILL_NAME_REGEX } from "../constants.js";
+import { isRecord } from "./validate.js";
 import type { SkillFrontmatter, ValidationResult } from "../types.js";
 
 const FM_DELIMITER = "---";
@@ -54,12 +55,8 @@ function parseFrontmatterYaml(raw: string): FrontmatterParse {
   const firstError = doc.errors[0];
   if (firstError) return { ok: false, error: firstError.message.split("\n")[0] ?? firstError.message };
   const fields: unknown = doc.toJS();
-  if (!isMapping(fields)) return { ok: false, error: "Frontmatter is not a YAML mapping" };
+  if (!isRecord(fields)) return { ok: false, error: "Frontmatter is not a YAML mapping" };
   return { ok: true, fields };
-}
-
-function isMapping(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 export function parseFrontmatter(raw: string): SkillFrontmatter | null {

@@ -1,5 +1,4 @@
 import { stripVTControlCharacters, styleText } from "node:util";
-import ora, { type Ora } from "ora";
 
 /** The one tagline: README, banner.svg, the root help and package.json `description` start with it. */
 export const TAGLINE = "Context intelligence for AI coding agents";
@@ -137,24 +136,6 @@ export function bannerLines(version: string): string[] {
     `    ${ui.dim(TAGLINE)}`,
     "",
   ];
-}
-
-export function spinner(text: string): Ora {
-  const s = ora({ text, color: false, ...(G.ok === "ok" ? { spinner: "line" as const } : {}) });
-  s.spinner = { ...s.spinner, frames: s.spinner.frames.map((frame) => ui.brand(frame)) };
-  return s;
-}
-
-export function noopSpinner() {
-  return {
-    start: () => {},
-    stop: () => {},
-    succeed: (_m: string) => {},
-    info: (_m: string) => {},
-    fail: (_m: string) => {},
-    text: "",
-    message: (_m: string) => {},
-  };
 }
 
 /** The one ANSI stripper: colors, cursor moves, line clears and OSC links (node:util). */

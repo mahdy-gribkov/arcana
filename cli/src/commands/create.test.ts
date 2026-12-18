@@ -1,12 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from "vitest";
+import { join, resolve } from "node:path";
 
 describe("createCommand", () => {
   let createCommand: typeof import("./create.js").createCommand;
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let mockMkdirSync: ReturnType<typeof vi.fn>;
-  let mockAtomicWriteSync: ReturnType<typeof vi.fn>;
-  let mockExistsSync: ReturnType<typeof vi.fn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let mockMkdirSync: Mock;
+  let mockAtomicWriteSync: Mock;
+  let mockExistsSync: Mock;
   const tty = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY };
 
   function setTTY(value: boolean | undefined): void {
@@ -39,8 +40,10 @@ describe("createCommand", () => {
       cancel: vi.fn(),
       outro: vi.fn(),
       log: { info: vi.fn(), warn: vi.fn(), success: vi.fn(), error: vi.fn() },
-      text: vi.fn(
-        async () => "A test skill that helps with testing workflows: it covers unit, integration and end-to-end suites",
+      text: vi.fn(() =>
+        Promise.resolve(
+          "A test skill that helps with testing workflows: it covers unit, integration and end-to-end suites",
+        ),
       ),
       isCancel: vi.fn(() => false),
     }));
@@ -84,13 +87,11 @@ describe("createCommand", () => {
   });
 
   it("writes into ./skills/<name> under the working directory by default, not the install dir (B30)", async () => {
-    const { resolve, join } = await import("node:path");
     await createCommand("my-test-skill");
     expect(mockAtomicWriteSync.mock.calls[0]![0]).toBe(join(resolve("skills"), "my-test-skill", "SKILL.md"));
   });
 
   it("--dir picks the parent folder", async () => {
-    const { resolve, join } = await import("node:path");
     await createCommand("my-test-skill", { dir: "/tmp/authoring" });
     expect(mockAtomicWriteSync.mock.calls[0]![0]).toBe(join(resolve("/tmp/authoring"), "my-test-skill", "SKILL.md"));
   });
@@ -130,9 +131,9 @@ describe("createCommand", () => {
 
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const exitError = new Error("process.exit called");
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {
+    processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
       throw exitError;
-    }) as never);
+    });
 
     vi.doMock("node:fs", () => ({
       existsSync: vi.fn(() => false),
@@ -146,7 +147,7 @@ describe("createCommand", () => {
       cancel: vi.fn(),
       outro: vi.fn(),
       log: { info: vi.fn(), warn: vi.fn(), success: vi.fn(), error: vi.fn() },
-      text: vi.fn(async () => Symbol("cancel")),
+      text: vi.fn(() => Promise.resolve(Symbol("cancel"))),
       isCancel: vi.fn(() => true),
     }));
 

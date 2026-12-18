@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateSlug } from "./validate.js";
+import { isRecord, isRepoSlug, validateSlug } from "./validate.js";
 
 describe("validateSlug", () => {
   describe("valid slugs", () => {
@@ -144,5 +144,32 @@ describe("validateSlug", () => {
       const maxSlug = "a".repeat(128);
       expect(() => validateSlug(maxSlug, "skill name")).not.toThrow();
     });
+  });
+});
+
+describe("isRecord", () => {
+  it("accepts a key-value mapping and rejects null, arrays and scalars", () => {
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord({})).toBe(true);
+    for (const v of [null, undefined, [], [1], "x", 1, true]) expect(isRecord(v)).toBe(false);
+  });
+});
+
+describe("isRepoSlug", () => {
+  it("accepts owner/repo and rejects other shapes or parts validateSlug rejects", () => {
+    expect(isRepoSlug("mahdy-gribkov/arcana")).toBe(true);
+    expect(isRepoSlug("anthropics/skills")).toBe(true);
+    for (const v of [
+      "arcana",
+      "a/b/c",
+      "/repo",
+      "owner/",
+      "-x/repo",
+      "owner/repo.",
+      "own er/repo",
+      `${"a".repeat(129)}/r`,
+    ]) {
+      expect(isRepoSlug(v)).toBe(false);
+    }
   });
 });

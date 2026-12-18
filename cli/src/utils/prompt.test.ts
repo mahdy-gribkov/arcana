@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const clack = vi.hoisted(() => ({
-  confirm: vi.fn(async () => true as boolean | symbol),
-  text: vi.fn(async () => "typed" as string | symbol),
+  confirm: vi.fn(() => Promise.resolve(true as boolean | symbol)),
+  text: vi.fn(() => Promise.resolve("typed" as string | symbol)),
   isCancel: vi.fn((v: unknown) => typeof v === "symbol"),
-  spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn() })),
-  log: { step: vi.fn() },
+  spinner: vi.fn((_opts?: { styleFrame?: (frame: string) => string }) => ({
+    start: vi.fn(),
+    message: vi.fn(),
+    stop: vi.fn(),
+    clear: vi.fn(),
+    error: vi.fn(),
+  })),
+  log: { step: vi.fn(), error: vi.fn() },
 }));
 vi.mock("@clack/prompts", () => clack);
 
@@ -102,5 +108,45 @@ describe("spinner", () => {
     expect(clack.spinner).not.toHaveBeenCalled();
     expect(clack.log.step).toHaveBeenCalledTimes(1);
     expect(clack.log.step).toHaveBeenCalledWith("Done");
+  });
+
+  it("on a pipe, stop without a message writes nothing and a failure goes to stderr", () => {
+    setTTY(true, undefined);
+    const s = spinner();
+    s.stop();
+    s.fail("Lookup failed");
+    expect(clack.log.step).not.toHaveBeenCalled();
+    expect(clack.log.error).toHaveBeenCalledWith("Lookup failed", { output: process.stderr });
+  });
+
+  it("on a terminal, paints frames lime, clears on a bare stop and ends a failure with the error line", () => {
+    setTTY(undefined, true);
+    const s = spinner();
+    const clackSpinner = clack.spinner.mock.results[0]!.value as ReturnType<typeof clack.spinner>;
+    s.start("Looking up x...");
+    s.message("Still looking...");
+    s.stop();
+    s.stop("Found");
+    s.fail("Lost");
+    expect(typeof clack.spinner.mock.calls[0]![0]?.styleFrame).toBe("function");
+    expect(clackSpinner.start).toHaveBeenCalledWith("Looking up x...");
+    expect(clackSpinner.message).toHaveBeenCalledWith("Still looking...");
+    expect(clackSpinner.clear).toHaveBeenCalledTimes(1);
+    expect(clackSpinner.stop).toHaveBeenCalledWith("Found");
+    expect(clackSpinner.error).toHaveBeenCalledWith("Lost");
+  });
+
+  it("quiet (--json) writes nothing on a terminal or a pipe", () => {
+    for (const tty of [true, undefined]) {
+      setTTY(undefined, tty);
+      const s = spinner({ quiet: true });
+      s.start("x");
+      s.message("y");
+      s.stop("z");
+      s.fail("w");
+    }
+    expect(clack.spinner).not.toHaveBeenCalled();
+    expect(clack.log.step).not.toHaveBeenCalled();
+    expect(clack.log.error).not.toHaveBeenCalled();
   });
 });

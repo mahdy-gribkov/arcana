@@ -6,10 +6,11 @@ import type { SkillInfo } from "../types.js";
 import { handleCancel } from "./helpers.js";
 import { doBatchInstall } from "./browse.js";
 import { ui } from "../utils/ui.js";
+import { detectProjectContext } from "../utils/project-context.js";
 
 export async function quickSetup(allSkills: SkillInfo[], providerName: string): Promise<void> {
-  const { detectProject, SKILL_SUGGESTIONS, SKILL_SUGGESTIONS_DEFAULT } = await import("../commands/init.js");
-  const proj = detectProject(process.cwd());
+  const { SKILL_SUGGESTIONS, SKILL_SUGGESTIONS_DEFAULT } = await import("../commands/init.js");
+  const proj = detectProjectContext(process.cwd());
   p.log.step(`Detected: ${ui.accent(proj.name)} (${proj.type})`);
 
   const suggestions: string[] = SKILL_SUGGESTIONS[proj.type] ?? SKILL_SUGGESTIONS_DEFAULT;

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { auditSkill } from "./audit.js";
@@ -326,8 +327,8 @@ ${Array(30).fill("Content line for length.\n").join("")}
 });
 
 describe("auditCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -357,9 +358,9 @@ describe("auditCommand", () => {
     );
 
     const { auditCommand } = await import("./audit.js");
-    await auditCommand(undefined, { all: true, json: true, source: base });
+    auditCommand(undefined, { all: true, json: true, source: base });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.results).toBeDefined();
     expect(output.results.length).toBe(2);
     const names = output.results.map((r: { skill: string }) => r.skill);
@@ -378,9 +379,9 @@ describe("auditCommand", () => {
     );
 
     const { auditCommand } = await import("./audit.js");
-    await auditCommand("my-skill", { json: true, source: base });
+    auditCommand("my-skill", { json: true, source: base });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.results).toBeDefined();
     expect(output.results.length).toBe(1);
     expect(output.results[0].skill).toBe("my-skill");
@@ -395,21 +396,21 @@ describe("auditCommand", () => {
     // process.exit is mocked as no-op, so execution continues past it
     // and hits skills.sort() where skills is undefined. We catch the TypeError.
     try {
-      await auditCommand(undefined, { json: true, source: base });
+      auditCommand(undefined, { json: true, source: base });
     } catch {
       // Expected: TypeError from continued execution after mocked process.exit
     }
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.error).toContain("Specify a skill name or use --all");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
   it("JSON mode baseDir doesn't exist returns empty results", async () => {
     const { auditCommand } = await import("./audit.js");
-    await auditCommand(undefined, { json: true, all: true, source: "/nonexistent/path/abc123" });
+    auditCommand(undefined, { json: true, all: true, source: "/nonexistent/path/abc123" });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.results).toEqual([]);
   });
 
@@ -417,9 +418,9 @@ describe("auditCommand", () => {
     const base = mkdtempSync(join(tmpdir(), "arcana-audit-"));
 
     const { auditCommand } = await import("./audit.js");
-    await auditCommand("nonexistent-skill", { json: true, source: base });
+    auditCommand("nonexistent-skill", { json: true, source: base });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.results.length).toBe(1);
     expect(output.results[0].rating).toBe("WEAK");
     expect(output.results[0].score).toBe(0);

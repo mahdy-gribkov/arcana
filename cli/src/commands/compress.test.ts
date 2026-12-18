@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { Readable } from "node:stream";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,10 +12,10 @@ describe("compressCommand", () => {
   let out: string;
   let err: string;
   let logs: string[];
-  let stdoutSpy: ReturnType<typeof vi.spyOn>;
-  let stderrSpy: ReturnType<typeof vi.spyOn>;
-  let logSpy: ReturnType<typeof vi.spyOn>;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let stdoutSpy: MockInstance;
+  let stderrSpy: MockInstance;
+  let logSpy: MockInstance;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     out = "";
@@ -56,7 +57,7 @@ describe("compressCommand", () => {
 
   it("keeps stderr when the command also wrote stdout and failed", async () => {
     await compressCommand(["sh", "-c", "echo partial; echo boom >&2; exit 1"], { json: true });
-    const parsed = JSON.parse(logs[0]!);
+    const parsed = parseJson(logs[0]!);
     expect(parsed).toMatchObject({ exitCode: 1, stdout: "partial\n", stderr: "boom\n" });
     expect(parsed.originalTokens).toBeGreaterThan(0);
     expect(process.exitCode).toBe(1);

@@ -47,5 +47,5 @@
     "typescript/restrict-plus-operands": "error",
     "typescript/switch-exhaustiveness-check": "error"
   },
-  "ignorePatterns": ["dist/**", "coverage/**", "**/*.test.ts"]
+  "ignorePatterns": ["dist/**", "coverage/**"]
 }

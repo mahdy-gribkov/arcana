@@ -1,12 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("providers command", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let mockRemoveProvider: ReturnType<typeof vi.fn>;
-  let mockAddProvider: ReturnType<typeof vi.fn>;
-  let mockHttpGet: ReturnType<typeof vi.fn>;
-  let mockClearProviderCache: ReturnType<typeof vi.fn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let mockRemoveProvider: Mock;
+  let mockAddProvider: Mock;
+  let mockHttpGet: Mock;
+  let mockClearProviderCache: Mock;
 
   beforeEach(() => {
     vi.resetModules();
@@ -22,16 +23,11 @@ describe("providers command", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn(), succeed: vi.fn() })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        fail: vi.fn(),
-        succeed: vi.fn(),
-        info: vi.fn(),
-        message: vi.fn(),
-      })),
       table: vi.fn(),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({
@@ -66,7 +62,7 @@ describe("providers command", () => {
     const { providersCommand } = await import("./providers.js");
     await providersCommand({ json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.providers).toHaveLength(2);
     expect(output.providers[0]).toMatchObject({ name: "arcana", default: true });
     expect(output.providers[1]).toMatchObject({ name: "custom/repo", default: false });
@@ -76,7 +72,7 @@ describe("providers command", () => {
     const { providersCommand } = await import("./providers.js");
     await expect(providersCommand({ json: true, remove: "arcana" })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.error).toContain("Cannot remove");
   });
 
@@ -85,7 +81,7 @@ describe("providers command", () => {
     await providersCommand({ json: true, remove: "custom" });
 
     expect(mockRemoveProvider).toHaveBeenCalledWith("custom");
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ action: "remove", provider: "custom", success: true });
   });
 
@@ -95,7 +91,7 @@ describe("providers command", () => {
 
     expect(mockHttpGet).toHaveBeenCalled();
     expect(mockAddProvider).toHaveBeenCalled();
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ action: "add", success: true });
   });
 
@@ -112,7 +108,7 @@ describe("providers command", () => {
 
     expect(mockHttpGet).toHaveBeenCalledTimes(2);
     expect(mockAddProvider).toHaveBeenCalled();
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ action: "add", provider: "user/repo", success: true });
   });
 
@@ -125,14 +121,14 @@ describe("providers command", () => {
     expect(mockHttpGet).toHaveBeenCalledTimes(2);
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        const p = JSON.parse(call[0]);
+        const p = parseJson(call[0]);
         return p.error;
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.error).toContain("Could not find marketplace.json");
   });
 
@@ -143,7 +139,7 @@ describe("providers command", () => {
     await providersCommand({ json: true, remove: "nonexistent" });
 
     expect(mockRemoveProvider).toHaveBeenCalledWith("nonexistent");
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ action: "remove", provider: "nonexistent", success: false });
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;

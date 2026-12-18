@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { getServerDef, type McpServerDef } from "./registry.js";
 import { claudeJsonPath } from "../utils/paths.js";
+import { isRecord } from "../utils/validate.js";
 
 type McpTool = "claude" | "cursor";
 
@@ -17,10 +18,6 @@ const NEW_FILE_MODE: Record<McpTool, number> = { claude: 0o600, cursor: 0o644 };
 
 function configPath(tool: McpTool, cwd: string): string {
   return tool === "claude" ? claudeJsonPath() : join(cwd, ".cursor", "mcp.json");
-}
-
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -39,7 +36,7 @@ function readConfigFile(filePath: string): JsonObject | null {
       cause: err,
     });
   }
-  if (!isObject(data) || (data.mcpServers !== undefined && !isObject(data.mcpServers))) {
+  if (!isRecord(data) || (data.mcpServers !== undefined && !isRecord(data.mcpServers))) {
     throw new Error(`${filePath} does not hold a JSON object with an "mcpServers" object. Arcana left it unchanged.`);
   }
   return data;

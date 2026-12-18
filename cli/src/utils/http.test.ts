@@ -10,10 +10,10 @@ const { mockGet, MockAgent } = vi.hoisted(() => {
 vi.mock("node:https", () => ({
   default: {
     Agent: MockAgent,
-    get: (...args: unknown[]) => mockGet(...args),
+    get: mockGet,
   },
   Agent: MockAgent,
-  get: (...args: unknown[]) => mockGet(...args),
+  get: mockGet,
 }));
 
 import { sanitizeUrl, HttpError, RateLimitError, httpGet } from "./http.js";

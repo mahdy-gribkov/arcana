@@ -1,4 +1,5 @@
-import { ui, spinner, noopSpinner, table, printErrorWithHint, printJson } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
+import { ui, table, printErrorWithHint, printJson } from "../utils/ui.js";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProviders } from "../registry.js";
 import { detectProjectContext } from "../utils/project-context.js";
@@ -14,8 +15,8 @@ export async function searchCommand(
     for (const provider of providers) provider.clearCache();
   }
   /* v8 ignore next */
-  const s = opts.json ? noopSpinner() : spinner(`Searching for "${query}"...`);
-  s.start();
+  const s = spinner({ quiet: opts.json });
+  s.start(`Searching for "${query}"...`);
 
   let results: (SkillInfo & { installed: boolean })[] = [];
 

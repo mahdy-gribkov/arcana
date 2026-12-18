@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 describe("indexCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
   let testInstallDir: string;
 
   beforeEach(() => {
@@ -175,9 +176,9 @@ describe("indexCommand", () => {
       setupMocks();
 
       const { indexCommand } = await import("./index.js");
-      await indexCommand({ json: true });
+      indexCommand({ json: true });
 
-      const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+      const output = parseJson(consoleLogSpy.mock.calls[0][0]);
       expect(output).toHaveProperty("indexed", 1);
       expect(output).toHaveProperty("path");
       expect(output.path).toContain("_index.md");
@@ -188,9 +189,9 @@ describe("indexCommand", () => {
       setupMocks();
 
       const { indexCommand } = await import("./index.js");
-      await indexCommand({ json: false });
+      indexCommand({ json: false });
 
-      const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+      const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
       expect(output).toContain("Indexed 1 skills");
       expect(output).toContain("arcana load");
     });
@@ -199,9 +200,9 @@ describe("indexCommand", () => {
       setupMocks();
 
       const { indexCommand } = await import("./index.js");
-      await indexCommand({ json: false });
+      indexCommand({ json: false });
 
-      const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+      const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
       expect(output).toContain("No skills installed");
     });
 
@@ -209,9 +210,9 @@ describe("indexCommand", () => {
       setupMocks();
 
       const { indexCommand } = await import("./index.js");
-      await indexCommand({ json: true });
+      indexCommand({ json: true });
 
-      const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+      const output = parseJson(consoleLogSpy.mock.calls[0][0]);
       expect(output.indexed).toBe(0);
     });
 

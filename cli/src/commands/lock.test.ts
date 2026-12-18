@@ -1,18 +1,19 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("lockCommand", () => {
   let lockCommand: (opts: Record<string, unknown>) => Promise<void>;
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let mockWriteLockfile: ReturnType<typeof vi.fn>;
-  let mockReadLockfile: ReturnType<typeof vi.fn>;
-  let mockComputeHash: ReturnType<typeof vi.fn>;
-  let mockGetInstallDir: ReturnType<typeof vi.fn>;
-  let mockReadSkillMeta: ReturnType<typeof vi.fn>;
-  let mockExistsSync: ReturnType<typeof vi.fn>;
-  let mockReaddirSync: ReturnType<typeof vi.fn>;
-  let mockReadFileSync: ReturnType<typeof vi.fn>;
-  let mockLstatSync: ReturnType<typeof vi.fn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let mockWriteLockfile: Mock;
+  let mockReadLockfile: Mock;
+  let mockComputeHash: Mock;
+  let mockGetInstallDir: Mock;
+  let mockReadSkillMeta: Mock;
+  let mockExistsSync: Mock;
+  let mockReaddirSync: Mock;
+  let mockReadFileSync: Mock;
+  let mockLstatSync: Mock;
 
   const makeDirStat = () => ({ isDirectory: () => true, isFile: () => false });
   const makeFileStat = () => ({ isDirectory: () => false, isFile: () => true });
@@ -43,7 +44,7 @@ describe("lockCommand", () => {
       readdirSync: mockReaddirSync,
       readFileSync: mockReadFileSync,
       lstatSync: mockLstatSync,
-      statSync: (...args: unknown[]) => mockLstatSync(...args),
+      statSync: mockLstatSync,
     }));
 
     vi.doMock("node:os", () => ({
@@ -55,7 +56,7 @@ describe("lockCommand", () => {
       intro: vi.fn(),
       outro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({
@@ -70,7 +71,8 @@ describe("lockCommand", () => {
         readLockfile: mockReadLockfile,
         writeLockfile: mockWriteLockfile,
         readSkillFiles: actual.readSkillFiles,
-        hashSkillFiles: (files: Array<{ content: string }>) => mockComputeHash(files.map((f) => f.content).join("")),
+        hashSkillFiles: (files: Array<{ content: string }>) =>
+          String(mockComputeHash(files.map((f) => f.content).join(""))),
       };
     });
 
@@ -101,11 +103,9 @@ describe("lockCommand", () => {
     await lockCommand({});
 
     expect(mockWriteLockfile).toHaveBeenCalledTimes(1);
-    const entries = mockWriteLockfile.mock.calls[0][0];
+    const entries = mockWriteLockfile.mock.calls[0]![0] as { skill: string; hash: string; version: string }[];
     expect(entries).toHaveLength(1);
-    expect(entries[0].skill).toBe("my-skill");
-    expect(entries[0].hash).toBe("abc123");
-    expect(entries[0].version).toBe("1.0.0");
+    expect(entries[0]).toMatchObject({ skill: "my-skill", hash: "abc123", version: "1.0.0" });
   });
 
   it("generate mode with empty install dir", async () => {
@@ -132,16 +132,15 @@ describe("lockCommand", () => {
     expect(mockWriteLockfile).toHaveBeenCalledTimes(1);
     const output = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
-        JSON.parse(c[0]);
+        parseJson(c[0]);
         return true;
       } catch {
         return false;
       }
     });
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output[0]);
-    expect(parsed.action).toBe("generate");
-    expect(parsed.entries).toBe(2);
+    const parsed = parseJson(output[0]);
+    expect(parsed).toMatchObject({ action: "generate", entries: 2 });
     expect(parsed.path).toBe("~/.arcana/arcana-lock.json");
   });
 
@@ -201,14 +200,14 @@ describe("lockCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
-        const p = JSON.parse(c[0]);
+        const p = parseJson(c[0]);
         return p.action === "ci";
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output).toMatchObject({ action: "ci", valid: true, mismatches: [], missing: [], extra: [] });
   });
 
@@ -224,14 +223,14 @@ describe("lockCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
-        const p = JSON.parse(c[0]);
+        const p = parseJson(c[0]);
         return p.action === "ci";
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.valid).toBe(false);
     expect(output.missing).toContain("skill-a");
     expect(output.missing).toContain("skill-b");
@@ -255,14 +254,14 @@ describe("lockCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
-        const p = JSON.parse(c[0]);
+        const p = parseJson(c[0]);
         return p.action === "ci";
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.valid).toBe(false);
     expect(output.extra).toContain("skill-c");
     expect(processExitSpy).toHaveBeenCalledWith(1);
@@ -276,14 +275,14 @@ describe("lockCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
-        const p = JSON.parse(c[0]);
+        const p = parseJson(c[0]);
         return p.action === "ci" || p.error;
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.valid).toBe(false);
     expect(output.error).toBe("No lockfile found");
     expect(processExitSpy).toHaveBeenCalledWith(1);

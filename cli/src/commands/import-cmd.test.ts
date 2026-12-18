@@ -1,19 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("importCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
-  let mockExistsSync: ReturnType<typeof vi.fn>;
-  let mockReadFileSync: ReturnType<typeof vi.fn>;
-  let mockInstallSkill: ReturnType<typeof vi.fn>;
-  let mockWriteSkillMeta: ReturnType<typeof vi.fn>;
-  let mockIsSkillInstalled: ReturnType<typeof vi.fn>;
-  let mockGetProvider: ReturnType<typeof vi.fn>;
-  let mockLoadConfig: ReturnType<typeof vi.fn>;
-  let mockUpdateLockEntry: ReturnType<typeof vi.fn>;
-  let mockValidateSlug: ReturnType<typeof vi.fn>;
+  let mockExistsSync: Mock;
+  let mockReadFileSync: Mock;
+  let mockInstallSkill: Mock;
+  let mockWriteSkillMeta: Mock;
+  let mockIsSkillInstalled: Mock;
+  let mockGetProvider: Mock;
+  let mockLoadConfig: Mock;
+  let mockUpdateLockEntry: Mock;
+  let mockValidateSlug: Mock;
 
   function setupMocks(
     overrides: {
@@ -33,8 +34,8 @@ describe("importCommand", () => {
     mockUpdateLockEntry = vi.fn();
     mockValidateSlug = vi.fn(overrides.validateSlug ?? (() => {}));
 
-    const mockFetch = overrides.providerFetch ?? (async () => [{ path: "SKILL.md", content: "# test" }]);
-    const mockInfo = overrides.providerInfo ?? (async () => ({ version: "1.0.0", description: "Test skill" }));
+    const mockFetch = overrides.providerFetch ?? (() => Promise.resolve([{ path: "SKILL.md", content: "# test" }]));
+    const mockInfo = overrides.providerInfo ?? (() => Promise.resolve({ version: "1.0.0", description: "Test skill" }));
 
     mockGetProvider = vi.fn(() => ({
       name: "test-provider",
@@ -67,7 +68,8 @@ describe("importCommand", () => {
       updateLockEntry: mockUpdateLockEntry,
     }));
 
-    vi.doMock("../utils/validate.js", () => ({
+    vi.doMock("../utils/validate.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/validate.js")>()),
       validateSlug: mockValidateSlug,
     }));
   }
@@ -77,9 +79,9 @@ describe("importCommand", () => {
     vi.restoreAllMocks();
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {
+    processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit");
-    }) as never);
+    });
   });
 
   afterEach(() => {
@@ -167,7 +169,7 @@ describe("importCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        const parsed = JSON.parse(call[0] as string);
+        const parsed = parseJson(call[0]);
         return parsed.installed !== undefined;
       } catch {
         return false;
@@ -175,7 +177,7 @@ describe("importCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall![0] as string);
+    const output = parseJson(jsonCall![0]);
     expect(output.installed).toEqual(["installed-skill"]);
     expect(output.skipped).toEqual(["already-here"]);
     expect(output.failed).toEqual([]);
@@ -198,7 +200,7 @@ describe("importCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        const parsed = JSON.parse(call[0] as string);
+        const parsed = parseJson(call[0]);
         return parsed.failed !== undefined;
       } catch {
         return false;
@@ -206,7 +208,7 @@ describe("importCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall![0] as string);
+    const output = parseJson(jsonCall![0]);
     expect(output.failed).toContain("bad skill!");
     expect(output.errors["bad skill!"]).toBe("Invalid skill name");
   });
@@ -219,9 +221,7 @@ describe("importCommand", () => {
     setupMocks({
       readFileSync: () => JSON.stringify(manifest),
       isSkillInstalled: () => false,
-      providerFetch: async () => {
-        throw new Error("Network timeout");
-      },
+      providerFetch: () => Promise.reject(new Error("Network timeout")),
     });
     const { importCommand } = await import("./import-cmd.js");
 
@@ -229,7 +229,7 @@ describe("importCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        const parsed = JSON.parse(call[0] as string);
+        const parsed = parseJson(call[0]);
         return parsed.failed !== undefined;
       } catch {
         return false;
@@ -237,7 +237,7 @@ describe("importCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall![0] as string);
+    const output = parseJson(jsonCall![0]);
     expect(output.failed).toContain("fail-skill");
     expect(output.errors["fail-skill"]).toBe("Network timeout");
   });
@@ -257,7 +257,7 @@ describe("importCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        const parsed = JSON.parse(call[0] as string);
+        const parsed = parseJson(call[0]);
         return parsed.skipped !== undefined;
       } catch {
         return false;
@@ -265,7 +265,7 @@ describe("importCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall![0] as string);
+    const output = parseJson(jsonCall![0]);
     expect(output.skipped).toContain("existing-skill");
     expect(output.installed).toEqual([]);
   });

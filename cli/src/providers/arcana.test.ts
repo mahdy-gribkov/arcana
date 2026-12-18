@@ -42,10 +42,9 @@ describe("ArcanaProvider (H1: official skills come from the CLI's release tag)",
     const { HttpError } = await import("../utils/http.js");
     httpGet.mockRejectedValue(new HttpError(404, "https://api.github.com/x"));
     const { ArcanaProvider } = await import("./arcana.js");
-    await expect(new ArcanaProvider().fetch("s")).rejects.toMatchObject({
-      code: "SKILLS_REF_NOT_FOUND",
-      message: expect.stringContaining("ARCANA_SKILLS_REF=master"),
-    });
+    const err: unknown = await new ArcanaProvider().fetch("s").catch((e: unknown) => e);
+    expect(err).toMatchObject({ code: "SKILLS_REF_NOT_FOUND" });
+    expect((err as Error).message).toContain("ARCANA_SKILLS_REF=master");
   });
 
   it("refuses a truncated tree listing", async () => {

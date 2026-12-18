@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("search command", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let mockProviders: Array<{ search: ReturnType<typeof vi.fn>; clearCache: ReturnType<typeof vi.fn> }>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let mockProviders: Array<{ search: Mock; clearCache: Mock }>;
 
   beforeEach(() => {
     vi.resetModules();
@@ -16,10 +17,12 @@ describe("search command", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-      noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       table: vi.fn(),
       printErrorWithHint: vi.fn(),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       isSkillInstalled: vi.fn(() => false),
@@ -41,7 +44,7 @@ describe("search command", () => {
     const { searchCommand } = await import("./search.js");
     await searchCommand("test", { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.query).toBe("test");
     expect(output.results).toHaveLength(1);
     expect(output.results[0]).toMatchObject({ name: "test-skill", installed: false });
@@ -51,7 +54,7 @@ describe("search command", () => {
     const { searchCommand } = await import("./search.js");
     await searchCommand("nonexistent", { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.query).toBe("nonexistent");
     expect(output.results).toEqual([]);
   });
@@ -62,7 +65,7 @@ describe("search command", () => {
     const { searchCommand } = await import("./search.js");
     await expect(searchCommand("test", { json: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.error).toBe("Network error");
   });
 
@@ -73,7 +76,7 @@ describe("search command", () => {
     await searchCommand("test", { json: true, cache: false });
 
     expect(mockProviders[0].clearCache).toHaveBeenCalled();
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results).toHaveLength(1);
   });
 
@@ -87,7 +90,7 @@ describe("search command", () => {
     const { searchCommand } = await import("./search.js");
     await searchCommand("test", { json: true, tag: "typescript" });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results).toHaveLength(1);
     expect(output.results[0].name).toBe("ts-skill");
   });
@@ -104,10 +107,12 @@ describe("search command", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-      noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       table: vi.fn(),
       printErrorWithHint: vi.fn(),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       isSkillInstalled: vi.fn(() => false),
@@ -122,7 +127,7 @@ describe("search command", () => {
     const { searchCommand } = await import("./search.js");
     await searchCommand("test", { json: true, smart: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results).toHaveLength(3);
     // typescript skill should be first (1 overlap with context), others have 0
     expect(output.results[0].name).toBe("ts-skill");

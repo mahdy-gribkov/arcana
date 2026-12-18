@@ -1,12 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("uninstallCommand - JSON mode", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let mockRmSync: ReturnType<typeof vi.fn>;
-  let mockGetSkillDir: ReturnType<typeof vi.fn>;
-  let mockListSymlinks: ReturnType<typeof vi.fn>;
-  let mockReadSkillMeta: ReturnType<typeof vi.fn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let mockRmSync: Mock;
+  let mockGetSkillDir: Mock;
+  let mockListSymlinks: Mock;
+  let mockReadSkillMeta: Mock;
 
   beforeEach(() => {
     vi.resetModules();
@@ -33,7 +34,7 @@ describe("uninstallCommand - JSON mode", () => {
       cancel: vi.fn(),
       confirm: vi.fn(),
       isCancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
     vi.doMock("../utils/fs.js", () => ({
@@ -66,7 +67,7 @@ describe("uninstallCommand - JSON mode", () => {
     const { uninstallCommand } = await import("./uninstall.js");
     await expect(uninstallCommand(["nonexistent"], { json: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ uninstalled: "nonexistent", success: false, error: "Not installed" });
   });
 
@@ -79,7 +80,7 @@ describe("uninstallCommand - JSON mode", () => {
     await uninstallCommand(["test-skill"], { json: true });
 
     expect(mockRmSync).toHaveBeenCalled();
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ uninstalled: "test-skill", success: true, version: "1.0.0" });
     expect(processExitSpy).not.toHaveBeenCalled();
   });
@@ -93,7 +94,7 @@ describe("uninstallCommand - JSON mode", () => {
     const { uninstallCommand } = await import("./uninstall.js");
     await expect(uninstallCommand(["skill-one", "skill-two"], { json: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results).toHaveLength(2);
     expect(output.results[0]).toMatchObject({ name: "skill-one", success: true });
     expect(output.results[1]).toMatchObject({ name: "skill-two", success: false, error: "Not installed" });
@@ -101,9 +102,9 @@ describe("uninstallCommand - JSON mode", () => {
 });
 
 describe("removeSymlinksFor", () => {
-  let mockRmSync: ReturnType<typeof vi.fn>;
-  let mockGetSkillDir: ReturnType<typeof vi.fn>;
-  let mockListSymlinks: ReturnType<typeof vi.fn>;
+  let mockRmSync: Mock;
+  let mockGetSkillDir: Mock;
+  let mockListSymlinks: Mock;
 
   beforeEach(() => {
     vi.resetModules();
@@ -124,7 +125,7 @@ describe("removeSymlinksFor", () => {
       cancel: vi.fn(),
       confirm: vi.fn(),
       isCancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
     vi.doMock("../utils/fs.js", () => ({
@@ -143,8 +144,6 @@ describe("removeSymlinksFor", () => {
 
   it("removes matching symlinks", async () => {
     const skillDir = "/fake/skills/test-skill";
-    const { resolve } = await import("node:path");
-    const resolvedSkillDir = resolve(skillDir);
 
     mockListSymlinks.mockReturnValue([
       { name: "link1", fullPath: "/some/path/link1", target: skillDir },
@@ -176,10 +175,10 @@ describe("uninstall - declined confirmation", () => {
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
-    vi.doMock("../utils/prompt.js", () => ({ confirm: vi.fn(async () => false) }));
+    vi.doMock("../utils/prompt.js", () => ({ confirm: vi.fn(() => Promise.resolve(false)) }));
     vi.doMock("../utils/fs.js", () => ({
       getSkillDir: (n: string) => `/fake/skills/${n}`,
       listSymlinks: () => [],

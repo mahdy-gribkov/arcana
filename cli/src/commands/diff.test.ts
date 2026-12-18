@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { join } from "node:path";
 
 class ExitError extends Error {
@@ -10,9 +11,9 @@ class ExitError extends Error {
 }
 
 describe("diffCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   const INSTALL_DIR = "/fake/skills";
   const SKILL_DIR = join(INSTALL_DIR, "my-skill");
@@ -23,7 +24,7 @@ describe("diffCommand", () => {
 
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((code?: number | string | null | undefined) => {
+    processExitSpy = vi.spyOn(process, "exit").mockImplementation((code?: number | string | null) => {
       throw new ExitError(Number(code ?? 0));
     });
   });
@@ -49,8 +50,8 @@ describe("diffCommand", () => {
     }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "# Hello" }]),
-        info: vi.fn(async () => ({ version: "1.0.0" })),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "# Hello" }])),
+        info: vi.fn(() => Promise.resolve({ version: "1.0.0" })),
       })),
     }));
     vi.doMock("node:fs", () => ({
@@ -82,8 +83,8 @@ describe("diffCommand", () => {
     vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "arcana" })) }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "# Hello" }]),
-        info: vi.fn(async () => ({ version: "1.0.0" })),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "# Hello" }])),
+        info: vi.fn(() => Promise.resolve({ version: "1.0.0" })),
       })),
     }));
     vi.doMock("node:fs", async (orig) => ({
@@ -97,7 +98,7 @@ describe("diffCommand", () => {
     const { diffCommand } = await import("./diff.js");
     await diffCommand("my-skill", { json: true });
 
-    const out = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const out = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(out.removed).toEqual([]);
   });
 
@@ -114,11 +115,13 @@ describe("diffCommand", () => {
     }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => [
-          { path: "SKILL.md", content: "# Updated" },
-          { path: "new-file.md", content: "new content" },
-        ]),
-        info: vi.fn(async () => ({ version: "2.0.0" })),
+        fetch: vi.fn(() =>
+          Promise.resolve([
+            { path: "SKILL.md", content: "# Updated" },
+            { path: "new-file.md", content: "new content" },
+          ]),
+        ),
+        info: vi.fn(() => Promise.resolve({ version: "2.0.0" })),
       })),
     }));
     vi.doMock("node:fs", () => ({
@@ -161,8 +164,8 @@ describe("diffCommand", () => {
     }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "# Hello" }]),
-        info: vi.fn(async () => ({ version: "1.0.0" })),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "# Hello" }])),
+        info: vi.fn(() => Promise.resolve({ version: "1.0.0" })),
       })),
     }));
     vi.doMock("node:fs", () => ({
@@ -182,7 +185,7 @@ describe("diffCommand", () => {
     await diffCommand("my-skill", { json: true });
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed).toHaveProperty("skill", "my-skill");
     expect(parsed).toHaveProperty("localVersion", "1.0.0");
     expect(parsed).toHaveProperty("remoteVersion", "1.0.0");
@@ -232,11 +235,13 @@ describe("diffCommand", () => {
     }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => [
-          { path: "SKILL.md", content: "# Hello" },
-          { path: "rules/rule1.md", content: "# Rule 1" },
-        ]),
-        info: vi.fn(async () => ({ version: "1.0.0" })),
+        fetch: vi.fn(() =>
+          Promise.resolve([
+            { path: "SKILL.md", content: "# Hello" },
+            { path: "rules/rule1.md", content: "# Rule 1" },
+          ]),
+        ),
+        info: vi.fn(() => Promise.resolve({ version: "1.0.0" })),
       })),
     }));
     vi.doMock("node:fs", () => ({
@@ -260,7 +265,7 @@ describe("diffCommand", () => {
     await diffCommand("my-skill", { json: true });
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     // Both files should be present with no differences
     expect(parsed.added).toEqual([]);
     expect(parsed.removed).toEqual([]);
@@ -280,10 +285,8 @@ describe("diffCommand", () => {
     }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => {
-          throw new Error("Network error");
-        }),
-        info: vi.fn(async () => null),
+        fetch: vi.fn(() => Promise.reject(new Error("Network error"))),
+        info: vi.fn(() => Promise.resolve(null)),
       })),
     }));
     vi.doMock("node:fs", () => ({
@@ -317,8 +320,8 @@ describe("diffCommand", () => {
     }));
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "# Hello" }]),
-        info: vi.fn(async () => ({ version: "1.0.0" })),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "# Hello" }])),
+        info: vi.fn(() => Promise.resolve({ version: "1.0.0" })),
       })),
     }));
     vi.doMock("node:fs", () => ({
@@ -343,7 +346,7 @@ describe("diffCommand", () => {
     await diffCommand("my-skill", { json: true });
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     // Should still work, just skipping the unreadable file
     expect(parsed.skill).toBe("my-skill");
     expect(parsed.removed).toEqual([]);

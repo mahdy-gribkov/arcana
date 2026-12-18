@@ -1,15 +1,16 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("installCommand JSON mode", () => {
   let installCommand: (skills: string[], opts: Record<string, unknown>) => Promise<void>;
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   const mockProvider = {
     name: "test-provider",
-    fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-    info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test" })),
-    list: vi.fn(async () => [{ name: "skill-a", version: "1.0.0", description: "Skill A" }]),
+    fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+    info: vi.fn(() => Promise.resolve({ name: "test", version: "1.0.0", description: "Test" })),
+    list: vi.fn(() => Promise.resolve([{ name: "skill-a", version: "1.0.0", description: "Skill A" }])),
   };
 
   beforeEach(async () => {
@@ -22,7 +23,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -107,7 +108,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -175,7 +176,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -238,7 +239,7 @@ describe("installCommand JSON mode", () => {
 
     await installCommand([], { json: true, all: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.installed).toContain("skill-a");
     expect(output.installed).toContain("skill-b");
     expect(output.failed).toEqual([]);
@@ -249,7 +250,7 @@ describe("installCommand JSON mode", () => {
 
     await installCommand([], { json: true, all: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.errors).toBeDefined();
     expect(output.errors[0]).toContain("Network down");
     expect(output.installed).toEqual([]);
@@ -262,7 +263,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -279,9 +280,9 @@ describe("installCommand JSON mode", () => {
 
     const failingProvider = {
       name: "fail-provider",
-      fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-      info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test" })),
-      list: vi.fn(async () => [{ name: "bad-skill", version: "1.0.0", description: "Bad" }]),
+      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+      info: vi.fn(() => Promise.resolve({ name: "test", version: "1.0.0", description: "Test" })),
+      list: vi.fn(() => Promise.resolve([{ name: "bad-skill", version: "1.0.0", description: "Bad" }])),
     };
 
     vi.doMock("../registry.js", () => ({
@@ -298,11 +299,13 @@ describe("installCommand JSON mode", () => {
     }));
 
     vi.doMock("../utils/install-core.js", () => ({
-      installOneCore: vi.fn(async () => ({
-        success: false,
-        skillName: "bad-skill",
-        error: "Install failed",
-      })),
+      installOneCore: vi.fn(() =>
+        Promise.resolve({
+          success: false,
+          skillName: "bad-skill",
+          error: "Install failed",
+        }),
+      ),
       sizeWarning: vi.fn(() => null),
       canInstall: vi.fn(() => ({ proceed: true })),
       detectProviderChange: vi.fn(() => null),
@@ -329,7 +332,7 @@ describe("installCommand JSON mode", () => {
 
     await cmd([], { json: true, all: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.failed).toContain("bad-skill");
     expect(output.failedErrors).toBeDefined();
     expect(output.failedErrors["bad-skill"]).toBe("Install failed");
@@ -342,7 +345,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -359,9 +362,11 @@ describe("installCommand JSON mode", () => {
 
     const allProvider = {
       name: "all-provider",
-      fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-      info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test" })),
-      list: vi.fn(async () => [{ name: "already-here", version: "1.0.0", description: "Already installed" }]),
+      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+      info: vi.fn(() => Promise.resolve({ name: "test", version: "1.0.0", description: "Test" })),
+      list: vi.fn(() =>
+        Promise.resolve([{ name: "already-here", version: "1.0.0", description: "Already installed" }]),
+      ),
     };
 
     vi.doMock("../registry.js", () => ({
@@ -398,7 +403,7 @@ describe("installCommand JSON mode", () => {
 
     await cmd([], { json: true, all: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.skipped).toContain("already-here");
     expect(output.installed).toEqual([]);
   });
@@ -410,7 +415,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -462,7 +467,7 @@ describe("installCommand JSON mode", () => {
 
     await cmd(["bad!name"], { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.failed).toContain("bad!name");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });

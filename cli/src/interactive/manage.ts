@@ -4,6 +4,7 @@ import { isSkillInstalled, readSkillMeta, installSkill, writeSkillMeta } from ".
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider } from "../registry.js";
 import { ui } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
 import { updateLockEntry } from "../utils/integrity.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel } from "./helpers.js";
@@ -140,7 +141,7 @@ async function updateAll(providerName: string): Promise<void> {
     return;
   }
 
-  const s = p.spinner();
+  const s = spinner();
   s.start(`Checking ${installed.length} skill${installed.length !== 1 ? "s" : ""} for updates...`);
 
   const provider = getProvider(providerName);
@@ -148,7 +149,7 @@ async function updateAll(providerName: string): Promise<void> {
   try {
     remoteSkills = await provider.list();
   } catch (err) {
-    s.stop("Failed to fetch remote skill list");
+    s.fail("Failed to fetch remote skill list");
     if (err instanceof Error) p.log.error(ui.dim(err.message));
     return;
   }
@@ -182,7 +183,7 @@ async function updateAll(providerName: string): Promise<void> {
   handleCancel(ok);
   if (!ok) return;
 
-  const spin = p.spinner();
+  const spin = spinner();
   spin.start("Updating...");
   let updated = 0;
   for (const u of updates) {

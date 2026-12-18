@@ -1,4 +1,5 @@
-import { ui, table, noopSpinner, spinner, printError, printJson } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
+import { ui, table, printError, printJson } from "../utils/ui.js";
 import { loadConfig, addProvider, removeProvider } from "../utils/config.js";
 import { httpGet } from "../utils/http.js";
 import { parseProviderSlug, clearProviderCache } from "../registry.js";
@@ -8,15 +9,15 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     const { owner, repo } = parseProviderSlug(opts.add);
     const name = `${owner}/${repo}`;
     /* v8 ignore next */
-    const s = opts.json ? noopSpinner() : spinner(`Validating ${opts.add}...`);
-    s.start();
+    const s = spinner({ quiet: opts.json });
+    s.start(`Validating ${opts.add}...`);
     try {
       await httpGet(`https://raw.githubusercontent.com/${owner}/${repo}/main/.claude-plugin/marketplace.json`);
-      s.succeed(`Provider ${opts.add} verified`);
+      s.stop(`Provider ${opts.add} verified`);
     } catch {
       try {
         await httpGet(`https://raw.githubusercontent.com/${owner}/${repo}/master/.claude-plugin/marketplace.json`);
-        s.succeed(`Provider ${opts.add} verified`);
+        s.stop(`Provider ${opts.add} verified`);
       } catch {
         if (opts.json) {
           printJson({ error: `Could not find marketplace.json at ${opts.add}` });

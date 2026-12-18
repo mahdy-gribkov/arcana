@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 vi.mock("../utils/project-context.js", () => ({
   detectProjectContext: vi.fn(),
@@ -80,14 +81,14 @@ describe("recommendCommand", () => {
 
     const output = vi.mocked(console.log).mock.calls.find((c) => {
       try {
-        JSON.parse(c[0] as string);
+        parseJson(c[0]);
         return true;
       } catch {
         return false;
       }
     });
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.project.type).toBe("Node.js");
     expect(parsed.recommended.length).toBeGreaterThan(0);
   });
@@ -101,13 +102,13 @@ describe("recommendCommand", () => {
 
     const output = vi.mocked(console.log).mock.calls.find((c) => {
       try {
-        JSON.parse(c[0] as string);
+        parseJson(c[0]);
         return true;
       } catch {
         return false;
       }
     });
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.skippedCount).toBe(1);
     expect(parsed.recommended).toHaveLength(0);
   });
@@ -121,13 +122,13 @@ describe("recommendCommand", () => {
 
     const output = vi.mocked(console.log).mock.calls.find((c) => {
       try {
-        JSON.parse(c[0] as string);
+        parseJson(c[0]);
         return true;
       } catch {
         return false;
       }
     });
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.conflicts).toHaveLength(1);
     expect(parsed.conflicts[0].skill).toBe("skill-b");
   });
@@ -142,14 +143,14 @@ describe("recommendCommand", () => {
 
     const output = vi.mocked(console.log).mock.calls.find((c) => {
       try {
-        const parsed = JSON.parse(c[0] as string);
+        const parsed = parseJson(c[0]);
         return parsed.error !== undefined;
       } catch {
         return false;
       }
     });
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.error).toBe("No skills available");
     expect(processExitSpy).toHaveBeenCalledWith(1);
     processExitSpy.mockRestore();
@@ -189,13 +190,13 @@ describe("recommendCommand", () => {
 
     const output = vi.mocked(console.log).mock.calls.find((c) => {
       try {
-        JSON.parse(c[0] as string);
+        parseJson(c[0]);
         return true;
       } catch {
         return false;
       }
     });
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.recommended).toHaveLength(1);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -61,7 +62,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed.removedSessionLogs).toEqual([]);
     expect(parsed.removedProjects).toEqual([]);
 
@@ -81,7 +82,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     const agentLogs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "agent log");
     expect(agentLogs.length).toBe(1);
     expect(agentLogs[0].file).toBe("agent-old.jsonl");
@@ -99,7 +100,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
-    const parsed = JSON.parse(spy.mock.calls[0]![0] as string);
+    const parsed = parseJson(spy.mock.calls[0]![0]);
     spy.mockRestore();
 
     expect(parsed.removedProjects.map((p: { name: string }) => p.name)).toEqual(["stale-proj"]);
@@ -119,7 +120,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     const mainLogs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "main session");
     expect(mainLogs.length).toBe(1);
     expect(mainLogs[0].file).toBe("old-session.jsonl");
@@ -139,7 +140,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true, aggressive: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed.removedSessionLogs.length).toBe(2);
 
     spy.mockRestore();
@@ -154,7 +155,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true, keepDays: 10 });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     const mainLogs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "main session");
     expect(mainLogs.length).toBe(1);
 
@@ -172,7 +173,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed.purgedDirs.some((d: { name: string }) => d.name === "debug")).toBe(true);
 
     spy.mockRestore();
@@ -242,7 +243,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, yes: true, claudeData: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     const sessionDirs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "session dir");
     expect(sessionDirs.length).toBe(1);
     expect(sessionDirs[0].file).toBe("abc-123-session/");
@@ -266,7 +267,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     const sessionDirs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "session dir");
     expect(sessionDirs.length).toBe(0);
 
@@ -289,7 +290,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     const sessionDirs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "session dir");
     expect(sessionDirs.length).toBe(0);
     // Memory dir should still exist
@@ -299,7 +300,7 @@ describe("cleanCommand", () => {
   });
 
   it("handles rmSync error on session log and continues (line 248)", async () => {
-    const projDir = createProjectWithLogs("test-proj", [
+    createProjectWithLogs("test-proj", [
       { name: "agent-old.jsonl", content: "old agent log", daysOld: 10 },
       { name: "agent-old2.jsonl", content: "old agent log 2", daysOld: 10 },
     ]);
@@ -308,7 +309,6 @@ describe("cleanCommand", () => {
     // Actually, we'll use a different approach: create a directory with the same name
     // as a jsonl file won't work. Instead, rely on the catch by removing the file before clean runs.
     // Best approach: spy on rmSync to throw for a specific file.
-    const origRmSync = rmSync;
     const { cleanCommand } = await import("./clean.js");
 
     // We need to intercept at the module level. Since clean.ts imports rmSync from node:fs,
@@ -326,7 +326,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, yes: true, claudeData: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     // Both logs should be processed (the continue only skips the rest of the current iteration)
     const agentLogs = parsed.removedSessionLogs.filter((l: { reason: string }) => l.reason === "agent log");
     expect(agentLogs.length).toBe(2);
@@ -347,7 +347,7 @@ describe("cleanCommand", () => {
     await cleanCommand({ json: true, yes: true, claudeData: true });
 
     const output = spy.mock.calls[0]![0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed.removedCacheFiles.length).toBe(2);
 
     spy.mockRestore();
@@ -359,7 +359,7 @@ describe("cleanCommand safety defaults", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
     await cleanCommand({ json: true, ...opts });
-    const out = JSON.parse(spy.mock.calls.at(-1)![0] as string);
+    const out = parseJson(spy.mock.calls.at(-1)![0]);
     spy.mockRestore();
     return out;
   }

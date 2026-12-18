@@ -1,4 +1,5 @@
-import { ui, spinner, noopSpinner, table, printErrorWithHint, printJson } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
+import { ui, table, printErrorWithHint, printJson } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProviders } from "../registry.js";
@@ -24,8 +25,8 @@ export async function listCommand(opts: {
   }
 
   /* v8 ignore next */
-  const s = opts.json ? noopSpinner() : spinner("Fetching skills...");
-  s.start();
+  const s = spinner({ quiet: opts.json });
+  s.start("Fetching skills...");
 
   try {
     const skills: {

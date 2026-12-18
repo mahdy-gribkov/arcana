@@ -1,15 +1,15 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockInstance } from "vitest";
 
 describe("config command", () => {
   let configCommand: (action: string | undefined, value: string | undefined, opts?: { json?: boolean }) => void;
-  let mockExistsSync: ReturnType<typeof vi.fn>;
-  let mockReset: ReturnType<typeof vi.fn>;
-  let mockHomedir: ReturnType<typeof vi.fn>;
-  let mockLoadConfig: ReturnType<typeof vi.fn>;
-  let mockSaveConfig: ReturnType<typeof vi.fn>;
-  let mockClearProviderCache: ReturnType<typeof vi.fn>;
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let mockExistsSync: Mock;
+  let mockReset: Mock;
+  let mockHomedir: Mock;
+  let mockLoadConfig: Mock;
+  let mockSaveConfig: Mock;
+  let mockClearProviderCache: Mock;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(async () => {
     vi.resetModules();
@@ -67,8 +67,8 @@ describe("config command", () => {
     processExitSpy.mockRestore();
   });
 
-  it("returns config JSON when action is 'list'", async () => {
-    await configCommand("list", undefined, { json: true });
+  it("returns config JSON when action is 'list'", () => {
+    configCommand("list", undefined, { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledWith(
       JSON.stringify({
@@ -81,10 +81,10 @@ describe("config command", () => {
     );
   });
 
-  it("returns config path and exists flag when action is 'path'", async () => {
+  it("returns config path and exists flag when action is 'path'", () => {
     mockExistsSync.mockReturnValue(true);
 
-    await configCommand("path", undefined, { json: true });
+    configCommand("path", undefined, { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledWith(
       JSON.stringify({
@@ -94,10 +94,10 @@ describe("config command", () => {
     );
   });
 
-  it("resets through resetConfigToDefaults, the doctor --fix path, and reports the backup", async () => {
+  it("resets through resetConfigToDefaults, the doctor --fix path, and reports the backup", () => {
     mockExistsSync.mockReturnValue(true);
 
-    await configCommand("reset", undefined, { json: true });
+    configCommand("reset", undefined, { json: true });
 
     expect(mockReset).toHaveBeenCalledTimes(1);
     expect(mockClearProviderCache).toHaveBeenCalled();
@@ -111,10 +111,10 @@ describe("config command", () => {
     );
   });
 
-  it("leaves a missing config alone on reset", async () => {
+  it("leaves a missing config alone on reset", () => {
     mockExistsSync.mockReturnValue(false);
 
-    await configCommand("reset", undefined, { json: true });
+    configCommand("reset", undefined, { json: true });
 
     expect(mockReset).not.toHaveBeenCalled();
     expect(consoleLogSpy).toHaveBeenCalledWith(
@@ -122,7 +122,7 @@ describe("config command", () => {
     );
   });
 
-  it("exits 1 with JSON when the reset fails", async () => {
+  it("exits 1 with JSON when the reset fails", () => {
     mockExistsSync.mockReturnValue(true);
     mockReset.mockImplementation(() => {
       throw new Error("EACCES");
@@ -137,8 +137,8 @@ describe("config command", () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("returns error JSON and exits 1 when key is unknown", async () => {
-    await configCommand("unknownKey", undefined, { json: true });
+  it("returns error JSON and exits 1 when key is unknown", () => {
+    configCommand("unknownKey", undefined, { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledWith(
       JSON.stringify({
@@ -149,8 +149,8 @@ describe("config command", () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("returns value when getting a known key", async () => {
-    await configCommand("defaultProvider", undefined, { json: true });
+  it("returns value when getting a known key", () => {
+    configCommand("defaultProvider", undefined, { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledWith(
       JSON.stringify({
@@ -161,8 +161,8 @@ describe("config command", () => {
     );
   });
 
-  it("saves config and returns confirmation when setting a known key", async () => {
-    await configCommand("defaultProvider", "arcana", { json: true });
+  it("saves config and returns confirmation when setting a known key", () => {
+    configCommand("defaultProvider", "arcana", { json: true });
 
     expect(mockSaveConfig).toHaveBeenCalledWith({
       defaultProvider: "arcana",
@@ -178,7 +178,7 @@ describe("config command", () => {
     );
   });
 
-  it("rejects a relative installDir and saves nothing", async () => {
+  it("rejects a relative installDir and saves nothing", () => {
     processExitSpy.mockImplementation(((code: number) => {
       throw new Error(`exit ${code}`);
     }) as never);
@@ -199,6 +199,24 @@ describe("config command", () => {
     expect(errLines.some((l) => l.includes("error: provider 'nope' is not configured"))).toBe(true);
     expect(errLines).toContain("    hint: arcana providers --add owner/repo");
     expect(consoleLogSpy).not.toHaveBeenCalled();
+    expect(mockSaveConfig).not.toHaveBeenCalled();
+  });
+
+  it("sets an absolute installDir through its parser", () => {
+    configCommand("installDir", "/new/dir", { json: true });
+    expect(mockSaveConfig).toHaveBeenCalledWith(expect.objectContaining({ installDir: "/new/dir" }));
+    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ action: "set", key: "installDir", value: "/new/dir" }));
+  });
+
+  it("rejects an empty installDir with JSON on stdout under --json, and saves nothing", () => {
+    processExitSpy.mockImplementation(((code: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+
+    expect(() => configCommand("installDir", "", { json: true })).toThrow("exit 1");
+    expect(consoleLogSpy).toHaveBeenCalledWith(
+      JSON.stringify({ action: "set", key: "installDir", error: "installDir cannot be empty" }),
+    );
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
 });

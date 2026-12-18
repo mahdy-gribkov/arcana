@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { tmpdir, homedir } from "node:os";
+import { tmpdir } from "node:os";
 
 /**
  * We test findLatestSession by creating temp directories that mimic
@@ -17,7 +17,6 @@ import { tmpdir, homedir } from "node:os";
 describe("findLatestSession", () => {
   let tempDir: string;
   let projectsDir: string;
-  let homedirOriginal: string;
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), "arcana-sessions-test-"));

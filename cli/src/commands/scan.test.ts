@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("scanCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     vi.resetModules();
@@ -38,7 +39,7 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand(undefined, { all: true, json: true });
+    scanCommand(undefined, { all: true, json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ results: [] }));
   });
@@ -52,7 +53,7 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("nope", { json: true });
+    scanCommand("nope", { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ results: [] }));
     expect(process.exitCode).toBe(1);
@@ -82,9 +83,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand(undefined, { all: true, json: true });
+    scanCommand(undefined, { all: true, json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.summary).toMatchObject({
       total: 1,
       clean: 1,
@@ -113,7 +114,7 @@ describe("scanCommand", () => {
     const { scanCommand } = await import("./scan.js");
     expect(() => scanCommand("bad-skill", { json: true })).toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.summary.critical).toBe(1);
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
@@ -127,9 +128,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand(undefined, { all: true, json: true });
+    scanCommand(undefined, { all: true, json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0]).toMatchObject({ skill: "no-skill-md", error: "Missing SKILL.md" });
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;
@@ -154,7 +155,7 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("test", { json: true, strict: true });
+    scanCommand("test", { json: true, strict: true });
 
     expect(capturedOptions).toMatchObject({ strict: true });
   });
@@ -168,9 +169,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("test", { strict: true });
+    scanCommand("test", { strict: true });
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("strict mode");
   });
 
@@ -190,9 +191,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("test", { json: true, verbose: true });
+    scanCommand("test", { json: true, verbose: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.summary).toHaveProperty("suppressed", 1);
     expect(output.results[0].suppressed).toHaveLength(1);
     expect(output.results[0].suppressed[0]).toMatchObject({ level: "high", category: "Prompt injection" });
@@ -216,9 +217,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("test", { verbose: true });
+    scanCommand("test", { verbose: true });
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("[SKIP]");
     expect(output).toContain("System modification");
   });
@@ -242,9 +243,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("test", {});
+    scanCommand("test", {});
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("2 suppressed");
   });
 
@@ -264,9 +265,9 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await scanCommand("test", { json: true });
+    scanCommand("test", { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.summary).not.toHaveProperty("suppressed");
     expect(output.results[0]).not.toHaveProperty("suppressed");
   });

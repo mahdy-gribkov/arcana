@@ -2,6 +2,7 @@ import * as p from "@clack/prompts";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { ui } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel, truncate } from "./helpers.js";
 import { skillDetailFlow } from "./skill-detail.js";
@@ -16,13 +17,13 @@ export async function searchFlow(allSkills: SkillInfo[], providerName: string): 
     handleCancel(query);
 
     const provider = getProvider(providerName);
-    const s = p.spinner();
+    const s = spinner();
     s.start(`Searching "${query}"...`);
     let results: SkillInfo[];
     try {
       results = await provider.search(query);
     } catch (err) {
-      s.stop("Search failed");
+      s.fail("Search failed");
       if (err instanceof Error) p.log.error(ui.dim(err.message));
       return;
     }

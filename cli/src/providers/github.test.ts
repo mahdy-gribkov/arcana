@@ -1,27 +1,30 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 import { OFFICIAL_REPO_SLUG } from "../constants.js";
 
 describe("GitHubProvider", () => {
   let GitHubProvider: typeof import("./github.js").GitHubProvider;
-  let httpGetMock: ReturnType<typeof vi.fn>;
-  let validateSlugMock: ReturnType<typeof vi.fn>;
-  let parallelMapMock: ReturnType<typeof vi.fn>;
-  let readCacheMock: ReturnType<typeof vi.fn>;
-  let writeCacheMock: ReturnType<typeof vi.fn>;
-  let clearCacheFileMock: ReturnType<typeof vi.fn>;
+  let httpGetMock: Mock;
+  let validateSlugMock: Mock;
+  let parallelMapMock: Mock;
+  let readCacheMock: Mock;
+  let writeCacheMock: Mock;
+  let clearCacheFileMock: Mock;
 
   beforeEach(async () => {
     vi.resetModules();
 
     httpGetMock = vi.fn();
     validateSlugMock = vi.fn();
-    parallelMapMock = vi.fn(async (items, fn, _concurrency) => Promise.all(items.map(fn)));
+    parallelMapMock = vi.fn((items: unknown[], fn: (item: unknown) => Promise<unknown>) => Promise.all(items.map(fn)));
     readCacheMock = vi.fn(() => null);
     writeCacheMock = vi.fn();
     clearCacheFileMock = vi.fn();
 
     vi.doMock("../utils/http.js", () => ({ httpGet: httpGetMock }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: validateSlugMock }));
+    vi.doMock("../utils/validate.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/validate.js")>()),
+      validateSlug: validateSlugMock,
+    }));
     vi.doMock("../utils/parallel.js", () => ({ parallelMap: parallelMapMock }));
     vi.doMock("../utils/cache.js", () => ({
       readCache: readCacheMock,
@@ -232,7 +235,7 @@ describe("GitHubProvider", () => {
 
   it("reads a bundle entry (anthropics/skills shape): one skill per path, description from its SKILL.md", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    httpGetMock.mockImplementation(async (url: string) => {
+    httpGetMock.mockImplementation((url: string) => {
       if (url.endsWith("marketplace.json")) {
         return {
           body: JSON.stringify({

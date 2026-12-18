@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import type { SkillInfo } from "../types.js";
 
 interface MockProvider {
@@ -14,8 +14,8 @@ interface MockSkillMeta {
 }
 
 describe("infoCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -23,9 +23,11 @@ describe("infoCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-      noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       printErrorWithHint: vi.fn(),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({
@@ -72,13 +74,15 @@ describe("infoCommand", () => {
     vi.mocked(isSkillInstalled).mockReturnValue(false);
     vi.mocked(getProviders).mockReturnValue([
       {
-        info: vi.fn(async () => ({
-          name: "test-skill",
-          description: "Test skill",
-          version: "2.0.0",
-          source: "marketplace",
-          repo: "example/repo",
-        })),
+        info: vi.fn(() =>
+          Promise.resolve({
+            name: "test-skill",
+            description: "Test skill",
+            version: "2.0.0",
+            source: "marketplace",
+            repo: "example/repo",
+          }),
+        ),
       } as unknown as MockProvider,
     ] as unknown as ReturnType<typeof getProviders>);
 
@@ -99,13 +103,15 @@ describe("infoCommand", () => {
     } as MockSkillMeta as ReturnType<typeof readSkillMeta>);
     vi.mocked(getProviders).mockReturnValue([
       {
-        info: vi.fn(async () => ({
-          name: "test-skill",
-          description: "Test skill",
-          version: "2.0.0",
-          source: "marketplace",
-          repo: "example/repo",
-        })),
+        info: vi.fn(() =>
+          Promise.resolve({
+            name: "test-skill",
+            description: "Test skill",
+            version: "2.0.0",
+            source: "marketplace",
+            repo: "example/repo",
+          }),
+        ),
       } as unknown as MockProvider,
     ] as unknown as ReturnType<typeof getProviders>);
 
@@ -128,9 +134,7 @@ describe("infoCommand", () => {
     } as MockSkillMeta as ReturnType<typeof readSkillMeta>);
     vi.mocked(getProviders).mockReturnValue([
       {
-        info: vi.fn(async () => {
-          throw new Error("Network error");
-        }),
+        info: vi.fn(() => Promise.reject(new Error("Network error"))),
       } as unknown as MockProvider,
     ] as unknown as ReturnType<typeof getProviders>);
 
@@ -148,9 +152,7 @@ describe("infoCommand", () => {
     vi.mocked(isSkillInstalled).mockReturnValue(false);
     vi.mocked(getProviders).mockReturnValue([
       {
-        info: vi.fn(async () => {
-          throw new Error("Connection refused");
-        }),
+        info: vi.fn(() => Promise.reject(new Error("Connection refused"))),
       } as unknown as MockProvider,
     ] as unknown as ReturnType<typeof getProviders>);
 
@@ -168,7 +170,7 @@ describe("infoCommand", () => {
 
     vi.mocked(isSkillInstalled).mockReturnValue(false);
     vi.mocked(getProviders).mockReturnValue([
-      { info: vi.fn(async () => null) } as unknown as MockProvider,
+      { info: vi.fn(() => Promise.resolve(null)) } as unknown as MockProvider,
     ] as unknown as ReturnType<typeof getProviders>);
 
     const { infoCommand } = await import("./info.js");

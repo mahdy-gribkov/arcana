@@ -29,9 +29,10 @@ vi.mock("./providers/github.js", () => {
   }
   return {
     GitHubProvider: MockGitHubProvider,
-    validateSlug: vi.fn(),
   };
 });
+
+vi.mock("./utils/validate.js", () => ({ validateSlug: vi.fn() }));
 
 vi.mock("./providers/arcana.js", () => {
   class MockArcanaProvider {
@@ -52,15 +53,11 @@ vi.mock("./providers/base.js", () => {
 });
 
 describe("registry", () => {
-  let mockConfig: typeof import("./utils/config.js");
-  let mockUi: typeof import("./utils/ui.js");
-  let mockGitHub: typeof import("./providers/github.js");
+  let mockValidate: typeof import("./utils/validate.js");
 
   beforeEach(async () => {
     vi.resetModules();
-    mockConfig = await import("./utils/config.js");
-    mockUi = await import("./utils/ui.js");
-    mockGitHub = await import("./providers/github.js");
+    mockValidate = await import("./utils/validate.js");
   });
 
   afterEach(() => {
@@ -203,18 +200,18 @@ describe("registry", () => {
 
     it("should validate slug when creating github provider", async () => {
       const { getProvider } = await import("./registry.js");
-      mockGitHub.validateSlug.mockClear();
+      vi.mocked(mockValidate.validateSlug).mockClear();
 
       getProvider("test-provider");
 
-      expect(mockGitHub.validateSlug).toHaveBeenCalledWith("testowner", "owner");
-      expect(mockGitHub.validateSlug).toHaveBeenCalledWith("testrepo", "repo");
+      expect(vi.mocked(mockValidate.validateSlug)).toHaveBeenCalledWith("testowner", "owner");
+      expect(vi.mocked(mockValidate.validateSlug)).toHaveBeenCalledWith("testrepo", "repo");
     });
 
     it("should throw when validateSlug fails", async () => {
       const { getProvider, clearProviderCache } = await import("./registry.js");
       clearProviderCache();
-      mockGitHub.validateSlug.mockImplementation(() => {
+      vi.mocked(mockValidate.validateSlug).mockImplementation(() => {
         throw new Error("Invalid slug");
       });
 
@@ -226,7 +223,7 @@ describe("registry", () => {
     beforeEach(async () => {
       const { clearProviderCache } = await import("./registry.js");
       clearProviderCache();
-      mockGitHub.validateSlug.mockReset();
+      vi.mocked(mockValidate.validateSlug).mockReset();
     });
 
     it("should return all enabled providers", async () => {

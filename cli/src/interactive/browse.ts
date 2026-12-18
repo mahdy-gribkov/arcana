@@ -3,6 +3,7 @@ import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { installOneCore } from "../utils/install-core.js";
 import { ui } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel, truncate } from "./helpers.js";
 import { SKILL_CATEGORIES } from "./categories.js";
@@ -11,7 +12,7 @@ import { skillDetailFlow } from "./skill-detail.js";
 async function doBatchInstall(names: string[], providerName: string): Promise<number> {
   if (names.length === 0) return 0;
   const provider = getProvider(providerName);
-  const s = p.spinner();
+  const s = spinner();
   s.start(`Installing ${names.length} skill${names.length > 1 ? "s" : ""}...`);
   let installed = 0;
   for (const name of names) {
@@ -22,7 +23,7 @@ async function doBatchInstall(names: string[], providerName: string): Promise<nu
         installed++;
       }
     } catch (err) {
-      s.stop(`Failed: ${name}`);
+      s.fail(`Failed: ${name}`);
       if (err instanceof Error) p.log.error(ui.dim(err.message));
       if (installed + 1 < names.length) s.start(`Installing next...`);
     }

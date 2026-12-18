@@ -1,15 +1,16 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("updateCommand", () => {
   let updateCommand: typeof import("./update.js").updateCommand;
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
   let mockProvider: {
     name: string;
-    fetch: ReturnType<typeof vi.fn>;
-    info: ReturnType<typeof vi.fn>;
-    list: ReturnType<typeof vi.fn>;
-    search: ReturnType<typeof vi.fn>;
+    fetch: Mock;
+    info: Mock;
+    list: Mock;
+    search: Mock;
   };
 
   beforeEach(async () => {
@@ -20,33 +21,23 @@ describe("updateCommand", () => {
 
     mockProvider = {
       name: "test-provider",
-      fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-      info: vi.fn(async () => ({ name: "test", version: "2.0.0", description: "Test skill" })),
-      list: vi.fn(async () => [
-        { name: "skill-a", version: "2.0.0", description: "Skill A" },
-        { name: "skill-b", version: "1.0.0", description: "Skill B" },
-      ]),
-      search: vi.fn(async () => []),
+      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+      info: vi.fn(() => Promise.resolve({ name: "test", version: "2.0.0", description: "Test skill" })),
+      list: vi.fn(() =>
+        Promise.resolve([
+          { name: "skill-a", version: "2.0.0", description: "Skill A" },
+          { name: "skill-b", version: "1.0.0", description: "Skill B" },
+        ]),
+      ),
+      search: vi.fn(() => Promise.resolve([])),
     };
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({
@@ -100,8 +91,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), succeed: vi.fn(), fail: vi.fn(), info: vi.fn() })),
-      noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), succeed: vi.fn(), fail: vi.fn(), info: vi.fn() })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({
@@ -142,7 +135,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("wouldUpdate"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.dryRun).toBe(true);
     expect(parsed.wouldUpdate).toBeInstanceOf(Array);
     // skill-a has remote 2.0.0 vs local 1.0.0
@@ -168,7 +161,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("upToDate"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.upToDate).toContain("test");
   });
 
@@ -179,7 +172,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("wouldUpdate"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.dryRun).toBe(true);
   });
 
@@ -188,30 +181,18 @@ describe("updateCommand", () => {
 
     const localProvider = {
       name: "test-provider",
-      fetch: vi.fn(async () => []),
-      info: vi.fn(async () => null),
-      list: vi.fn(async () => []),
-      search: vi.fn(async () => []),
+      fetch: vi.fn(() => Promise.resolve([])),
+      info: vi.fn(() => Promise.resolve(null)),
+      list: vi.fn(() => Promise.resolve([])),
+      search: vi.fn(() => Promise.resolve([])),
     };
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -239,7 +220,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("failed"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.failed).toContain("unknown");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
@@ -249,22 +230,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -304,22 +273,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -350,7 +307,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("Not installed"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.failed).toContain("missing");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
@@ -360,30 +317,18 @@ describe("updateCommand", () => {
 
     const batchProvider = {
       name: "test-provider",
-      fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-      info: vi.fn(async (name: string) => ({ name, version: "2.0.0", description: `${name} desc` })),
-      list: vi.fn(async () => []),
-      search: vi.fn(async () => []),
+      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+      info: vi.fn((name: string) => Promise.resolve({ name, version: "2.0.0", description: `${name} desc` })),
+      list: vi.fn(() => Promise.resolve([])),
+      search: vi.fn(() => Promise.resolve([])),
     };
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -414,7 +359,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("updated"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.updated).toContain("skill-a");
     expect(parsed.updated).toContain("skill-b");
   });
@@ -424,33 +369,21 @@ describe("updateCommand", () => {
 
     const failProvider = {
       name: "test-provider",
-      fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-      info: vi.fn(async (name: string) => {
+      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+      info: vi.fn((name: string) => {
         if (name === "skill-fail") throw new Error("Provider error");
-        return { name, version: "2.0.0", description: `${name} desc` };
+        return Promise.resolve({ name, version: "2.0.0", description: `${name} desc` });
       }),
-      list: vi.fn(async () => []),
-      search: vi.fn(async () => []),
+      list: vi.fn(() => Promise.resolve([])),
+      search: vi.fn(() => Promise.resolve([])),
     };
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -478,7 +411,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("updated"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.updated).toContain("skill-ok");
     expect(parsed.failed).toContain("skill-fail");
   });
@@ -488,30 +421,18 @@ describe("updateCommand", () => {
 
     const allProvider = {
       name: "test-provider",
-      fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-      info: vi.fn(async () => null),
-      list: vi.fn(async () => [{ name: "skill-a", version: "2.0.0", description: "Skill A" }]),
-      search: vi.fn(async () => []),
+      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+      info: vi.fn(() => Promise.resolve(null)),
+      list: vi.fn(() => Promise.resolve([{ name: "skill-a", version: "2.0.0", description: "Skill A" }])),
+      search: vi.fn(() => Promise.resolve([])),
     };
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -539,7 +460,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("skipped"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.skipped).toContain("skill-b");
   });
 
@@ -548,32 +469,18 @@ describe("updateCommand", () => {
 
     const fetchFailProvider = {
       name: "test-provider",
-      fetch: vi.fn(async () => {
-        throw new Error("Fetch exploded");
-      }),
-      info: vi.fn(async (name: string) => ({ name, version: "2.0.0", description: "desc" })),
-      list: vi.fn(async () => []),
-      search: vi.fn(async () => []),
+      fetch: vi.fn(() => Promise.reject(new Error("Fetch exploded"))),
+      info: vi.fn((name: string) => Promise.resolve({ name, version: "2.0.0", description: "desc" })),
+      list: vi.fn(() => Promise.resolve([])),
+      search: vi.fn(() => Promise.resolve([])),
     };
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -601,7 +508,7 @@ describe("updateCommand", () => {
       (call: unknown[]) => typeof call[0] === "string" && call[0].includes("failed"),
     );
     expect(output).toBeDefined();
-    const parsed = JSON.parse(output![0] as string);
+    const parsed = parseJson(output![0]);
     expect(parsed.failed).toContain("skill-a");
     expect(parsed.error).toBe("Fetch exploded");
     expect(processExitSpy).toHaveBeenCalledWith(1);

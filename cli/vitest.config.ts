@@ -9,6 +9,7 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       exclude: [
         "src/**/*.test.ts",
+        "src/testing/**",
         "src/types.ts",
         "src/index.ts",
         // Interactive prompt flows (clack select/confirm loops), driven only by a person at a terminal.

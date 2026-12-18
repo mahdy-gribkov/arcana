@@ -1,3 +1,4 @@
+import { spinner } from "../utils/prompt.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import semver from "semver";
@@ -6,7 +7,7 @@ import type { SkillFile } from "../types.js";
 import { getInstallDir, installSkill, readSkillMeta, writeSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider, getProviders } from "../registry.js";
-import { ui, spinner, noopSpinner, printError, printJson } from "../utils/ui.js";
+import { ui, printError, printJson } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
 import { validateSlug } from "../utils/validate.js";
 import { updateLockEntry } from "../utils/integrity.js";
@@ -119,8 +120,8 @@ async function updateOne(
     process.exit(1);
   }
 
-  const s = json ? noopSpinner() : spinner(`Checking ${ui.bold(skillName)} for updates...`);
-  s.start();
+  const s = spinner({ quiet: json });
+  s.start(`Checking ${ui.bold(skillName)} for updates...`);
 
   try {
     const provider = getProvider(providerName);
@@ -146,7 +147,7 @@ async function updateOne(
         printJson({ updated: [], upToDate: [skillName], failed: [] });
       } else {
         /* v8 ignore start */
-        s.info(`${ui.bold(skillName)} is already up to date (v${remote.version})`);
+        s.stop(`${ui.bold(skillName)} is already up to date (v${remote.version})`);
         console.log();
         /* v8 ignore stop */
       }
@@ -163,21 +164,21 @@ async function updateOne(
         );
       } else {
         /* v8 ignore start */
-        s.info(`${ui.bold(skillName)} would be updated: v${meta?.version ?? "unknown"} -> v${remote.version}`);
+        s.stop(`${ui.bold(skillName)} would be updated: v${meta?.version ?? "unknown"} -> v${remote.version}`);
         console.log();
         /* v8 ignore stop */
       }
       return;
     }
 
-    s.text = `Updating ${ui.bold(skillName)}...`;
+    s.message(`Updating ${ui.bold(skillName)}...`);
     const files = await applyUpdate(skillName, remote, provider);
 
     if (json) {
       printJson({ updated: [skillName], upToDate: [], failed: [] });
     } else {
       /* v8 ignore start */
-      s.succeed(`Updated ${ui.bold(skillName)} to v${remote.version} (${files.length} files)`);
+      s.stop(`Updated ${ui.bold(skillName)} to v${remote.version} (${files.length} files)`);
       console.log();
       /* v8 ignore stop */
     }
@@ -253,8 +254,8 @@ async function updateBatch(
     return;
   }
 
-  const s = json ? noopSpinner() : spinner(`Checking ${installed.length} skills for updates...`);
-  s.start();
+  const s = spinner({ quiet: json });
+  s.start(`Checking ${installed.length} skills for updates...`);
 
   const updatedList: string[] = [];
   const upToDateList: string[] = [];
@@ -318,7 +319,7 @@ async function updateBatch(
             dryRunUpdates.push({ name, from: meta?.version ?? "unknown", to: remote.version });
             break;
           }
-          s.text = `Updating ${ui.bold(name)} (${i + 1}/${total})...`;
+          s.message(`Updating ${ui.bold(name)} (${i + 1}/${total})...`);
           await applyUpdate(name, remote, provider);
           updatedList.push(name);
           break;
@@ -340,7 +341,7 @@ async function updateBatch(
           dryRunUpdates.push({ name, from: meta?.version ?? "unknown", to: remote.version });
           continue;
         }
-        s.text = `Updating ${ui.bold(name)} (${i + 1}/${total})...`;
+        s.message(`Updating ${ui.bold(name)} (${i + 1}/${total})...`);
         await applyUpdate(name, remote, singleProvider!);
         updatedList.push(name);
       }
@@ -393,7 +394,7 @@ async function updateBatch(
     );
   } else {
     /* v8 ignore start */
-    s.succeed(`Update complete`);
+    s.stop(`Update complete`);
     const parts = [`${updatedList.length} updated`, `${upToDateList.length} up to date`];
     if (skippedList.length > 0) parts.push(`${skippedList.length} skipped (not on provider)`);
     if (failedList.length > 0) parts.push(`${failedList.length} failed`);

@@ -3,21 +3,10 @@ import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import * as p from "@clack/prompts";
 import { confirm } from "../utils/prompt.js";
-import { detectProjectContext } from "../utils/project-context.js";
+import { detectProjectContext, type ProjectContext } from "../utils/project-context.js";
 import { ui } from "../utils/ui.js";
 
 type ToolName = "claude" | "cursor" | "codex" | "gemini" | "antigravity" | "windsurf" | "aider";
-
-interface ProjectInfo {
-  name: string;
-  type: string;
-  lang: string;
-}
-
-export function detectProject(cwd: string): ProjectInfo {
-  const ctx = detectProjectContext(cwd);
-  return { name: ctx.name, type: ctx.type, lang: ctx.lang };
-}
 
 /**
  * Where each tool shows it is in use: a config file in the project, or its per-user folder in the home directory.
@@ -42,7 +31,7 @@ export function detectInstalledTools(cwd: string, home: string = homedir()): Too
   );
 }
 
-function claudeTemplate(proj: ProjectInfo): string {
+function claudeTemplate(proj: ProjectContext): string {
   return `# CLAUDE.md - ${proj.name}
 
 ## Project
@@ -69,7 +58,7 @@ Run \`arcana load <skill>\` for additional skills on demand.
 `;
 }
 
-function cursorTemplate(proj: ProjectInfo): string {
+function cursorTemplate(proj: ProjectContext): string {
   return `---
 description: Project conventions for ${proj.name}
 globs:
@@ -87,7 +76,7 @@ ${proj.lang}
 `;
 }
 
-function codexTemplate(proj: ProjectInfo): string {
+function codexTemplate(proj: ProjectContext): string {
   return `# AGENTS.md - ${proj.name}
 
 ## Project
@@ -105,7 +94,7 @@ Run \`arcana curate\` to refresh. Run \`arcana load <skill>\` for on-demand load
 `;
 }
 
-function geminiTemplate(proj: ProjectInfo): string {
+function geminiTemplate(proj: ProjectContext): string {
   return `# GEMINI.md - ${proj.name}
 
 ## Project Context
@@ -122,7 +111,7 @@ This is a ${proj.type} project using ${proj.lang}.
 `;
 }
 
-function antigravityTemplate(proj: ProjectInfo): string {
+function antigravityTemplate(proj: ProjectContext): string {
   return `# Antigravity - ${proj.name}
 
 ## Project Context
@@ -140,7 +129,7 @@ Antigravity workspace: \`.agent/\` (rules, workflows, skills)
 `;
 }
 
-function windsurfTemplate(proj: ProjectInfo): string {
+function windsurfTemplate(proj: ProjectContext): string {
   return `# Windsurf Cascades Rules - ${proj.name}
 
 Project: ${proj.name} (${proj.type})
@@ -154,7 +143,7 @@ Language: ${proj.lang}
 `;
 }
 
-function conventionsTemplate(proj: ProjectInfo): string {
+function conventionsTemplate(proj: ProjectContext): string {
   return `# Conventions - ${proj.name}
 
 - Follow existing patterns in the codebase
@@ -164,14 +153,14 @@ function conventionsTemplate(proj: ProjectInfo): string {
 }
 
 /** Only documented .aider.conf.yml keys: load the conventions file read-only, and leave commits to the user. */
-function aiderTemplate(_proj: ProjectInfo): string {
+function aiderTemplate(_proj: ProjectContext): string {
   return `# Aider configuration (https://aider.chat/docs/config/aider_conf.html)
 read: CONVENTIONS.md
 auto-commits: false
 `;
 }
 
-type Template = (p: ProjectInfo) => string;
+type Template = (p: ProjectContext) => string;
 
 const TOOL_FILES: Record<ToolName, { label: string; files: { path: string; template: Template }[] }> = {
   claude: { label: "Claude Code", files: [{ path: "CLAUDE.md", template: claudeTemplate }] },
@@ -250,7 +239,7 @@ async function chooseTools(
 }
 
 /** Write each missing config file for the chosen tools; existing files are never overwritten. */
-function writeToolFiles(tools: ToolName[], cwd: string, proj: ProjectInfo): void {
+function writeToolFiles(tools: ToolName[], cwd: string, proj: ProjectContext): void {
   let created = 0;
   let skipped = 0;
   for (const tool of tools) {
@@ -282,7 +271,7 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
   p.intro(ui.bold("Initialize arcana"));
 
   const cwd = process.cwd();
-  const proj = detectProject(cwd);
+  const proj = detectProjectContext(cwd);
   const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
   p.log.step(`Project detected: ${ui.accent(proj.name)} (${proj.type})`);
@@ -312,11 +301,13 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
   if (doCurate) {
     const { curateForContext } = await import("./curate.js");
     const { writeActiveFile } = await import("../utils/active.js");
+    // Written even when no skill fits yet: the prompt promised the file, and install and uninstall
+    // refresh only an active.md that exists (curate.ts:regenerateActive).
     const result = curateForContext(cwd, {});
+    writeActiveFile(cwd, result);
     if (result.selected.length === 0) {
-      p.log.info("No installed skill fits this project yet. Run arcana curate after installing skills.");
+      p.log.info("No installed skill fits this project yet; .arcana/active.md updates on each install");
     } else {
-      writeActiveFile(cwd, result);
       p.log.success(`Curated ${result.selected.length} skills (${result.totalTokens.toLocaleString()} tokens)`);
     }
   }

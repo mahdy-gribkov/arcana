@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { analyzeSession, trimSession } from "./trim.js";
 
-vi.mock("node:fs", async () => {
+vi.mock("node:fs", () => {
   let store: Record<string, string> = {};
-  return {
+  return Promise.resolve({
     existsSync: (p: string) => p in store,
     readFileSync: (p: string) => {
       if (!(p in store)) throw new Error("ENOENT");
@@ -19,7 +19,7 @@ vi.mock("node:fs", async () => {
     __setFile: (p: string, data: string) => {
       store[p] = data;
     },
-  };
+  });
 });
 
 vi.mock("../utils/atomic.js", async () => {

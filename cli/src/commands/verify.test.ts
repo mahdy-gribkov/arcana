@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("verifyCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   function setupMocks(
     overrides: {
@@ -17,7 +18,7 @@ describe("verifyCommand", () => {
       intro: vi.fn(),
       cancel: vi.fn(),
       outro: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -50,9 +51,9 @@ describe("verifyCommand", () => {
   beforeEach(() => {
     vi.resetModules();
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {
+    processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit");
-    }) as never);
+    });
   });
 
   afterEach(() => {
@@ -73,7 +74,7 @@ describe("verifyCommand", () => {
     setupMocks({ installDirContents: [] });
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand([], { all: true });
+    verifyCommand([], { all: true });
 
     expect(processExitSpy).not.toHaveBeenCalled();
   });
@@ -85,7 +86,7 @@ describe("verifyCommand", () => {
     });
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand([], { all: true });
+    verifyCommand([], { all: true });
 
     expect(processExitSpy).not.toHaveBeenCalled();
   });
@@ -107,7 +108,7 @@ describe("verifyCommand", () => {
     });
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand(["my-skill"], {});
+    verifyCommand(["my-skill"], {});
 
     expect(processExitSpy).not.toHaveBeenCalled();
   });
@@ -117,7 +118,7 @@ describe("verifyCommand", () => {
     const p = await import("@clack/prompts");
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand(["my-skill"], {});
+    verifyCommand(["my-skill"], {});
 
     const warned = vi.mocked(p.log.warn).mock.calls.map((c) => String(c[0]));
     const info = vi.mocked(p.log.info).mock.calls.map((c) => String(c[0]));
@@ -130,9 +131,9 @@ describe("verifyCommand", () => {
     setupMocks({ verifySkillIntegrity: () => "stale" });
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand(["my-skill"], { json: true });
+    verifyCommand(["my-skill"], { json: true });
 
-    const out = JSON.parse(String(consoleLogSpy.mock.calls[0]![0]));
+    const out = parseJson(String(consoleLogSpy.mock.calls[0]![0]));
     expect(out.summary.stale).toBe(1);
     expect(out.hint).toContain("arcana lock");
   });
@@ -145,7 +146,7 @@ describe("verifyCommand", () => {
       intro: vi.fn(),
       cancel: vi.fn(),
       outro: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -184,7 +185,7 @@ describe("verifyCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        JSON.parse(call[0]);
+        parseJson(call[0]);
         return true;
       } catch {
         return false;
@@ -192,7 +193,7 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
 
     expect(output).toHaveProperty("results");
     expect(output).toHaveProperty("summary");
@@ -214,7 +215,7 @@ describe("verifyCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        JSON.parse(call[0]);
+        parseJson(call[0]);
         return true;
       } catch {
         return false;
@@ -222,7 +223,7 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.error).toBe("Specify a skill name or use --all");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
@@ -235,7 +236,7 @@ describe("verifyCommand", () => {
       intro: vi.fn(),
       cancel: vi.fn(),
       outro: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -266,11 +267,11 @@ describe("verifyCommand", () => {
 
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand([], { all: true, json: true });
+    verifyCommand([], { all: true, json: true });
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        JSON.parse(call[0]);
+        parseJson(call[0]);
         return true;
       } catch {
         return false;
@@ -278,7 +279,7 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.results).toHaveLength(0);
     expect(output.summary).toMatchObject({ total: 0, ok: 0, modified: 0, missing: 0 });
   });
@@ -290,11 +291,11 @@ describe("verifyCommand", () => {
     });
     const { verifyCommand } = await import("./verify.js");
 
-    await verifyCommand(["skill-a"], { json: true });
+    verifyCommand(["skill-a"], { json: true });
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
-        JSON.parse(call[0]);
+        parseJson(call[0]);
         return true;
       } catch {
         return false;
@@ -302,7 +303,7 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = JSON.parse(jsonCall[0]);
+    const output = parseJson(jsonCall[0]);
     expect(output.results).toHaveLength(1);
     expect(output.results[0]).toEqual({ skill: "skill-a", status: "ok" });
     expect(output.summary).toMatchObject({ total: 1, ok: 1, modified: 0, missing: 0 });
@@ -313,7 +314,7 @@ describe("verifyCommand", () => {
 
     expect(() => verifyCommand(["nope"], { json: true })).toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output).toEqual({ error: "Skill nope is not installed." });
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });

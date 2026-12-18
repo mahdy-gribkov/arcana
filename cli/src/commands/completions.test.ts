@@ -1,18 +1,19 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("completionsCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     vi.resetModules();
     vi.restoreAllMocks();
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {
+    processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit");
-    }) as never);
+    });
   });
 
   afterEach(() => {
@@ -24,7 +25,7 @@ describe("completionsCommand", () => {
 
     completionsCommand("bash", {});
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("-F _arcana_completions arcana");
   });
 
@@ -33,7 +34,7 @@ describe("completionsCommand", () => {
 
     completionsCommand("zsh", {});
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("#compdef arcana");
   });
 
@@ -42,7 +43,7 @@ describe("completionsCommand", () => {
 
     completionsCommand("fish", {});
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("complete -c arcana");
   });
 
@@ -51,7 +52,7 @@ describe("completionsCommand", () => {
 
     expect(() => completionsCommand("powershell", {})).toThrow("process.exit");
     expect(processExitSpy).toHaveBeenCalledWith(1);
-    const errorOutput = consoleErrorSpy.mock.calls.map((c) => c[0]).join("\n");
+    const errorOutput = consoleErrorSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(errorOutput).toContain("error: unsupported shell: powershell");
   });
 
@@ -61,7 +62,7 @@ describe("completionsCommand", () => {
     completionsCommand("bash", { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledTimes(1);
-    const parsed = JSON.parse(consoleLogSpy.mock.calls[0][0] as string);
+    const parsed = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(parsed).toHaveProperty("shell", "bash");
     expect(parsed).toHaveProperty("script");
     expect(parsed.script).toContain("-F _arcana_completions arcana");
@@ -74,14 +75,14 @@ describe("completionsCommand", () => {
 
     const jsonCall = consoleLogSpy.mock.calls.find((call) => {
       try {
-        JSON.parse(call[0] as string);
+        parseJson(call[0]);
         return true;
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const parsed = JSON.parse(jsonCall![0] as string);
+    const parsed = parseJson(jsonCall![0]);
     expect(parsed).toHaveProperty("error");
     expect(parsed.error).toContain("nushell");
     expect(parsed).toHaveProperty("supported");
@@ -94,7 +95,7 @@ describe("completionsCommand", () => {
     for (const shell of ["bash", "zsh", "fish"]) {
       consoleLogSpy.mockClear();
       completionsCommand(shell, {});
-      const script = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+      const script = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
       for (const name of getCommandNames()) expect(script).toContain(name);
       if (shell === "bash") expect(script).toContain(`local commands="${getCommandNames().join(" ")}"`);
       if (shell === "zsh") expect(script.match(/^ {4}'[a-z]+:/gm)).toHaveLength(getCommandNames().length);
