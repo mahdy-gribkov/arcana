@@ -214,7 +214,8 @@ export class GitHubProvider extends Provider {
     const { body: raw } = await httpGet(treeUrl);
     const tree = this.parseJSON<{ tree: GitHubTreeItem[]; truncated?: boolean }>(raw, `${this.name}/tree`);
     // A truncated listing would silently drop files from a skill; refuse it instead.
-    if (tree.truncated) throw new Error(`The file list of ${this.name} at ${this.branch} is too large for one GitHub read.`);
+    if (tree.truncated)
+      throw new Error(`The file list of ${this.name} at ${this.branch} is too large for one GitHub read.`);
     this.treeCache = tree.tree;
     return this.treeCache;
   }

@@ -29,10 +29,7 @@ export function rememberCommand(content: string[], opts: { tag?: string[]; json?
   /* v8 ignore stop */
 }
 
-export function recallCommand(
-  query: string[],
-  opts: { all?: boolean; project?: string; json?: boolean },
-): void {
+export function recallCommand(query: string[], opts: { all?: boolean; project?: string; json?: boolean }): void {
   if (opts.all) {
     const memories = listMemories({ project: opts.project });
 

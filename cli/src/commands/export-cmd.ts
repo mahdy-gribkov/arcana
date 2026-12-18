@@ -5,7 +5,6 @@ import { readLockfile } from "../utils/integrity.js";
 import { CLI_VERSION, OFFICIAL_REPO_SLUG } from "../constants.js";
 import { printJson } from "../utils/ui.js";
 
-
 interface SkillManifestEntry {
   name: string;
   version: string;

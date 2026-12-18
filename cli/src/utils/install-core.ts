@@ -108,10 +108,10 @@ export async function installOneCore(
         error: "CRITICAL findings need confirmation at an interactive terminal; not installed",
       };
     }
-    const confirmed = await confirm(
-      `${skillName} has ${scan.critical.length} CRITICAL finding(s). Install anyway?`,
-      { initialValue: false, hint: "Run the install in an interactive terminal." },
-    );
+    const confirmed = await confirm(`${skillName} has ${scan.critical.length} CRITICAL finding(s). Install anyway?`, {
+      initialValue: false,
+      hint: "Run the install in an interactive terminal.",
+    });
     if (!confirmed) {
       return { success: false, skillName, scanBlocked: true, error: "User declined forced install" };
     }

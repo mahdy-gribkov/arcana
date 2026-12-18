@@ -297,7 +297,13 @@ describe("integrity", () => {
       // Older releases sorted .arcana-meta.json in with the skill files before hashing.
       const oldHash = computeHash(meta + skill);
       const entries = [
-        { skill: "my-skill", version: "1.0.0", hash: oldHash, source: "arcana", installedAt: "2024-01-01T00:00:00.000Z" },
+        {
+          skill: "my-skill",
+          version: "1.0.0",
+          hash: oldHash,
+          source: "arcana",
+          installedAt: "2024-01-01T00:00:00.000Z",
+        },
       ];
       mockFs.readFileSync.mockImplementation((path: string) => {
         if (String(path).endsWith("arcana-lock.json")) return JSON.stringify(entries);

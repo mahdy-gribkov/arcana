@@ -163,12 +163,7 @@ export function regenerateActive(opts?: { budgetPct?: number; model?: string }):
   return result;
 }
 
-export function curateCommand(opts: {
-  json?: boolean;
-  budget?: number;
-  model?: string;
-  include?: string[];
-}): void {
+export function curateCommand(opts: { json?: boolean; budget?: number; model?: string; include?: string[] }): void {
   /* v8 ignore start */
   if (!opts.json) {
     console.log(ui.bold("  Context Curation\n"));

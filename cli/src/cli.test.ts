@@ -212,9 +212,7 @@ describe("createCli", () => {
       cleanCommand.mockClear();
       const program = createCli().exitOverride();
       for (const c of program.commands) c.exitOverride();
-      await expect(program.parseAsync(["node", "arcana", "clean", "--keep-days", "abc"])).rejects.toThrow(
-        /keep-days/,
-      );
+      await expect(program.parseAsync(["node", "arcana", "clean", "--keep-days", "abc"])).rejects.toThrow(/keep-days/);
       expect(cleanCommand).not.toHaveBeenCalled();
     });
   });

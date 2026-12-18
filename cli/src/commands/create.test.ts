@@ -39,7 +39,9 @@ describe("createCommand", () => {
       cancel: vi.fn(),
       outro: vi.fn(),
       log: { info: vi.fn(), warn: vi.fn(), success: vi.fn(), error: vi.fn() },
-      text: vi.fn(async () => "A test skill that helps with testing workflows: it covers unit, integration and end-to-end suites"),
+      text: vi.fn(
+        async () => "A test skill that helps with testing workflows: it covers unit, integration and end-to-end suites",
+      ),
       isCancel: vi.fn(() => false),
     }));
 
@@ -102,9 +104,13 @@ describe("createCommand", () => {
 
   it("--description skips the prompt", async () => {
     const { text } = await import("@clack/prompts");
-    await createCommand("my-test-skill", { description: "Reviews things for a test of the description flag, with enough words to pass the 80 char minimum" });
+    await createCommand("my-test-skill", {
+      description: "Reviews things for a test of the description flag, with enough words to pass the 80 char minimum",
+    });
     expect(text).not.toHaveBeenCalled();
-    expect(mockAtomicWriteSync.mock.calls[0]![1]).toContain("Reviews things for a test of the description flag, with enough words to pass the 80 char minimum");
+    expect(mockAtomicWriteSync.mock.calls[0]![1]).toContain(
+      "Reviews things for a test of the description flag, with enough words to pass the 80 char minimum",
+    );
   });
 
   it("without a terminal and without --description, fails fast with exit code 2 and never prompts", async () => {

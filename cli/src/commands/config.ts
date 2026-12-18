@@ -7,11 +7,7 @@ import { clearProviderCache } from "../registry.js";
 const VALID_KEYS = ["defaultProvider", "installDir"] as const;
 type ConfigKey = (typeof VALID_KEYS)[number];
 
-export function configCommand(
-  action: string | undefined,
-  value: string | undefined,
-  opts?: { json?: boolean },
-): void {
+export function configCommand(action: string | undefined, value: string | undefined, opts?: { json?: boolean }): void {
   // arcana config list (or no args)
   if (!action || action === "list") {
     const config = loadConfig();
