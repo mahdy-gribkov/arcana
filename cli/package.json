@@ -7,7 +7,7 @@
     "arcana": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "build:check": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.build.json --watch",
     "start": "node dist/index.js",
@@ -19,8 +19,7 @@
     "lint:fix": "oxlint --fix src/ vitest.config.ts",
     "format:check": "oxfmt --check \"src/**/*.ts\" vitest.config.ts",
     "format": "oxfmt \"src/**/*.ts\" vitest.config.ts",
-    "prepack": "node scripts/prepack.mjs",
-    "prepublishOnly": "pnpm run build",
+    "prepack": "pnpm run build && node scripts/prepack.mjs",
     "ci": "pnpm audit && pnpm run lint && pnpm run knip && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
   "keywords": [
