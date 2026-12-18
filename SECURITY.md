@@ -39,9 +39,12 @@ Arcana configures (report those upstream).
 
 ## What Arcana checks
 
-- `arcana install` scans each skill's `SKILL.md` and refuses one with critical findings unless `--force` is passed.
+- `arcana install` scans each skill's `SKILL.md` and refuses one with critical findings. `--force` overrides that
+  only after a yes at a terminal; a piped or CI run never installs it.
 - `arcana scan --all` looks for path leaks, injection, secrets and `eval` patterns in installed skills.
-- `arcana verify --all` checks installed skills against their SHA-256 hashes; `arcana lock --ci` fails when installs
-  differ from the lockfile.
+- `arcana verify --all` checks installed skills against their SHA-256 hashes in the lockfile; `arcana lock --ci` fails
+  when installs differ from it.
+- `arcana mcp install` writes pinned package versions and environment variable references, never key values, and
+  never rewrites an MCP config file it cannot parse.
 - npm releases are published from GitHub Actions through npm trusted publishing with a provenance attestation;
   `npm audit signatures` verifies it.
