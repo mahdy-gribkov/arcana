@@ -6,8 +6,18 @@ vi.mock("node:os", () => ({
 }));
 
 vi.mock("node:child_process", () => ({
-  execSync: vi.fn(),
+  spawnSync: vi.fn(),
 }));
+
+/** Fake git: `git --version` succeeds; `git config --get <key>` exits 0 with the value, or 1 when unset. */
+function gitReturns(child: typeof import("node:child_process"), name: string, email: string) {
+  const values: Record<string, string> = { "user.name": name, "user.email": email };
+  (child.spawnSync as unknown as ReturnType<typeof vi.fn>).mockImplementation((_cmd: string, args: string[]) => {
+    if (args[0] === "--version") return { status: 0, stdout: "git version 2.50.0\n" };
+    const value = values[args[2]!];
+    return value ? { status: 0, stdout: `${value}\n` } : { status: 1, stdout: "" };
+  });
+}
 
 vi.mock("../utils/fs.js", () => ({
   getInstallDir: vi.fn(() => "/tmp/test-home/.agents/skills"),
@@ -48,6 +58,7 @@ describe("doctor", () => {
     vi.resetModules();
     mockFs = await import("node:fs");
     mockChildProcess = await import("node:child_process");
+    (mockChildProcess.spawnSync as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ status: 1, stdout: "" });
     mockFsUtils = await import("../utils/fs.js");
     mockUi = await import("../utils/ui.js");
 
@@ -119,11 +130,11 @@ describe("doctor", () => {
 
       expect(symlinkCheck?.status).toBe("warn");
       expect(symlinkCheck?.message).toBe("1/2 broken symlinks");
-      expect(symlinkCheck?.fix).toBe("Run: arcana clean");
+      expect(symlinkCheck?.fix).toBe("Run: arcana clean --yes");
     });
 
     it("should pass git config check when git returns name and email", async () => {
-      mockChildProcess.execSync.mockReturnValueOnce("John Doe\n").mockReturnValueOnce("john@example.com\n");
+      gitReturns(mockChildProcess, "John Doe", "john@example.com");
 
       const { runDoctorChecks } = await import("./doctor.js");
       const checks = runDoctorChecks();
@@ -134,8 +145,10 @@ describe("doctor", () => {
     });
 
     it("should warn when git is not found", async () => {
-      mockChildProcess.execSync.mockImplementation(() => {
-        throw new Error("git not found");
+      (mockChildProcess.spawnSync as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        status: null,
+        stdout: "",
+        error: new Error("spawnSync git ENOENT"),
       });
 
       const { runDoctorChecks } = await import("./doctor.js");
@@ -145,6 +158,18 @@ describe("doctor", () => {
       expect(gitCheck?.status).toBe("warn");
       expect(gitCheck?.message).toBe("Git not found");
       expect(gitCheck?.fix).toContain("Install Git");
+    });
+
+    it("reports a missing git identity, not a missing git, and offers no runnable fix", async () => {
+      gitReturns(mockChildProcess, "", "");
+
+      const { runDoctorChecks } = await import("./doctor.js");
+      const gitCheck = runDoctorChecks().find((c) => c.name === "Git config");
+
+      expect(gitCheck?.status).toBe("warn");
+      expect(gitCheck?.message).toBe("Git identity not set: user.name, user.email");
+      expect(gitCheck?.fix).toContain("git config --global user.name");
+      expect(gitCheck?.fixArgs).toBeUndefined();
     });
 
     it("should pass arcana config check with no config file", async () => {
@@ -252,6 +277,19 @@ describe("doctor", () => {
       expect(validityCheck?.status).toBe("warn");
       expect(validityCheck?.message).toContain("1/1 skills have issues");
       expect(validityCheck?.fix).toBe("Run: arcana uninstall skill1");
+      expect(validityCheck?.fixArgs).toEqual(["uninstall", "skill1"]);
+    });
+
+    it("never turns a folder name with shell characters into a runnable fix", async () => {
+      mockFs.existsSync.mockImplementation((path: string) => !path.includes("SKILL.md"));
+      mockFs.readdirSync.mockReturnValue(["x;touch pwned"]);
+      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
+
+      const { runDoctorChecks } = await import("./doctor.js");
+      const validityCheck = runDoctorChecks().find((c) => c.name === "Skill health");
+
+      expect(validityCheck?.fixArgs).toBeUndefined();
+      expect(validityCheck?.fix).toContain("by hand");
     });
   });
 
@@ -263,7 +301,7 @@ describe("doctor", () => {
       });
 
       mockFs.existsSync.mockReturnValue(false);
-      mockChildProcess.execSync.mockReturnValueOnce("Test User\n").mockReturnValueOnce("test@example.com\n");
+      gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
       await doctorCommand({ json: true });
@@ -279,7 +317,7 @@ describe("doctor", () => {
 
     it("should not throw in human mode", async () => {
       mockFs.existsSync.mockReturnValue(false);
-      mockChildProcess.execSync.mockReturnValueOnce("Test User\n").mockReturnValueOnce("test@example.com\n");
+      gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
       await expect(doctorCommand({ json: false })).resolves.not.toThrow();
@@ -287,7 +325,7 @@ describe("doctor", () => {
 
     it("should call banner in human mode", async () => {
       mockFs.existsSync.mockReturnValue(false);
-      mockChildProcess.execSync.mockReturnValueOnce("Test User\n").mockReturnValueOnce("test@example.com\n");
+      gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
       await doctorCommand({ json: false });
@@ -297,7 +335,7 @@ describe("doctor", () => {
 
     it("should not call banner in JSON mode", async () => {
       mockFs.existsSync.mockReturnValue(false);
-      mockChildProcess.execSync.mockReturnValueOnce("Test User\n").mockReturnValueOnce("test@example.com\n");
+      gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
       await doctorCommand({ json: true });
@@ -334,7 +372,7 @@ describe("doctor", () => {
         return 4;
       });
       // Git config
-      mockChildProcess.execSync.mockReturnValueOnce("User\n").mockReturnValueOnce("user@test.com\n");
+      gitReturns(mockChildProcess, "User", "user@test.com");
       mockFsUtils.getDirSize.mockReturnValue(1024);
 
       const { runDoctorChecks } = await import("./doctor.js");
@@ -345,7 +383,7 @@ describe("doctor", () => {
       expect(sessionCheck?.status).toBe("warn");
       expect(sessionCheck?.message).toContain("session files >50 MB");
       expect(sessionCheck?.message).toContain("proj-a");
-      expect(sessionCheck?.fix).toBe("Run: arcana clean --aggressive");
+      expect(sessionCheck?.fix).toBe("Run: arcana clean --claude-data --aggressive");
     });
 
     it("should sort bloated sessions by size, largest first", async () => {
@@ -376,7 +414,7 @@ describe("doctor", () => {
         buf.write("---\n", 0);
         return 4;
       });
-      mockChildProcess.execSync.mockReturnValueOnce("User\n").mockReturnValueOnce("user@test.com\n");
+      gitReturns(mockChildProcess, "User", "user@test.com");
       mockFsUtils.getDirSize.mockReturnValue(1024);
 
       const { runDoctorChecks } = await import("./doctor.js");
@@ -411,7 +449,7 @@ describe("doctor", () => {
         buf.write("---\n", 0);
         return 4;
       });
-      mockChildProcess.execSync.mockReturnValueOnce("User\n").mockReturnValueOnce("user@test.com\n");
+      gitReturns(mockChildProcess, "User", "user@test.com");
       mockFsUtils.getDirSize.mockReturnValue(1024);
 
       const { runDoctorChecks } = await import("./doctor.js");

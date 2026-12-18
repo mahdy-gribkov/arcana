@@ -1,12 +1,11 @@
-import { existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { existsSync } from "node:fs";
+import { readSkillMeta } from "../utils/fs.js";
 import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
-import { atomicWriteSync } from "../utils/atomic.js";
+import { activeFilePath, writeActiveFile } from "../utils/active.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
-import { ACTIVE_FILENAME, CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
+import { CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
 import { ui, banner } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
 import { estimateTokens } from "../utils/tokens.js";
@@ -151,38 +150,15 @@ export function curateForContext(
 }
 
 /**
- * Generate _active.md with curated skill content.
- * Writes to ~/.agents/skills/_active.md.
+ * Refresh the current project's .arcana/active.md after install or uninstall.
+ * Only a project that was curated before (the file exists) is refreshed, so installing from any folder
+ * never creates files in it. Returns null when there was nothing to refresh.
  */
-export function regenerateActive(opts?: { budgetPct?: number; model?: string }): CurationResult {
-  const result = curateForContext(process.cwd(), opts ?? {});
-  const installDir = getInstallDir();
-  if (!existsSync(installDir)) mkdirSync(installDir, { recursive: true });
-
-  const parts: string[] = [];
-  parts.push(`# Active Skills (${result.selected.length})`);
-  parts.push("");
-  parts.push(
-    `Budget: ${result.totalTokens.toLocaleString()} / ${result.budgetTokens.toLocaleString()} tokens (${result.budgetPct}% of context)`,
-  );
-  parts.push(`Curated for project at: ${process.cwd()}`);
-  parts.push(`Generated: ${new Date().toISOString()}`);
-  parts.push("");
-  parts.push("---");
-  parts.push("");
-
-  for (const skill of result.selected) {
-    const content = readSkillContent(skill.name);
-    if (!content) continue;
-    parts.push(content.content);
-    parts.push("");
-    parts.push("---");
-    parts.push("");
-  }
-
-  const activePath = join(installDir, ACTIVE_FILENAME);
-  atomicWriteSync(activePath, parts.join("\n"), 0o644);
-
+export function regenerateActive(opts?: { budgetPct?: number; model?: string }): CurationResult | null {
+  const cwd = process.cwd();
+  if (!existsSync(activeFilePath(cwd))) return null;
+  const result = curateForContext(cwd, opts ?? {});
+  writeActiveFile(cwd, result);
   return result;
 }
 
@@ -217,33 +193,7 @@ export async function curateCommand(opts: {
     return;
   }
 
-  // Write _active.md
-  const installDir = getInstallDir();
-  if (!existsSync(installDir)) mkdirSync(installDir, { recursive: true });
-
-  const parts: string[] = [];
-  parts.push(`# Active Skills (${result.selected.length})`);
-  parts.push("");
-  parts.push(
-    `Budget: ${result.totalTokens.toLocaleString()} / ${result.budgetTokens.toLocaleString()} tokens (${result.budgetPct}% of context)`,
-  );
-  parts.push(`Curated for project at: ${process.cwd()}`);
-  parts.push(`Generated: ${new Date().toISOString()}`);
-  parts.push("");
-  parts.push("---");
-  parts.push("");
-
-  for (const skill of result.selected) {
-    const content = readSkillContent(skill.name);
-    if (!content) continue;
-    parts.push(content.content);
-    parts.push("");
-    parts.push("---");
-    parts.push("");
-  }
-
-  const activePath = join(installDir, ACTIVE_FILENAME);
-  atomicWriteSync(activePath, parts.join("\n"), 0o644);
+  const activePath = writeActiveFile(process.cwd(), result);
 
   if (opts.json) {
     console.log(
@@ -286,7 +236,7 @@ export async function curateCommand(opts: {
 
   console.log();
   console.log(ui.dim(`  Written to: ${activePath}`));
-  console.log(ui.dim("  Agents read this file automatically for project-relevant skills."));
+  console.log(ui.dim("  Agents read it when their config points at it: arcana init writes that reference."));
   console.log();
   /* v8 ignore stop */
 }

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { SKILL_META_FILENAME } from "../constants.js";
 import { getProvider } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
 import { validateSlug } from "../utils/validate.js";
@@ -44,6 +45,7 @@ function readDirRecursive(dir: string): LocalFile[] {
         const stat = lstatSync(fullPath);
         if (stat.isSymbolicLink()) continue;
         const relPath = relPrefix ? `${relPrefix}/${entry}` : entry;
+        if (relPath === SKILL_META_FILENAME) continue; // Arcana's own metadata, never in the remote skill
         if (stat.isDirectory()) {
           queue.push({ fullDir: fullPath, relPrefix: relPath });
         } else {

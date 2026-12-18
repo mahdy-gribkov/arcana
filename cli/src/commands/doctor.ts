@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { ui, banner, suggest } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
@@ -19,7 +19,12 @@ import type { DoctorCheck } from "../types.js";
 import { arcanaHome, claudePath } from "../utils/paths.js";
 import { configPath } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
-import { LARGE_SKILL_KB_THRESHOLD } from "../constants.js";
+import { LARGE_SKILL_KB_THRESHOLD, CLAUDE_AUXILIARY_DIRS, SKILL_NAME_REGEX } from "../constants.js";
+
+/** A fix that is an arcana command: `fix` is the text shown, `fixArgs` the argv the interactive menu runs. */
+function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix" | "fixArgs"> {
+  return { fix: `Run: arcana ${args.join(" ")}`, fixArgs: args };
+}
 
 /** Auto-fix a doctor check. Returns true if fixed. */
 function autoFix(check: DoctorCheck): boolean {
@@ -79,7 +84,7 @@ function checkInstallDir(): DoctorCheck {
       name: "Skills directory",
       status: "warn",
       message: "~/.agents/skills/ not found",
-      fix: "Run: arcana install --all",
+      ...arcanaFix("install", "--all"),
     };
   }
   const skills = listInstalledSkills();
@@ -97,26 +102,21 @@ function checkBrokenSymlinks(): DoctorCheck {
       name: "Symlinks",
       status: "warn",
       message: `${broken}/${symlinks.length} broken symlinks`,
-      fix: "Run: arcana clean",
+      ...arcanaFix("clean", "--yes"),
     };
   }
   return { name: "Symlinks", status: "pass", message: `${symlinks.length} symlinks ok` };
 }
 
+/** A git config value, or "" when unset (`git config --get` exits 1 for an unset key). */
+function gitConfigValue(key: string): string {
+  const result = spawnSync("git", ["config", "--get", key], { encoding: "utf-8" });
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+
 function checkGitConfig(): DoctorCheck {
-  try {
-    const name = execSync("git config user.name", { encoding: "utf-8" }).trim();
-    const email = execSync("git config user.email", { encoding: "utf-8" }).trim();
-    if (!name || !email) {
-      return {
-        name: "Git config",
-        status: "warn",
-        message: "Missing user.name or user.email",
-        fix: 'git config --global user.name "Your Name"',
-      };
-    }
-    return { name: "Git config", status: "pass", message: `${name} <${email}>` };
-  } catch {
+  const version = spawnSync("git", ["--version"], { encoding: "utf-8" });
+  if (version.error || version.status !== 0) {
     return {
       name: "Git config",
       status: "warn",
@@ -124,6 +124,18 @@ function checkGitConfig(): DoctorCheck {
       fix: "Install Git from https://git-scm.com",
     };
   }
+  const name = gitConfigValue("user.name");
+  const email = gitConfigValue("user.email");
+  if (!name || !email) {
+    const missing = [name ? "" : "user.name", email ? "" : "user.email"].filter(Boolean);
+    return {
+      name: "Git config",
+      status: "warn",
+      message: `Git identity not set: ${missing.join(", ")}`,
+      fix: `Set it yourself: ${missing.map((k) => `git config --global ${k} "<your ${k.slice(5)}>"`).join(" && ")}`,
+    };
+  }
+  return { name: "Git config", status: "pass", message: `${name} <${email}>` };
 }
 
 function checkArcanaConfig(): DoctorCheck {
@@ -135,7 +147,7 @@ function checkArcanaConfig(): DoctorCheck {
     JSON.parse(readFileSync(configFile, "utf-8"));
     return { name: "Arcana config", status: "pass", message: "Valid config" };
   } catch {
-    return { name: "Arcana config", status: "fail", message: "Invalid JSON", fix: "Run: arcana config reset" };
+    return { name: "Arcana config", status: "fail", message: "Invalid JSON", ...arcanaFix("config", "reset") };
   }
 }
 
@@ -166,7 +178,7 @@ function checkDiskUsage(): DoctorCheck {
     return {
       name: "Disk usage",
       status: "warn",
-      message: `${mb} MB across ${dirCount} projects (threshold: ${DISK_USAGE_THRESHOLD_MB} MB). Try: arcana clean`,
+      message: `${mb} MB across ${dirCount} projects (threshold: ${DISK_USAGE_THRESHOLD_MB} MB). Preview: arcana clean --claude-data`,
     };
   }
   return { name: "Disk usage", status: "pass", message: `${mb} MB across ${dirCount} projects` };
@@ -208,13 +220,17 @@ function checkSkillValidity(): DoctorCheck {
   }
 
   const details: string[] = [];
-  let fix: string;
+  let fix: Pick<DoctorCheck, "fix" | "fixArgs">;
   if (missingMd.length > 0) {
     details.push(`${missingMd.length} missing SKILL.md (${missingMd.join(", ")})`);
+    // Only names a skill could have are passed to a command; anything else is removed by hand.
+    const removable = missingMd.filter((n) => SKILL_NAME_REGEX.test(n));
     fix =
-      missingMd.length === 1 ? `Run: arcana uninstall ${missingMd[0]}` : `Run: arcana uninstall ${missingMd.join(" ")}`;
+      removable.length === missingMd.length
+        ? arcanaFix("uninstall", ...removable)
+        : { fix: `Remove the folders without SKILL.md from ${dir} by hand` };
   } else {
-    fix = "Run: arcana validate --all --fix";
+    fix = arcanaFix("validate", "--all", "--fix");
   }
   if (badFrontmatter.length > 0) {
     details.push(`${badFrontmatter.length} invalid frontmatter`);
@@ -224,7 +240,7 @@ function checkSkillValidity(): DoctorCheck {
     name: "Skill health",
     status: "warn",
     message: `${invalid}/${total} skills have issues (${details.join("; ")})`,
-    fix,
+    ...fix,
   };
 }
 
@@ -289,7 +305,7 @@ function checkOrphanedProjects(): DoctorCheck {
     name: "Orphaned projects",
     status: "warn",
     message: `${orphans.length} orphaned project dirs (${totalMB} MB). Source code no longer exists.`,
-    fix: "Run: arcana clean",
+    ...arcanaFix("clean", "--claude-data"),
   };
 }
 
@@ -324,17 +340,16 @@ function checkSessionBloat(): DoctorCheck {
     name: "Session bloat",
     status: "warn",
     message: `${bloated.length} session files >50 MB (${totalMB} MB total). Largest: ${top.project} (${top.sizeMB.toFixed(0)} MB)`,
-    fix: "Run: arcana clean --aggressive",
+    ...arcanaFix("clean", "--claude-data", "--aggressive"),
   };
 }
 
 function checkAuxiliaryBloat(): DoctorCheck {
   const claudeDir = claudePath();
-  const dirs = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
   let totalMB = 0;
   const bloated: string[] = [];
 
-  for (const dirName of dirs) {
+  for (const dirName of CLAUDE_AUXILIARY_DIRS) {
     const dir = join(claudeDir, dirName);
     if (!existsSync(dir)) continue;
     const sizeMB = getDirSize(dir) / (1024 * 1024);
@@ -350,7 +365,7 @@ function checkAuxiliaryBloat(): DoctorCheck {
     name: "Auxiliary data",
     status: "warn",
     message: `${totalMB.toFixed(0)} MB in temp directories${bloated.length > 0 ? `. Bloated: ${bloated.join(", ")}` : ""}`,
-    fix: "Run: arcana clean",
+    ...arcanaFix("clean", "--claude-data"),
   };
 }
 

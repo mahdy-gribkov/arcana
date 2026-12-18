@@ -28,18 +28,14 @@ export async function checkHealth(): Promise<void> {
       return;
     }
 
-    const fixChecks = checks.filter((c) => c.fix && c.status !== "pass");
+    // Only fixes that are arcana commands are offered; the rest (git identity, installing Node) stay advice.
+    const fixChecks = checks.filter((c) => c.fixArgs && c.status !== "pass");
     if (fixChecks.length === 0) return;
-
-    const fixOptions = fixChecks.map((c) => {
-      const cmd = c.fix!.replace(/^Run:\s*/, "");
-      return { value: cmd, label: `Run: ${cmd}`, hint: c.name };
-    });
 
     const fixAction = await p.select({
       message: "Run a fix?",
       options: [
-        ...fixOptions,
+        ...fixChecks.map((c, i) => ({ value: String(i), label: c.fix!, hint: c.name })),
         { value: "__recheck", label: "Re-check now" },
         { value: "__back", label: "Back to menu" },
       ],
@@ -49,18 +45,14 @@ export async function checkHealth(): Promise<void> {
     if (fixAction === "__back") return;
     if (fixAction === "__recheck") continue;
 
-    const cmd = fixAction as string;
-    const SAFE_PREFIXES = ["arcana ", "git config "];
-    if (!SAFE_PREFIXES.some((pre) => cmd.startsWith(pre))) {
-      p.log.warn(`Skipped unsafe command: ${cmd}`);
-    } else {
-      p.log.info(chalk.dim(`Running: ${cmd}`));
-      try {
-        const { execSync } = await import("node:child_process");
-        execSync(cmd, { stdio: "inherit" });
-      } catch {
-        // Non-zero exit expected for some commands
-      }
+    const args = fixChecks[Number(fixAction)]!.fixArgs!;
+    p.log.info(chalk.dim(`Running: arcana ${args.join(" ")}`));
+    try {
+      // Re-run this CLI's own entry script with an argv array: no shell, so no name is ever interpreted.
+      const { execFileSync } = await import("node:child_process");
+      execFileSync(process.execPath, [process.argv[1]!, ...args], { stdio: "inherit" });
+    } catch {
+      // The child already printed its error through the inherited stdio; the loop re-checks either way.
     }
     // Loop continues, re-runs checks automatically
   }

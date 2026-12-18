@@ -32,19 +32,21 @@ export async function mcpCommand(
     const { installMcpServer } = await import("../mcp/install.js");
     const tool = (opts.tool ?? "claude") as "claude" | "cursor";
     const result = installMcpServer(name, tool, process.cwd());
+    if (!result.installed) process.exitCode = 1;
     if (opts.json) {
       console.log(JSON.stringify(result));
       return;
     }
-    /* v8 ignore start */
-    if (result.installed) {
-      console.log(`${ui.success("[OK]")} ${name} configured in ${result.path}`);
-      if (result.error) console.log(ui.dim(`  Note: ${result.error}`));
-    } else {
-      console.log(`${ui.warn("[!!]")} ${result.error}`);
+    if (!result.installed) {
+      console.error(`${ui.error("[XX]")} ${result.error}`);
+      return;
+    }
+    console.log(`${ui.success("[OK]")} ${name} configured in ${result.path}`);
+    if (result.error) console.log(ui.dim(`  Note: ${result.error}`));
+    for (const key of result.envKeys ?? []) {
+      console.log(ui.dim(`  Set ${key} in the environment that starts ${tool}; the config only references it.`));
     }
     return;
-    /* v8 ignore stop */
   }
 
   if (action === "remove") {
@@ -54,7 +56,16 @@ export async function mcpCommand(
     }
     const { removeMcpServer } = await import("../mcp/install.js");
     const tool = (opts.tool ?? "claude") as "claude" | "cursor";
-    const ok = removeMcpServer(name, tool, process.cwd());
+    let ok: boolean;
+    try {
+      ok = removeMcpServer(name, tool, process.cwd());
+    } catch (err) {
+      process.exitCode = 1;
+      const error = err instanceof Error ? err.message : String(err);
+      if (opts.json) console.log(JSON.stringify({ removed: false, name, error }));
+      else console.error(`${ui.error("[XX]")} ${error}`);
+      return;
+    }
     if (opts.json) {
       console.log(JSON.stringify({ removed: ok, name }));
       return;
@@ -68,7 +79,16 @@ export async function mcpCommand(
   if (action === "status") {
     const { listConfiguredServers } = await import("../mcp/install.js");
     const tool = (opts.tool ?? "claude") as "claude" | "cursor";
-    const servers = listConfiguredServers(tool, process.cwd());
+    let servers: string[];
+    try {
+      servers = listConfiguredServers(tool, process.cwd());
+    } catch (err) {
+      process.exitCode = 1;
+      const error = err instanceof Error ? err.message : String(err);
+      if (opts.json) console.log(JSON.stringify({ tool, servers: [], error }));
+      else console.error(`${ui.error("[XX]")} ${error}`);
+      return;
+    }
     if (opts.json) {
       console.log(JSON.stringify({ tool, servers }));
       return;

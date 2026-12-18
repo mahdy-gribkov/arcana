@@ -47,7 +47,7 @@ Then, in a project:
 ```bash
 arcana init          # detect the project and write the agent config files
 arcana install go-dev testing security-review
-arcana curate        # pick the installed skills that fit your token budget
+arcana curate        # write .arcana/active.md in this project: the skills that fit it and your token budget
 ```
 
 The CLI installs skills to `~/.agents/skills/` and `arcana init` writes the config file each agent reads, which points

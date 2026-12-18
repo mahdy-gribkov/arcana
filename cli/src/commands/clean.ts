@@ -15,10 +15,13 @@ interface CleanResult {
   failedSymlinks?: string[];
 }
 
-import { STALE_PROJECT_DAYS, AGENT_LOG_MAX_AGE_DAYS, MAIN_LOG_MAX_AGE_DAYS } from "../constants.js";
+import {
+  STALE_PROJECT_DAYS,
+  AGENT_LOG_MAX_AGE_DAYS,
+  MAIN_LOG_MAX_AGE_DAYS,
+  CLAUDE_AUXILIARY_DIRS,
+} from "../constants.js";
 import { arcanaPath, claudePath } from "../utils/paths.js";
-
-const AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
 
 function purgeDir(dir: string, dryRun: boolean): number {
   if (!existsSync(dir)) return 0;
@@ -40,8 +43,16 @@ function isAgentLog(filename: string): boolean {
   return filename.startsWith("agent-") && filename.endsWith(".jsonl");
 }
 
+/**
+ * Plan, and with --yes run, a cleanup.
+ * Default scope is Arcana's own data: broken skill symlinks in ~/.claude/skills and ~/.arcana/cache.
+ * Claude Code's data (~/.claude/projects transcripts, session logs, file-history, debug, todos, plans)
+ * belongs to Claude Code and is planned only with --claude-data. Nothing is deleted without --yes.
+ */
 export async function cleanCommand(opts: {
+  yes?: boolean;
   dryRun?: boolean;
+  claudeData?: boolean;
   aggressive?: boolean;
   keepDays?: number;
   trim?: boolean;
@@ -109,20 +120,24 @@ export async function cleanCommand(opts: {
     /* v8 ignore stop */
   }
 
-  /* v8 ignore start */
-  if (!opts.json) banner();
-  /* v8 ignore stop */
+  if (!opts.claudeData && (opts.aggressive || opts.keepDays !== undefined)) {
+    const error = "--aggressive and --keep-days apply to Claude Code session logs; add --claude-data.";
+    process.exitCode = 1;
+    if (opts.json) console.log(JSON.stringify({ error }));
+    else console.error(`${ui.error("[XX]")} ${error}`);
+    return;
+  }
 
-  const dryRun = opts.dryRun ?? false;
+  if (!opts.json) banner();
+
+  const dryRun = opts.dryRun === true || opts.yes !== true;
   const aggressive = opts.aggressive ?? false;
   const keepDays = opts.keepDays ?? MAIN_LOG_MAX_AGE_DAYS;
   const agentKeepDays = aggressive ? 0 : AGENT_LOG_MAX_AGE_DAYS;
   const mainKeepDays = aggressive ? 0 : keepDays;
 
-  /* v8 ignore start */
-  if (dryRun && !opts.json) console.log(ui.warn("  DRY RUN - no files will be deleted\n"));
-  if (aggressive && !opts.json) console.log(ui.warn("  AGGRESSIVE MODE - all session logs will be targeted\n"));
-  /* v8 ignore stop */
+  if (dryRun && !opts.json) console.log(ui.warn("  Preview only: nothing is deleted without --yes\n"));
+  if (aggressive && !opts.json) console.log(ui.warn("  Aggressive: every Claude Code session log is targeted\n"));
 
   const result: CleanResult = {
     dryRun,
@@ -161,9 +176,71 @@ export async function cleanCommand(opts: {
   /* v8 ignore next */
   if (result.removedSymlinks.length === 0 && !opts.json) console.log(ui.dim("    No broken symlinks"));
 
-  // 2. Clean orphaned + stale project dirs
+  // 2-4. Claude Code's own data, only when asked by name
+  if (opts.claudeData) cleanClaudeData(result, { dryRun, agentKeepDays, mainKeepDays, aggressive, json: opts.json });
+
+  // 5. Arcana disk cache
   /* v8 ignore next */
-  if (!opts.json) console.log(ui.bold("\n  Project Data"));
+  if (!opts.json) console.log(ui.bold("\n  Arcana Cache"));
+  const cacheDir = arcanaPath("cache");
+  if (existsSync(cacheDir)) {
+    for (const file of readdirSync(cacheDir)) {
+      const full = join(cacheDir, file);
+      let size: number;
+      try {
+        size = statSync(full).size;
+        if (!dryRun) rmSync(full, { force: true });
+      } catch {
+        continue;
+      }
+      result.reclaimedBytes += size;
+      /* v8 ignore next */
+      if (!opts.json) console.log(`    ${ui.dim("Remove:")} ${file}`);
+      result.removedCacheFiles.push(file);
+      result.actions++;
+    }
+  }
+  /* v8 ignore next */
+  if (result.removedCacheFiles.length === 0 && !opts.json) console.log(ui.dim("    Empty"));
+
+  if (failedSymlinks.length > 0) result.failedSymlinks = failedSymlinks;
+
+  if (opts.json) {
+    console.log(
+      JSON.stringify(
+        {
+          ...result,
+          reclaimedMB: Number((result.reclaimedBytes / (1024 * 1024)).toFixed(1)),
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+
+  console.log();
+  const mb = (result.reclaimedBytes / (1024 * 1024)).toFixed(1);
+  if (result.actions === 0) {
+    console.log(ui.success("  Nothing to clean."));
+  } else if (dryRun) {
+    console.log(`  ${result.actions} items, ${mb} MB. Run again with --yes to delete them.`);
+  } else {
+    console.log(ui.success(`  Removed ${result.actions} items, reclaimed ${mb} MB.`));
+  }
+  if (!opts.claudeData) {
+    console.log(ui.dim("  Claude Code transcripts and logs were not checked; add --claude-data to include them."));
+  }
+  console.log();
+}
+
+function cleanClaudeData(
+  result: CleanResult,
+  opts: { dryRun: boolean; agentKeepDays: number; mainKeepDays: number; aggressive: boolean; json?: boolean },
+): void {
+  const { dryRun, agentKeepDays, mainKeepDays, aggressive } = opts;
+  /* v8 ignore next */
+  if (!opts.json) console.log(ui.bold("\n  Claude Code Project Data"));
   const projectsDir = claudePath("projects");
   if (existsSync(projectsDir)) {
     for (const entry of readdirSync(projectsDir)) {
@@ -309,7 +386,7 @@ export async function cleanCommand(opts: {
   /* v8 ignore next */
   if (!opts.json) console.log(ui.bold("\n  Auxiliary Data"));
   const claudeDir = claudePath();
-  for (const dirName of AUXILIARY_DIRS) {
+  for (const dirName of CLAUDE_AUXILIARY_DIRS) {
     const dir = join(claudeDir, dirName);
     if (!existsSync(dir)) continue;
     const size = getDirSize(dir);
@@ -324,49 +401,4 @@ export async function cleanCommand(opts: {
   }
   /* v8 ignore next */
   if (result.purgedDirs.length === 0 && !opts.json) console.log(ui.dim("    All clean"));
-
-  // 6. Clean disk cache
-  const cacheDir = arcanaPath("cache");
-  if (existsSync(cacheDir)) {
-    for (const file of readdirSync(cacheDir)) {
-      if (!dryRun) {
-        try {
-          rmSync(join(cacheDir, file), { force: true });
-        } catch {
-          continue;
-        }
-      }
-      result.removedCacheFiles.push(file);
-      result.actions++;
-    }
-  }
-
-  if (failedSymlinks.length > 0) result.failedSymlinks = failedSymlinks;
-
-  // Output
-  if (opts.json) {
-    console.log(
-      JSON.stringify(
-        {
-          ...result,
-          reclaimedMB: Number((result.reclaimedBytes / (1024 * 1024)).toFixed(1)),
-        },
-        null,
-        2,
-      ),
-    );
-    return;
-  }
-
-  /* v8 ignore start */
-  console.log();
-  const mb = (result.reclaimedBytes / (1024 * 1024)).toFixed(1);
-  const verb = dryRun ? "Would reclaim" : "Reclaimed";
-  if (result.actions > 1) {
-    console.log(ui.success(`  ${result.actions} items cleaned. ${verb} ${mb} MB.`));
-  } else {
-    console.log(ui.success("  Nothing to clean."));
-  }
-  console.log();
-  /* v8 ignore stop */
 }

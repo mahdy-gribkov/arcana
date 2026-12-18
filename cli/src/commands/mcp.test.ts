@@ -56,6 +56,7 @@ describe("mcpCommand", () => {
     consoleLogSpy.mockRestore();
     consoleErrorSpy.mockRestore();
     processExitSpy.mockRestore();
+    process.exitCode = undefined;
     vi.resetModules();
   });
 
@@ -161,5 +162,42 @@ describe("mcpCommand", () => {
 
     expect(consoleErrorSpy).toHaveBeenCalledWith("Usage: arcana mcp <list|install|remove|status> [name]");
     expect(processExitSpy).toHaveBeenCalledWith(1);
+  });
+
+  // --- failures abort with a clear error and exit 1 ---
+
+  it("install failure prints the error and sets exit code 1", async () => {
+    installMcpServerMock.mockReturnValue({
+      installed: false,
+      path: "/h/.claude.json",
+      error: "/h/.claude.json is not valid JSON",
+    });
+    const { mcpCommand } = await import("./mcp.js");
+    await mcpCommand("install", "memory", {});
+    expect(consoleErrorSpy.mock.calls[0][0]).toContain("is not valid JSON");
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("install success names the env var to export", async () => {
+    installMcpServerMock.mockReturnValue({ installed: true, path: "/h/.claude.json", envKeys: ["CONTEXT7_API_KEY"] });
+    const { mcpCommand } = await import("./mcp.js");
+    await mcpCommand("install", "context7", {});
+    expect(consoleLogSpy.mock.calls.flat().join("\n")).toContain("Set CONTEXT7_API_KEY");
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it("remove and status report an unreadable config and exit 1", async () => {
+    removeMcpServerMock.mockImplementation(() => {
+      throw new Error("bad json");
+    });
+    listConfiguredServersMock.mockImplementation(() => {
+      throw new Error("bad json");
+    });
+    const { mcpCommand } = await import("./mcp.js");
+    await mcpCommand("remove", "context7", { json: true });
+    expect(JSON.parse(consoleLogSpy.mock.calls[0][0])).toEqual({ removed: false, name: "context7", error: "bad json" });
+    await mcpCommand("status", undefined, {});
+    expect(consoleErrorSpy.mock.calls.flat().join("\n")).toContain("bad json");
+    expect(process.exitCode).toBe(1);
   });
 });

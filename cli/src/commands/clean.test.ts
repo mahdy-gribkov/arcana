@@ -58,7 +58,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -78,7 +78,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -98,7 +98,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -118,7 +118,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true, aggressive: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true, aggressive: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -133,7 +133,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true, keepDays: 10 });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true, keepDays: 10 });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -151,7 +151,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -169,7 +169,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: false });
+    await cleanCommand({ json: true, yes: true, claudeData: true });
 
     expect(existsSync(join(projDir, "agent-old.jsonl"))).toBe(false);
     expect(existsSync(join(projDir, "main-keep.jsonl"))).toBe(true);
@@ -185,7 +185,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: false });
+    await cleanCommand({ json: true, yes: true, claudeData: true });
 
     expect(existsSync(join(cacheDir, "cached.json"))).toBe(false);
 
@@ -196,10 +196,11 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ dryRun: true });
+    await cleanCommand({ claudeData: true, dryRun: true });
 
     const output = spy.mock.calls.map((c) => String(c[0])).join("\n");
-    expect(output).toContain("DRY RUN");
+    expect(output).toContain("Preview only");
+    expect(output).toContain("--yes");
 
     spy.mockRestore();
   });
@@ -220,7 +221,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: false });
+    await cleanCommand({ json: true, yes: true, claudeData: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -244,7 +245,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -267,7 +268,7 @@ describe("cleanCommand", () => {
     const { cleanCommand } = await import("./clean.js");
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    await cleanCommand({ json: true, dryRun: true });
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -304,7 +305,7 @@ describe("cleanCommand", () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     // Run with dryRun=false - both old agent logs should appear in output even if one fails
-    await cleanCommand({ json: true, dryRun: false });
+    await cleanCommand({ json: true, yes: true, claudeData: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
@@ -325,12 +326,70 @@ describe("cleanCommand", () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     // Even if one cache file fails to delete, the other should still be listed
-    await cleanCommand({ json: true, dryRun: false });
+    await cleanCommand({ json: true, yes: true, claudeData: true });
 
     const output = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(output);
     expect(parsed.removedCacheFiles.length).toBe(2);
 
     spy.mockRestore();
+  });
+});
+
+describe("cleanCommand safety defaults", () => {
+  async function run(opts: Parameters<typeof import("./clean.js").cleanCommand>[0]) {
+    const { cleanCommand } = await import("./clean.js");
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    await cleanCommand({ json: true, ...opts });
+    const out = JSON.parse(spy.mock.calls.at(-1)![0] as string);
+    spy.mockRestore();
+    return out;
+  }
+
+  it("previews without deleting when --yes is not given", async () => {
+    const projDir = createProjectWithLogs("-tmp-gone", [{ name: "a.jsonl", content: "x", daysOld: 400 }]);
+    const cacheDir = join(tempHome, ".arcana", "cache");
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(join(cacheDir, "c.json"), "{}");
+
+    const out = await run({ claudeData: true });
+    expect(out.dryRun).toBe(true);
+    expect(out.removedSessionLogs.length).toBeGreaterThan(0);
+    expect(existsSync(join(projDir, "a.jsonl"))).toBe(true);
+    expect(existsSync(join(cacheDir, "c.json"))).toBe(true);
+  });
+
+  it("never plans or touches Claude Code transcripts without --claude-data, even with --yes", async () => {
+    const projDir = createProjectWithLogs("-tmp-gone", [
+      { name: "a.jsonl", content: "x", daysOld: 400 },
+      { name: "agent-1.jsonl", content: "x", daysOld: 400 },
+    ]);
+    mkdirSync(join(tempHome, ".claude", "debug"), { recursive: true });
+    writeFileSync(join(tempHome, ".claude", "debug", "d.txt"), "data");
+
+    const out = await run({ yes: true });
+    expect(out.dryRun).toBe(false);
+    expect(out.removedSessionLogs).toEqual([]);
+    expect(out.removedProjects).toEqual([]);
+    expect(out.purgedDirs).toEqual([]);
+    expect(existsSync(join(projDir, "a.jsonl"))).toBe(true);
+    expect(existsSync(join(projDir, "agent-1.jsonl"))).toBe(true);
+    expect(existsSync(join(tempHome, ".claude", "debug", "d.txt"))).toBe(true);
+  });
+
+  it("deletes Arcana's cache with --yes", async () => {
+    const cacheDir = join(tempHome, ".arcana", "cache");
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(join(cacheDir, "c.json"), "{}");
+    const out = await run({ yes: true });
+    expect(out.removedCacheFiles).toEqual(["c.json"]);
+    expect(existsSync(join(cacheDir, "c.json"))).toBe(false);
+  });
+
+  it("rejects session-log options without --claude-data", async () => {
+    const out = await run({ aggressive: true, yes: true });
+    expect(out.error).toContain("--claude-data");
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 });

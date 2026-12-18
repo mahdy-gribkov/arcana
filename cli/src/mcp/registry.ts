@@ -1,4 +1,8 @@
-/** Built-in registry of recommended MCP servers. */
+/**
+ * Built-in registry of recommended MCP servers.
+ * Every npx package is pinned to an exact version checked with `npm view <pkg>@<ver> version`,
+ * so `npx -y` never resolves a name or version nobody reviewed.
+ */
 export interface McpServerDef {
   name: string;
   description: string;
@@ -12,20 +16,20 @@ export const MCP_REGISTRY: McpServerDef[] = [
     name: "context7",
     description: "Live version-specific documentation from source repos (Upstash)",
     command: "npx",
-    args: ["-y", "@upstash/context7-mcp"],
+    args: ["-y", "@upstash/context7-mcp@4.9.14"],
     envKeys: ["CONTEXT7_API_KEY"],
   },
   {
     name: "filesystem",
-    description: "File system operations for AI agents (Anthropic)",
+    description: "File system operations for AI agents (Model Context Protocol reference server)",
     command: "npx",
-    args: ["-y", "@anthropic/mcp-filesystem"],
+    args: ["-y", "@modelcontextprotocol/server-filesystem@2.4.3"],
   },
   {
     name: "memory",
-    description: "Persistent key-value memory for agents (Anthropic)",
+    description: "Persistent knowledge-graph memory for agents (Model Context Protocol reference server)",
     command: "npx",
-    args: ["-y", "@anthropic/mcp-memory"],
+    args: ["-y", "@modelcontextprotocol/server-memory@2.2.3"],
   },
 ];
 

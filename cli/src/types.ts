@@ -79,5 +79,8 @@ export interface DoctorCheck {
   name: string;
   status: "pass" | "warn" | "fail";
   message: string;
+  /** Text shown to the user. */
   fix?: string;
+  /** Present only when the fix is an arcana command: its argv, run without a shell by the interactive menu. */
+  fixArgs?: string[];
 }

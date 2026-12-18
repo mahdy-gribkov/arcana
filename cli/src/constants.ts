@@ -2,6 +2,8 @@
 export const AGENT_LOG_MAX_AGE_DAYS = 7;
 export const MAIN_LOG_MAX_AGE_DAYS = 30;
 export const STALE_PROJECT_DAYS = 90;
+/** Claude Code scratch folders under ~/.claude that `clean --claude-data` purges and `doctor` sizes. */
+export const CLAUDE_AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
 export const PRUNE_DEFAULT_DAYS = 14;
 export const PRUNE_SIZE_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10 MB
 export const PRUNE_KEEP_NEWEST = 3;
@@ -13,7 +15,9 @@ export const CONTEXT_WINDOW_TOKENS = 200_000;
 // Progressive disclosure
 export const INDEX_FILENAME = "_index.md";
 export const LOADED_FILENAME = "_loaded.md";
-export const ACTIVE_FILENAME = "_active.md";
+/** Per-project folder for Arcana's generated output (see utils/active.ts). */
+export const PROJECT_OUTPUT_DIR = ".arcana";
+export const ACTIVE_FILENAME = "active.md";
 /** Install metadata Arcana writes into each skill folder; not skill content, so never hashed. */
 export const SKILL_META_FILENAME = ".arcana-meta.json";
 
