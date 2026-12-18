@@ -2,8 +2,9 @@
 
 import { run } from "./cli.js";
 
+// Ctrl+C ends the line on stderr: stdout carries JSON-RPC under `arcana mcp` and JSON under --json.
 process.on("SIGINT", () => {
-  console.log();
+  process.stderr.write("\n");
   process.exit(130);
 });
 
