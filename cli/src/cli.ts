@@ -1,13 +1,10 @@
-import { createRequire } from "node:module";
 import { Command, Help, InvalidArgumentError, Option } from "commander";
 import { ui, colorLevel, printError, TAGLINE, bannerLines } from "./utils/ui.js";
 import { COMMANDS, commandName } from "./command-defs.js";
+import { CLI_VERSION } from "./constants.js";
 import { buildCustomHelp } from "./utils/help.js";
 import { CliError } from "./utils/errors.js";
 import { HttpError, RateLimitError } from "./utils/http.js";
-
-const require = createRequire(import.meta.url);
-const pkg = require("../package.json") as { version: string };
 
 /**
  * The one parser for whole-number options. Commander calls it as (value, previous), so it never reads a
@@ -50,12 +47,12 @@ function outputFor(helpCommand: string) {
 export function createCli(): Command {
   const program = new Command();
 
-  program.name("arcana").description(TAGLINE).version(pkg.version);
+  program.name("arcana").description(TAGLINE).version(CLI_VERSION);
   program.configureOutput(outputFor("arcana --help"));
   program.configureHelp({
     formatHelp: (cmd, helper) =>
       cmd === program
-        ? buildCustomHelp(pkg.version, process.stdout.isTTY === true)
+        ? buildCustomHelp(CLI_VERSION, process.stdout.isTTY === true)
         : Help.prototype.formatHelp.call(helper, cmd, helper),
     styleTitle: (str) => ui.bold(str),
   });
@@ -91,10 +88,10 @@ export function createCli(): Command {
 async function runBare(): Promise<void> {
   const { isInteractive } = await import("./utils/prompt.js");
   if (!isInteractive()) {
-    console.log(buildCustomHelp(pkg.version, false));
+    console.log(buildCustomHelp(CLI_VERSION, false));
     return;
   }
-  console.log(bannerLines(pkg.version).join("\n"));
+  console.log(bannerLines(CLI_VERSION).join("\n"));
   const { isFirstRun, showWelcome, markInitialized } = await import("./utils/help.js");
   if (isFirstRun()) {
     showWelcome();
