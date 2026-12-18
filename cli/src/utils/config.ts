@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { ArcanaConfig, ProviderConfig } from "../types.js";
 import { ui } from "./ui.js";
@@ -123,6 +123,24 @@ export function saveConfig(config: ArcanaConfig): void {
   ensureArcanaDir();
   atomicWriteSync(configPath(), JSON.stringify(config, null, 2) + "\n");
   _cache = null; // Invalidate cache on write
+}
+
+/**
+ * Replace the config file with the defaults: the old file is kept beside it as config.json.bak (an atomic
+ * rename), then the defaults are written atomically, owner-only. Returns the backup path, or null when there
+ * was no file. Environment overrides are not written: they stay overrides.
+ */
+export function resetConfigToDefaults(): string | null {
+  ensureArcanaDir();
+  const file = configPath();
+  let backup: string | null = null;
+  if (existsSync(file)) {
+    backup = `${file}.bak`;
+    renameSync(file, backup);
+  }
+  atomicWriteSync(file, JSON.stringify(cloneConfig(DEFAULT_CONFIG), null, 2) + "\n");
+  _cache = null;
+  return backup;
 }
 
 /** Clear the config cache. Call from tests to ensure isolated state. */

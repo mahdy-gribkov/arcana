@@ -8,7 +8,6 @@ import {
   closeSync,
   mkdirSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -16,8 +15,8 @@ import { ui, banner, suggest } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
-import { arcanaHome, claudePath } from "../utils/paths.js";
-import { configPath } from "../utils/config.js";
+import { claudePath } from "../utils/paths.js";
+import { configPath, resetConfigToDefaults } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
 import { LARGE_SKILL_KB_THRESHOLD, CLAUDE_AUXILIARY_DIRS, SKILL_NAME_REGEX } from "../constants.js";
 
@@ -50,10 +49,7 @@ function autoFix(check: DoctorCheck): boolean {
         return broken.length > 0;
       }
       case "Arcana config": {
-        const configFile = configPath();
-        const dir = arcanaHome();
-        if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-        writeFileSync(configFile, JSON.stringify({ defaultProvider: "arcana", providers: [] }, null, 2));
+        resetConfigToDefaults();
         return true;
       }
       default:
