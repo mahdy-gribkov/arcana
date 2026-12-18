@@ -24,3 +24,19 @@ describe("skill name lists match skills/", () => {
     expect([...suggested].filter((name) => !repoSkills.includes(name))).toEqual([]);
   });
 });
+
+describe("category lookups", () => {
+  it("getCategoryFor names the category, or undefined", async () => {
+    const { getCategoryFor } = await import("./categories.js");
+    expect(getCategoryFor("ts-dev")).toBe("Languages & Frameworks");
+    expect(getCategoryFor("no-such-skill")).toBeUndefined();
+  });
+
+  it("getRelatedSkills returns same-category skills that are not installed, capped", async () => {
+    const { getRelatedSkills } = await import("./categories.js");
+    const related = getRelatedSkills("ts-dev", 2);
+    expect(related.length).toBeLessThanOrEqual(2);
+    expect(related).not.toContain("ts-dev");
+    expect(getRelatedSkills("no-such-skill")).toEqual([]);
+  });
+});

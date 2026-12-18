@@ -67,7 +67,7 @@ export async function showInteractiveMenu(): Promise<void> {
   // Main loop
   while (true) {
     const installedCount = listInstalledSkills().length;
-    const options = buildMenuOptions(installedCount, availableCount);
+    const options = buildMenuOptions(installedCount);
 
     const selected = await p.select({
       message: "What would you like to do?",

@@ -35,7 +35,7 @@ export function getTotalTokenBudget(): {
   return { totalKB, totalTokens, count: names.length, skills };
 }
 
-export function buildMenuOptions(installedCount: number, _availableCount: number) {
+export function buildMenuOptions(installedCount: number) {
   const isNew = installedCount === 0;
   const options: { value: string; label: string; hint?: string }[] = [];
 
