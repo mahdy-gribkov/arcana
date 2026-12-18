@@ -5,12 +5,10 @@ let cancelled = false;
 vi.mock("@clack/prompts", () => ({ cancel, isCancel: () => cancelled }));
 const clearProviderCache = vi.fn();
 vi.mock("../registry.js", () => ({ clearProviderCache }));
-vi.mock("../utils/installed.js", () => ({ listInstalledSkills: () => ["ts-dev", "testing"] }));
-vi.mock("../utils/tokens.js", () => ({
-  skillTokenEstimate: (name: string) => (name === "ts-dev" ? { tokens: 900, kb: 3 } : { tokens: 300, kb: 1 }),
-}));
 
-const { handleCancel, truncate, getTotalTokenBudget, buildMenuOptions } = await import("./helpers.js");
+const helpers = await import("./helpers.js");
+const handleCancel: typeof helpers.handleCancel = helpers.handleCancel;
+const { truncate, buildMenuOptions } = helpers;
 
 describe("interactive helpers", () => {
   beforeEach(() => {
@@ -33,18 +31,6 @@ describe("interactive helpers", () => {
   it("truncate adds an ellipsis past the limit", () => {
     expect(truncate("abcdef", 3)).toBe("abc...");
     expect(truncate("abc", 3)).toBe("abc");
-  });
-
-  it("getTotalTokenBudget sums and sorts by tokens", () => {
-    expect(getTotalTokenBudget()).toEqual({
-      totalKB: 4,
-      totalTokens: 1200,
-      count: 2,
-      skills: [
-        { name: "ts-dev", tokens: 900, kb: 3 },
-        { name: "testing", tokens: 300, kb: 1 },
-      ],
-    });
   });
 
   it("buildMenuOptions leads with Get Started for a new user and with Your skills otherwise", () => {

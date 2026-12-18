@@ -185,7 +185,7 @@ describe("addProvider", () => {
 
     const written = mockFs.__getFile(CONFIG_PATH);
     const parsed = parseJson(written!);
-    expect(parsed.providers.some((p: { name: string }) => p.name === "custom")).toBe(true);
+    expect(parsed.providers?.some((p) => Object.is(p.name, "custom"))).toBe(true);
   });
 
   it("updates existing provider", () => {
@@ -200,9 +200,9 @@ describe("addProvider", () => {
 
     const written = mockFs.__getFile(CONFIG_PATH);
     const parsed = parseJson(written!);
-    const arcana = parsed.providers.find((p: { name: string }) => p.name === "arcana");
-    expect(arcana.url).toBe("new/url");
-    expect(arcana.enabled).toBe(false);
+    const arcana = parsed.providers?.find((p) => Object.is(p.name, "arcana"));
+    expect(arcana?.url).toBe("new/url");
+    expect(arcana?.enabled).toBe(false);
   });
 });
 
@@ -222,7 +222,7 @@ describe("removeProvider", () => {
 
     const written = mockFs.__getFile(CONFIG_PATH);
     const parsed = parseJson(written!);
-    expect(parsed.providers.some((p: { name: string }) => p.name === "custom")).toBe(false);
+    expect(parsed.providers?.some((p) => Object.is(p.name, "custom"))).toBe(false);
   });
 
   it("returns false for nonexistent provider", () => {

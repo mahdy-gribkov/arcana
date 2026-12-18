@@ -62,7 +62,7 @@ describe("completionsCommand", () => {
     completionsCommand("bash", { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledTimes(1);
-    const parsed = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const parsed = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(parsed).toHaveProperty("shell", "bash");
     expect(parsed).toHaveProperty("script");
     expect(parsed.script).toContain("-F _arcana_completions arcana");
@@ -88,9 +88,9 @@ describe("completionsCommand", () => {
     expect(parsed).toHaveProperty("supported");
   });
 
-  it("every shell lists exactly the registered commands and their visible flags", async () => {
+  it("every shell lists exactly the registered commands and their flags", async () => {
     const { completionsCommand, completionModel } = await import("./completions.js");
-    const { getCommandNames, COMMANDS } = await import("../command-defs.js");
+    const { getCommandNames } = await import("../command-defs.js");
     expect(completionModel().map((c) => c.name)).toEqual(getCommandNames());
     for (const shell of ["bash", "zsh", "fish"]) {
       consoleLogSpy.mockClear();
@@ -101,12 +101,6 @@ describe("completionsCommand", () => {
       if (shell === "zsh") expect(script.match(/^ {4}'[a-z]+:/gm)).toHaveLength(getCommandNames().length);
       if (shell === "fish") expect(script.match(/__fish_use_subcommand/g)).toHaveLength(getCommandNames().length);
       expect(script).toContain("dry-run");
-    }
-    const hidden = COMMANDS.flatMap((d) => (d.options ?? []).filter((o) => o.hidden).map((o) => [d, o] as const));
-    expect(hidden.length).toBeGreaterThan(0);
-    for (const [def, opt] of hidden) {
-      const flags = completionModel().find((c) => c.name === def.command.split(" ")[0])!.flags;
-      expect(flags.some((f) => opt.flags.includes(`--${f.long}`))).toBe(false);
     }
   });
 });

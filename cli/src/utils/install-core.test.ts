@@ -65,7 +65,7 @@ describe("install-core", () => {
     it("proceeds when no conflicts found", () => {
       const result = preInstallConflictCheck(
         "test",
-        { name: "test", version: "1.0.0", description: "Test", tags: [], verified: false },
+        { name: "test", version: "1.0.0", description: "Test", source: "test", tags: [], verified: false },
         [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }],
       );
       expect(result.proceed).toBe(true);
@@ -99,7 +99,7 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const result = mod.preInstallConflictCheck(
         "test",
-        { name: "test", version: "1.0.0", description: "Test", tags: [], verified: false },
+        { name: "test", version: "1.0.0", description: "Test", source: "test", tags: [], verified: false },
         [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }],
         false,
       );
@@ -135,7 +135,7 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const result = mod.preInstallConflictCheck(
         "test",
-        { name: "test", version: "1.0.0", description: "Test", tags: [], verified: false },
+        { name: "test", version: "1.0.0", description: "Test", source: "test", tags: [], verified: false },
         [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }],
         true,
       );
@@ -261,9 +261,18 @@ describe("install-core", () => {
     it("installs successfully with valid provider", async () => {
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
-          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            source: "test",
+            tags: [],
+            verified: false,
+          }),
         ),
         list: vi.fn(() => Promise.resolve([])),
         search: vi.fn(() => Promise.resolve([])),
@@ -280,12 +289,15 @@ describe("install-core", () => {
       const { writeSkillMeta } = await import("./fs.js");
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
           Promise.resolve({
             name: "test",
             version: "1.0.0",
             description: "Test",
+            source: "test",
             tags: ["typescript"],
             conflicts: ["other"],
             companions: ["testing"],
@@ -323,9 +335,18 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
-          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            source: "test",
+            tags: [],
+            verified: false,
+          }),
         ),
         list: vi.fn(() => Promise.resolve([])),
         search: vi.fn(() => Promise.resolve([])),
@@ -368,9 +389,18 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
-          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            source: "test",
+            tags: [],
+            verified: false,
+          }),
         ),
         list: vi.fn(() => Promise.resolve([])),
         search: vi.fn(() => Promise.resolve([])),
@@ -414,9 +444,18 @@ describe("install-core", () => {
         const mod = await import("./install-core.js");
         const mockProvider = {
           name: "test-provider",
+          displayName: "test-provider",
+          clearCache: vi.fn(),
           fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
           info: vi.fn(() =>
-            Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+            Promise.resolve({
+              name: "test",
+              version: "1.0.0",
+              description: "Test",
+              source: "test",
+              tags: [],
+              verified: false,
+            }),
           ),
           list: vi.fn(() => Promise.resolve([])),
           search: vi.fn(() => Promise.resolve([])),
@@ -463,9 +502,18 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
-          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            source: "test",
+            tags: [],
+            verified: false,
+          }),
         ),
         list: vi.fn(() => Promise.resolve([])),
         search: vi.fn(() => Promise.resolve([])),
@@ -482,6 +530,8 @@ describe("install-core", () => {
     it("rejects path traversal skill names", async () => {
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([])),
         info: vi.fn(() => Promise.resolve(null)),
         list: vi.fn(() => Promise.resolve([])),
@@ -496,6 +546,8 @@ describe("install-core", () => {
     it("rejects uppercase skill names", async () => {
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([])),
         info: vi.fn(() => Promise.resolve(null)),
         list: vi.fn(() => Promise.resolve([])),
@@ -511,6 +563,8 @@ describe("install-core", () => {
       const longName = "a".repeat(65);
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([])),
         info: vi.fn(() => Promise.resolve(null)),
         list: vi.fn(() => Promise.resolve([])),
@@ -525,12 +579,15 @@ describe("install-core", () => {
     it("accepts valid lowercase hyphenated names", async () => {
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
           Promise.resolve({
             name: "golang-pro",
             version: "1.0.0",
             description: "Test",
+            source: "test",
             tags: [],
             verified: false,
           }),
@@ -570,9 +627,18 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
-          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            source: "test",
+            tags: [],
+            verified: false,
+          }),
         ),
         list: vi.fn(() => Promise.resolve([])),
         search: vi.fn(() => Promise.resolve([])),
@@ -611,9 +677,18 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
+        displayName: "test-provider",
+        clearCache: vi.fn(),
         fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
         info: vi.fn(() =>
-          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            source: "test",
+            tags: [],
+            verified: false,
+          }),
         ),
         list: vi.fn(() => Promise.resolve([])),
         search: vi.fn(() => Promise.resolve([])),
@@ -622,13 +697,6 @@ describe("install-core", () => {
       const result = await mod.installOneCore("test", mockProvider, { force: true });
       expect(result.success).toBe(true);
       expect(result.conflictWarnings).toBeDefined();
-    });
-
-    it("install-core.ts source imports regenerateIndex for post-install", async () => {
-      const { readFileSync } = await import("node:fs");
-      const source = readFileSync(new URL("./install-core.ts", import.meta.url), "utf-8");
-      expect(source).toContain("regenerateIndex");
-      expect(source).toContain('import("../commands/index.js")');
     });
   });
 });

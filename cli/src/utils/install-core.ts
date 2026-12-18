@@ -21,13 +21,6 @@ export interface InstallOneResult {
   alreadyInstalled?: boolean;
 }
 
-export interface InstallBatchResult {
-  installed: string[];
-  skipped: string[];
-  failed: string[];
-  failedErrors: Record<string, string>;
-}
-
 /** Scan fetched files for security threats. Returns true if install should proceed. */
 export function preInstallScan(
   _skillName: string,
@@ -146,13 +139,7 @@ export async function installOneCore(
   });
   updateLockEntry(skillName, version, provider.name, files);
 
-  // Auto-regenerate skill index and active curation
-  try {
-    const { regenerateIndex } = await import("../commands/index.js");
-    regenerateIndex();
-  } catch {
-    /* non-critical, index regeneration is best-effort */
-  }
+  // Refresh this project's active curation
   try {
     const { regenerateActive } = await import("../commands/curate.js");
     regenerateActive();

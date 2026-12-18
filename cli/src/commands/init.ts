@@ -40,9 +40,8 @@ function claudeTemplate(proj: ProjectContext): string {
 
 ## Skills
 Read .arcana/active.md: the skills curated for this project by \`arcana curate\`.
-Full index at ~/.agents/skills/_index.md (\`arcana index\`).
 Run \`arcana curate\` to refresh after project changes.
-Run \`arcana load <skill>\` for additional skills on demand.
+Every installed skill is in ~/.agents/skills/<name>/SKILL.md; read one when its task comes up.
 
 ## Coding Preferences
 - Follow existing patterns in the codebase
@@ -84,8 +83,8 @@ Type: ${proj.type} | Language: ${proj.lang}
 
 ## Skills
 Read .arcana/active.md: the skills curated for this project by \`arcana curate\`.
-Full index at ~/.agents/skills/_index.md (\`arcana index\`).
-Run \`arcana curate\` to refresh. Run \`arcana load <skill>\` for on-demand loading.
+Run \`arcana curate\` to refresh after project changes.
+Every installed skill is in ~/.agents/skills/<name>/SKILL.md; read one when its task comes up.
 
 ## Guidelines
 - Follow existing patterns in the codebase
@@ -281,16 +280,10 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
 
   // Every question is answered before anything is written, so a run without a terminal and without
   // --yes fails (exit 2, from confirm) with the project untouched.
-  const hint = "pass --yes to accept the defaults (curate now, no MCP server)";
   const doCurate = await confirm("Curate skills for this project now? (writes .arcana/active.md)", {
     yes: opts.yes,
     initialValue: true,
-    hint,
-  });
-  const doMcp = await confirm("Add the Context7 MCP server to Claude Code? (live library docs)", {
-    yes: opts.yes,
-    initialValue: false,
-    hint,
+    hint: "pass --yes to accept the defaults (curate now)",
   });
 
   writeToolFiles(tools, cwd, proj);
@@ -310,13 +303,6 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
     } else {
       p.log.success(`Curated ${result.selected.length} skills (${result.totalTokens.toLocaleString()} tokens)`);
     }
-  }
-
-  if (doMcp) {
-    const { installMcpServer } = await import("../mcp/install.js");
-    const result = installMcpServer("context7", "claude", cwd);
-    if (result.installed) p.log.success(`Context7 MCP configured in ${result.path}`);
-    else p.log.warn(`MCP setup: ${result.error}`);
   }
 
   p.outro(`Next: ${ui.accent("arcana install <skill>")} or ${ui.accent("arcana install --all")}`);

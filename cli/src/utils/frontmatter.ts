@@ -67,6 +67,33 @@ export function parseFrontmatter(raw: string): SkillFrontmatter | null {
   return { name, description: typeof description === "string" ? description.trim() : "" };
 }
 
+/** Arcana's relations for one skill, kept in the Agent Skills `metadata` map as space-separated strings. */
+export interface SkillRelations {
+  /** Stack and topic words that recommend and search match against. */
+  tags: string[];
+  /** Skills that work well next to this one. */
+  companions: string[];
+  /** Skills never selected together with this one. */
+  conflicts: string[];
+}
+
+const RELATION_KEYS = ["tags", "companions", "conflicts"] as const;
+
+/** Relations from a parsed `metadata` value; a missing or non-string field reads as empty. */
+export function relationsFromMetadata(metadata: unknown): SkillRelations {
+  const field = (key: (typeof RELATION_KEYS)[number]): string[] => {
+    const value = isRecord(metadata) ? metadata[key] : undefined;
+    return typeof value === "string" ? value.split(/\s+/).filter(Boolean) : [];
+  };
+  return { tags: field("tags"), companions: field("companions"), conflicts: field("conflicts") };
+}
+
+/** Relations from raw frontmatter text; frontmatter that is not valid YAML has none. */
+export function readSkillRelations(raw: string): SkillRelations {
+  const parsed = parseFrontmatterYaml(raw);
+  return relationsFromMetadata(parsed.ok ? parsed.fields.metadata : undefined);
+}
+
 export function fixSkillFrontmatter(content: string): string {
   const extracted = extractFrontmatter(content);
   if (!extracted) return content;
@@ -150,6 +177,11 @@ export function validateSkillDir(skillDir: string, skillName: string): Validatio
   } else if (!USE_WHEN_REGEX.test(parsed.description)) {
     result.valid = false;
     result.errors.push('Description has no "Use when" clause (agents pick skills by it)');
+  }
+
+  const metadata = yamlParse.fields.metadata;
+  if (metadata !== undefined && (!isRecord(metadata) || Object.values(metadata).some((v) => typeof v !== "string"))) {
+    result.errors.push("metadata must map keys to string values (Agent Skills spec)");
   }
 
   for (const key of Object.keys(yamlParse.fields)) {

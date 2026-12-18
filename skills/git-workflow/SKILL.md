@@ -1,6 +1,8 @@
 ---
 name: git-workflow
 description: "Git practice for day-to-day work: Conventional Commits and commit message linting, small focused commits, merge versus rebase, resolving conflicts, recovering lost work with the reflog, worktrees for parallel branches, SSH commit signing, sparse checkout and partial clone for large monorepos, git hooks with Husky or Lefthook, and branching models. Use when writing a commit message, choosing between merge and rebase, fixing a bad rebase or a commit on the wrong branch, setting up hooks or signing, working on two branches at once, or cloning a huge repository. Not for CI workflow files (ci-cd-pipelines), pull request review content (ts-dev, go-dev) or GitHub repository settings beyond branch protection."
+metadata:
+  tags: git
 ---
 
 # Git workflow

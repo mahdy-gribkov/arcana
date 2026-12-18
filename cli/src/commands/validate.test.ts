@@ -94,8 +94,8 @@ describe("validateCommand", () => {
     // Result has valid: false, so process.exit(1) is called
     await expect(validateCommand("missing-skill", { json: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0]).toMatchObject({
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]).toMatchObject({
       skill: "missing-skill",
       valid: false,
       errors: ["Not installed"],
@@ -124,8 +124,8 @@ describe("validateCommand", () => {
     await validateCommand(undefined, { all: true, json: true });
 
     expect(frontmatter.validateSkillDir).toHaveBeenCalledWith(join(installDir, "test-skill"), "test-skill");
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0]).toMatchObject({ skill: "test-skill", valid: true });
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]).toMatchObject({ skill: "test-skill", valid: true });
   });
 
   it("runs security scan and adds critical issues as errors", async () => {
@@ -154,9 +154,9 @@ describe("validateCommand", () => {
     // Critical issue makes valid: false, triggering process.exit(1)
     await expect(validateCommand("test-skill", { json: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0].valid).toBe(false);
-    expect(output.results[0].errors[0]).toContain("Path Leak");
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]?.valid).toBe(false);
+    expect(output.results?.[0]?.errors?.[0]).toContain("Path Leak");
   });
 
   it("quality scoring marks skill invalid when score below threshold", async () => {
@@ -186,10 +186,10 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await expect(validateCommand("test-skill", { json: true, minScore: 80 })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0].qualityScore).toBe(50);
-    expect(output.results[0].qualityRating).toBe("Poor");
-    expect(output.results[0].valid).toBe(false);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]?.qualityScore).toBe(50);
+    expect(output.results?.[0]?.qualityRating).toBe("Poor");
+    expect(output.results?.[0]?.valid).toBe(false);
   });
 
   it("quality scoring passes when score meets threshold", async () => {
@@ -219,10 +219,10 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await validateCommand("test-skill", { json: true, minScore: 80 });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0].qualityScore).toBe(90);
-    expect(output.results[0].qualityRating).toBe("Good");
-    expect(output.results[0].valid).toBe(true);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]?.qualityScore).toBe(90);
+    expect(output.results?.[0]?.qualityRating).toBe("Good");
+    expect(output.results?.[0]?.valid).toBe(true);
   });
 
   it("cross-validation includes issues in JSON output", async () => {
@@ -259,10 +259,10 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await expect(validateCommand(undefined, { json: true, cross: true, all: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.crossValidation).toBeDefined();
     expect(output.crossValidation).toHaveLength(1);
-    expect(output.crossValidation[0]).toMatchObject({ skill: "x", level: "error", detail: "Missing" });
+    expect(output.crossValidation?.[0]).toMatchObject({ skill: "x", level: "error", detail: "Missing" });
   });
 
   // Regression: --cross with no marketplace.json only warned (and said nothing in --json mode), so
@@ -290,10 +290,10 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await expect(validateCommand(undefined, { json: true, cross: true, all: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(crossValidate).toHaveBeenCalledTimes(0);
     expect(output.crossValidation).toHaveLength(1);
-    expect(output.crossValidation[0]).toMatchObject({ skill: "marketplace.json", level: "error" });
+    expect(output.crossValidation?.[0]).toMatchObject({ skill: "marketplace.json", level: "error" });
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
@@ -320,10 +320,10 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await validateCommand(undefined, { all: true, json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.results).toHaveLength(2);
-    expect(output.results[0].skill).toBe("a");
-    expect(output.results[1].skill).toBe("b");
+    expect(output.results?.[0]?.skill).toBe("a");
+    expect(output.results?.[1]?.skill).toBe("b");
   });
 
   it("uses --fix to call fixSkillFrontmatter and atomicWriteSync", async () => {
@@ -363,7 +363,7 @@ describe("validateCommand", () => {
 
     expect(frontmatter.fixSkillFrontmatter).toHaveBeenCalledWith("old content");
     expect(atomic.atomicWriteSync).toHaveBeenCalledWith(expect.stringContaining("SKILL.md"), "fixed content", 0o664);
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0].fixed).toBe(true);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]?.fixed).toBe(true);
   });
 });

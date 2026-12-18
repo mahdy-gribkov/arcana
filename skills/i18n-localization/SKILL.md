@@ -1,6 +1,9 @@
 ---
 name: i18n-localization
 description: "Internationalizes and localizes web apps: message files, ICU plural and select messages, next-intl or react-intl setup, locale routing, Intl formatting of dates, numbers, currency and lists, RTL layout with logical CSS, hreflang and locale-aware loading. Use when adding a language or translations, writing plural or gendered messages, supporting Hebrew, Arabic or another right-to-left language, formatting values per locale, fixing a hydration mismatch from dates, or when someone mentions i18n, l10n, next-intl or locale files. Not for SEO metadata beyond hreflang (seo-meta), general Next.js routing (nextjs-16) or machine translation of content."
+metadata:
+  tags: web react i18n
+  companions: nextjs-16
 ---
 
 # Internationalization and localization

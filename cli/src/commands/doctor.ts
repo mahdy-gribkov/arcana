@@ -13,17 +13,16 @@ import { join } from "node:path";
 import semver from "semver";
 import { spawnSync } from "node:child_process";
 import { ui, glyph, suggest, printJson } from "../utils/ui.js";
-import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
+import { getInstallDir, listSymlinks } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
-import { claudePath } from "../utils/paths.js";
 import { configPath, resetConfigToDefaults } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
-import { LARGE_SKILL_KB_THRESHOLD, CLAUDE_AUXILIARY_DIRS, SKILL_NAME_REGEX, NODE_RANGE } from "../constants.js";
+import { LARGE_SKILL_KB_THRESHOLD, SKILL_NAME_REGEX, NODE_RANGE } from "../constants.js";
 
-/** A fix that is an arcana command: `fix` is the text shown, `fixArgs` the argv the interactive menu runs. */
-function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix" | "fixArgs"> {
-  return { fix: `Run: arcana ${args.join(" ")}`, fixArgs: args };
+/** A fix that is an arcana command, shown as the text to run. */
+function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix"> {
+  return { fix: `Run: arcana ${args.join(" ")}` };
 }
 
 /** Auto-fix a doctor check. Returns true if fixed. */
@@ -147,39 +146,6 @@ function checkArcanaConfig(): DoctorCheck {
   }
 }
 
-const DISK_USAGE_THRESHOLD_MB = 500;
-
-function checkDiskUsage(): DoctorCheck {
-  const projectsDir = claudePath("projects");
-  if (!existsSync(projectsDir)) {
-    return { name: "Disk usage", status: "pass", message: "No Claude project data" };
-  }
-
-  let totalSize = 0;
-  let dirCount = 0;
-  try {
-    for (const entry of readdirSync(projectsDir)) {
-      const full = join(projectsDir, entry);
-      if (statSync(full).isDirectory()) {
-        dirCount++;
-        totalSize += getDirSize(full);
-      }
-    }
-  } catch {
-    /* skip */
-  }
-
-  const mb = (totalSize / (1024 * 1024)).toFixed(1);
-  if (totalSize > DISK_USAGE_THRESHOLD_MB * 1024 * 1024) {
-    return {
-      name: "Disk usage",
-      status: "warn",
-      message: `${mb} MB across ${dirCount} projects (threshold: ${DISK_USAGE_THRESHOLD_MB} MB). Preview: arcana clean --claude-data`,
-    };
-  }
-  return { name: "Disk usage", status: "pass", message: `${mb} MB across ${dirCount} projects` };
-}
-
 function checkSkillValidity(): DoctorCheck {
   const dir = getInstallDir();
   if (!existsSync(dir)) {
@@ -216,7 +182,7 @@ function checkSkillValidity(): DoctorCheck {
   }
 
   const details: string[] = [];
-  let fix: Pick<DoctorCheck, "fix" | "fixArgs">;
+  let fix: Pick<DoctorCheck, "fix">;
   if (missingMd.length > 0) {
     details.push(`${missingMd.length} missing SKILL.md (${missingMd.join(", ")})`);
     // Only names a skill could have are passed to a command; anything else is removed by hand.
@@ -276,95 +242,6 @@ function checkSkillSizes(): DoctorCheck {
   };
 }
 
-function checkOrphanedProjects(): DoctorCheck {
-  const projectsDir = claudePath("projects");
-  if (!existsSync(projectsDir)) {
-    return { name: "Orphaned projects", status: "pass", message: "No project data" };
-  }
-
-  const orphans: { name: string; sizeMB: number }[] = [];
-  for (const entry of readdirSync(projectsDir)) {
-    const full = join(projectsDir, entry);
-    if (!statSync(full).isDirectory()) continue;
-    if (entry === "memory" || entry.startsWith(".")) continue;
-    if (isOrphanedProject(entry)) {
-      orphans.push({ name: entry, sizeMB: getDirSize(full) / (1024 * 1024) });
-    }
-  }
-
-  if (orphans.length === 0) {
-    return { name: "Orphaned projects", status: "pass", message: "All project dirs have matching source" };
-  }
-
-  const totalMB = orphans.reduce((sum, o) => sum + o.sizeMB, 0).toFixed(1);
-  return {
-    name: "Orphaned projects",
-    status: "warn",
-    message: `${orphans.length} orphaned project dirs (${totalMB} MB). Source code no longer exists.`,
-    ...arcanaFix("clean", "--claude-data"),
-  };
-}
-
-function checkSessionBloat(): DoctorCheck {
-  const projectsDir = claudePath("projects");
-  if (!existsSync(projectsDir)) {
-    return { name: "Session bloat", status: "pass", message: "No session data" };
-  }
-
-  const bloated: { project: string; file: string; sizeMB: number }[] = [];
-  for (const project of readdirSync(projectsDir)) {
-    const projDir = join(projectsDir, project);
-    if (!statSync(projDir).isDirectory()) continue;
-    for (const file of readdirSync(projDir)) {
-      if (!file.endsWith(".jsonl")) continue;
-      const stat = statSync(join(projDir, file));
-      const mb = stat.size / (1024 * 1024);
-      if (mb > 50) {
-        bloated.push({ project, file, sizeMB: mb });
-      }
-    }
-  }
-
-  if (bloated.length === 0) {
-    return { name: "Session bloat", status: "pass", message: "No session files >50 MB" };
-  }
-
-  bloated.sort((a, b) => b.sizeMB - a.sizeMB);
-  const top = bloated[0]!;
-  const totalMB = bloated.reduce((sum, b) => sum + b.sizeMB, 0).toFixed(0);
-  return {
-    name: "Session bloat",
-    status: "warn",
-    message: `${bloated.length} session files >50 MB (${totalMB} MB total). Largest: ${top.project} (${top.sizeMB.toFixed(0)} MB)`,
-    ...arcanaFix("clean", "--claude-data", "--aggressive"),
-  };
-}
-
-function checkAuxiliaryBloat(): DoctorCheck {
-  const claudeDir = claudePath();
-  let totalMB = 0;
-  const bloated: string[] = [];
-
-  for (const dirName of CLAUDE_AUXILIARY_DIRS) {
-    const dir = join(claudeDir, dirName);
-    if (!existsSync(dir)) continue;
-    const sizeMB = getDirSize(dir) / (1024 * 1024);
-    totalMB += sizeMB;
-    if (sizeMB > 10) bloated.push(`${dirName} (${sizeMB.toFixed(0)} MB)`);
-  }
-
-  if (totalMB < 10) {
-    return { name: "Auxiliary data", status: "pass", message: `${totalMB.toFixed(1)} MB across temp directories` };
-  }
-
-  return {
-    name: "Auxiliary data",
-    status: "warn",
-    message: `${totalMB.toFixed(0)} MB in temp directories${bloated.length > 0 ? `. Bloated: ${bloated.join(", ")}` : ""}`,
-    ...arcanaFix("clean", "--claude-data"),
-  };
-}
-
 export function runDoctorChecks(): DoctorCheck[] {
   return [
     checkNodeVersion(),
@@ -374,10 +251,6 @@ export function runDoctorChecks(): DoctorCheck[] {
     checkSkillSizes(),
     checkGitConfig(),
     checkArcanaConfig(),
-    checkDiskUsage(),
-    checkOrphanedProjects(),
-    checkSessionBloat(),
-    checkAuxiliaryBloat(),
   ];
 }
 

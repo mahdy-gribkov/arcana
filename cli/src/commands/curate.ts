@@ -10,7 +10,7 @@ import { ui, glyph, printJson } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
 import { estimateTokens } from "../utils/tokens.js";
 
-export interface CuratedSkill {
+interface CuratedSkill {
   name: string;
   score: number;
   tokens: number;

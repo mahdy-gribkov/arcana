@@ -1,15 +1,13 @@
-export interface CommandOption {
+interface CommandOption {
   flags: string;
   description: string;
   /** Parse the value as a whole number in [min, max]; anything else is rejected before the handler runs. */
   int?: { min: number; max: number };
-  /** Accepted but left out of help and completions: an old spelling kept so 5.x scripts keep working. */
-  hidden?: true;
 }
 
 /** Root help sections, in display order. */
 export const COMMAND_GROUPS = ["Getting started", "Skills", "Context", "Security", "Authoring", "Setup"] as const;
-export type CommandGroup = (typeof COMMAND_GROUPS)[number];
+type CommandGroup = (typeof COMMAND_GROUPS)[number];
 
 export interface CommandDef {
   /** Commander command string, e.g. "install [skills...]" or "info <skill>" */
@@ -40,7 +38,7 @@ export const COMMANDS: CommandDef[] = [
         flags: "-t, --tool <name>",
         description: "Target tool (claude, cursor, codex, gemini, antigravity, windsurf, aider, all)",
       },
-      { flags: "-y, --yes", description: "Accept the defaults: detected tools, curate now, no MCP server" },
+      { flags: "-y, --yes", description: "Accept the defaults: detected tools, curate now" },
     ],
     examples: ["arcana init", "arcana init --tool claude", "arcana init --tool all --yes"],
     module: "./commands/init.js",
@@ -207,40 +205,6 @@ export const COMMANDS: CommandDef[] = [
     handler: "compressCommand",
   },
   {
-    command: "remember [content...]",
-    description: "Save a fact or preference for cross-session persistence",
-    group: "Context",
-    options: [
-      { flags: "-t, --tag <tags...>", description: "Tags for the memory" },
-      { flags: "-j, --json", description: "Output as JSON" },
-    ],
-    examples: ['arcana remember "always use pnpm"', 'arcana remember "use vitest" --tag testing'],
-    module: "./commands/remember.js",
-    handler: "rememberCommand",
-  },
-  {
-    command: "recall [query...]",
-    description: "Search saved memories",
-    group: "Context",
-    options: [
-      { flags: "-a, --all", description: "List all memories" },
-      { flags: "-p, --project <name>", description: "Filter by project" },
-      { flags: "-j, --json", description: "Output as JSON" },
-    ],
-    examples: ['arcana recall "package manager"', "arcana recall --all", "arcana recall --project arcana"],
-    module: "./commands/remember.js",
-    handler: "recallCommand",
-  },
-  {
-    command: "forget <id>",
-    description: "Remove a saved memory by ID",
-    group: "Context",
-    options: [{ flags: "-j, --json", description: "Output as JSON" }],
-    examples: ["arcana recall --all", "arcana forget <id>"],
-    module: "./commands/remember.js",
-    handler: "forgetCommand",
-  },
-  {
     command: "mcp <action> [name]",
     description: "Manage MCP servers (list, install, remove, status)",
     group: "Context",
@@ -339,9 +303,11 @@ export const COMMANDS: CommandDef[] = [
     group: "Security",
     options: [
       { flags: "--ci", description: "Validate lockfile matches installed skills (CI mode)" },
+      { flags: "--sbom", description: "Print the installed skills as an SPDX 2.3 JSON software bill of materials" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
-    examples: ["arcana lock", "arcana lock --ci", "arcana lock --json"],
+    details: "The lockfile (~/.arcana/arcana-lock.json) is the record of installed skills; `arcana import` reads it.",
+    examples: ["arcana lock", "arcana lock --ci", "arcana lock --sbom > arcana.spdx.json"],
     module: "./commands/lock.js",
     handler: "lockCommand",
   },
@@ -402,46 +368,22 @@ export const COMMANDS: CommandDef[] = [
     options: [
       { flags: "-y, --yes", description: "Delete what the preview lists (without it nothing is deleted)" },
       { flags: "-n, --dry-run", description: "Preview only, even with --yes" },
-      {
-        flags: "--claude-data",
-        description: "Also include Claude Code transcripts, session logs and caches under ~/.claude",
-      },
-      { flags: "--aggressive", description: "With --claude-data: target all session logs regardless of age" },
-      {
-        flags: "--keep-days <days>",
-        description: "With --claude-data: keep main session logs newer than N days (default: 30)",
-        int: { min: 0, max: 3650 },
-      },
-      { flags: "--trim", description: "Trim bloat from the latest session (large tool results, base64)" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
-    examples: ["arcana clean", "arcana clean --yes", "arcana clean --claude-data --keep-days 14"],
+    examples: ["arcana clean", "arcana clean --yes", "arcana clean --json"],
     module: "./commands/clean.js",
     handler: "cleanCommand",
   },
 
-  // ── Portability ─────────────────────────────────────────────
-  {
-    command: "export",
-    description: "Export installed skills as a manifest",
-    group: "Setup",
-    options: [
-      { flags: "--sbom", description: "Export as an SPDX 2.3 JSON software bill of materials" },
-      { flags: "-j, --json", description: "Accepted for symmetry; export always writes JSON", hidden: true },
-    ],
-    examples: ["arcana export > arcana-skills.json", "arcana export --sbom > arcana.spdx.json"],
-    module: "./commands/export-cmd.js",
-    handler: "exportCommand",
-  },
   {
     command: "import <file>",
-    description: "Import and install skills from a manifest file",
+    description: "Install the skills listed in an Arcana lockfile",
     group: "Setup",
     options: [
       { flags: "-f, --force", description: "Reinstall even if already installed" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
-    examples: ["arcana import manifest.json", "arcana import manifest.json --force"],
+    examples: ["arcana import arcana-lock.json", "arcana import ~/.arcana/arcana-lock.json --force"],
     module: "./commands/import-cmd.js",
     handler: "importCommand",
   },
@@ -458,29 +400,6 @@ export const COMMANDS: CommandDef[] = [
     ],
     module: "./commands/completions.js",
     handler: "completionsCommand",
-  },
-
-  // ── Progressive Disclosure ──────────────────────────────────
-  {
-    command: "index",
-    description: "Generate skill metadata index for on-demand loading",
-    group: "Context",
-    options: [{ flags: "-j, --json", description: "Output as JSON" }],
-    examples: ["arcana index", "arcana index --json"],
-    module: "./commands/index.js",
-    handler: "indexCommand",
-  },
-  {
-    command: "load [skills...]",
-    description: "Load full skill content on demand",
-    group: "Context",
-    options: [
-      { flags: "--append", description: "Write loaded skills to _loaded.md aggregate file" },
-      { flags: "-j, --json", description: "Output as JSON" },
-    ],
-    examples: ["arcana load go-dev", "arcana load go-dev ts-dev", "arcana load go-dev --append"],
-    module: "./commands/load.js",
-    handler: "loadCommand",
   },
 ];
 

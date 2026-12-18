@@ -56,7 +56,8 @@ export async function updateCommand(
   }
 
   const installDir = getInstallDir();
-  if (!existsSync(installDir)) {
+  // Nothing installed is success for --all; a named skill still fails below as "not installed" (exit 1).
+  if (opts.all && !existsSync(installDir)) {
     if (opts.json) {
       printJson({ updated: [], upToDate: [], failed: [] });
     } else {

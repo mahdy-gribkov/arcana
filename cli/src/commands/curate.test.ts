@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { parseJson } from "../testing/json.js";
+import type { ProjectContext } from "../utils/project-context.js";
 
 const mockInstalled = vi.hoisted(() => ({
   listInstalledSkills: vi.fn(() => [] as string[]),
-  readSkillContent: vi.fn(() => null as { content: string; bytes: number } | null),
+  readSkillContent: vi.fn((_name: string): { content: string; bytes: number } | null => null),
 }));
 
 const mockContext = vi.hoisted(() => ({
-  detectProjectContext: vi.fn(() => ({
+  detectProjectContext: vi.fn((): ProjectContext => ({
     name: "project",
     type: "Node.js",
     lang: "typescript",
@@ -251,7 +252,7 @@ describe("curateCommand", () => {
 
     const output = parseJson(logOutput[0]!);
     expect(output.selected).toBeDefined();
-    expect(output.selected.length).toBe(2);
+    expect(output.selected?.length).toBe(2);
     expect(output.skipped).toBeDefined();
     expect(output.totalTokens).toBeGreaterThan(0);
     expect(output.budgetTokens).toBeGreaterThan(0);
@@ -296,8 +297,8 @@ describe("regenerateActive", () => {
 
     const result = regenerateActive({ budgetPct: 30 });
 
-    expect(result.selected.length).toBe(2);
-    expect(result.totalTokens).toBeGreaterThan(0);
+    expect(result?.selected.length).toBe(2);
+    expect(result?.totalTokens).toBeGreaterThan(0);
   });
 
   it("skips content insertion when readSkillContent returns null during file generation", () => {
@@ -311,6 +312,6 @@ describe("regenerateActive", () => {
     });
 
     const result = regenerateActive();
-    expect(result.selected.length).toBe(1);
+    expect(result?.selected.length).toBe(1);
   });
 });

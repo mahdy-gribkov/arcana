@@ -9,7 +9,7 @@ const ROOT_EXAMPLES = [
   "arcana install ts-dev testing",
   "arcana curate --budget 40",
   "arcana compress --json git status",
-  'arcana remember "always use pnpm"',
+  "arcana scan --all",
 ];
 
 function padRight(str: string, width: number): string {

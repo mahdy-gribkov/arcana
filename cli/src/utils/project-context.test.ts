@@ -1,26 +1,26 @@
+import type { Stats } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("node:fs", () => ({
-  existsSync: vi.fn(),
-  readFileSync: vi.fn(),
-  readdirSync: vi.fn(),
-  statSync: vi.fn(),
+const fsMock = vi.hoisted(() => ({
+  existsSync: vi.fn<(path: string) => boolean>(),
+  readFileSync: vi.fn<(path: string, encoding?: string) => string>(),
+  readdirSync: vi.fn<(path: string) => string[]>(),
+  statSync: vi.fn<(path: string) => Partial<Stats>>(),
 }));
+vi.mock("node:fs", () => fsMock);
 
 vi.mock("./fs.js", () => ({
   getInstallDir: vi.fn(() => "/tmp/test-install"),
 }));
 
 describe("detectProjectContext", () => {
-  let mockFs: typeof import("node:fs");
   let mockFsUtils: typeof import("./fs.js");
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    mockFs = await import("node:fs");
     mockFsUtils = await import("./fs.js");
     vi.mocked(mockFsUtils.getInstallDir).mockReturnValue("/tmp/test-install");
-    vi.mocked(mockFs.readdirSync).mockReturnValue([]);
+    fsMock.readdirSync.mockReturnValue([]);
   });
 
   afterEach(() => {
@@ -28,13 +28,13 @@ describe("detectProjectContext", () => {
   });
 
   it("detects Go project from go.mod", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("go.mod")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation((p: string) => {
+    fsMock.readFileSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("go.mod")) {
         return [
@@ -62,13 +62,13 @@ describe("detectProjectContext", () => {
   });
 
   it("detects Next.js project from package.json", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("package.json")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation((p: string) => {
+    fsMock.readFileSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("package.json")) {
         return JSON.stringify({
@@ -90,13 +90,13 @@ describe("detectProjectContext", () => {
   });
 
   it("detects Python project from requirements.txt", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("requirements.txt")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation((p: string) => {
+    fsMock.readFileSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("requirements.txt")) {
         return ["flask==3.0.0", "pytest>=7.0", "requests~=2.31"].join("\n");
@@ -116,8 +116,8 @@ describe("detectProjectContext", () => {
   });
 
   it("returns Unknown for empty directory", async () => {
-    vi.mocked(mockFs.existsSync).mockReturnValue(false);
-    vi.mocked(mockFs.readFileSync).mockImplementation(() => {
+    fsMock.existsSync.mockReturnValue(false);
+    fsMock.readFileSync.mockImplementation(() => {
       throw new Error("ENOENT");
     });
 
@@ -133,13 +133,13 @@ describe("detectProjectContext", () => {
   });
 
   it("extracts tags from package.json dependencies", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("package.json")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation((p: string) => {
+    fsMock.readFileSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("package.json")) {
         return JSON.stringify({
@@ -172,13 +172,13 @@ describe("detectProjectContext", () => {
       "- Not a preference",
     ].join("\n");
 
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("CLAUDE.md")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation((p: string) => {
+    fsMock.readFileSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("CLAUDE.md")) return claudeMd;
       throw new Error("ENOENT");
@@ -196,17 +196,17 @@ describe("detectProjectContext", () => {
   });
 
   it("reads .claude/rules/*.md files", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.includes(".claude") && s.includes("rules")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation(() => {
+    fsMock.readFileSync.mockImplementation(() => {
       throw new Error("ENOENT");
     });
 
-    vi.mocked(mockFs.readdirSync).mockImplementation((p: string) => {
+    fsMock.readdirSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.includes("rules")) return ["coding-style.md", "testing.md", "readme.txt"] as string[];
       return [] as string[];
@@ -220,14 +220,14 @@ describe("detectProjectContext", () => {
   });
 
   it("detects infrastructure tags", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s.endsWith("Dockerfile")) return true;
       if (s.endsWith("workflows")) return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation(() => {
+    fsMock.readFileSync.mockImplementation(() => {
       throw new Error("ENOENT");
     });
 
@@ -240,24 +240,24 @@ describe("detectProjectContext", () => {
   });
 
   it("returns installed skills from listInstalledSkills", async () => {
-    vi.mocked(mockFs.existsSync).mockImplementation((p: string) => {
+    fsMock.existsSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s === "/tmp/test-install") return true;
       return false;
     });
 
-    vi.mocked(mockFs.readFileSync).mockImplementation(() => {
+    fsMock.readFileSync.mockImplementation(() => {
       throw new Error("ENOENT");
     });
 
-    vi.mocked(mockFs.readdirSync).mockImplementation((p: string) => {
+    fsMock.readdirSync.mockImplementation((p: string) => {
       const s = String(p);
       if (s === "/tmp/test-install") return ["review", "scaffold", "typescript"] as string[];
-      return [] as string[];
+      return [];
     });
 
-    vi.mocked(mockFs.statSync).mockImplementation(() => {
-      return { isDirectory: () => true } as { isDirectory: () => boolean };
+    fsMock.statSync.mockImplementation(() => {
+      return { isDirectory: () => true };
     });
 
     const { detectProjectContext } = await import("./project-context.js");
@@ -267,8 +267,8 @@ describe("detectProjectContext", () => {
   });
 
   it("handles missing CLAUDE.md gracefully", async () => {
-    vi.mocked(mockFs.existsSync).mockReturnValue(false);
-    vi.mocked(mockFs.readFileSync).mockImplementation(() => {
+    fsMock.existsSync.mockReturnValue(false);
+    fsMock.readFileSync.mockImplementation(() => {
       throw new Error("ENOENT");
     });
 

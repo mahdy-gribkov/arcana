@@ -6,19 +6,9 @@ export const CLI_VERSION = pkg.version;
 /** The Node.js range this CLI runs on: package.json `engines.node`, the one copy of the floor. */
 export const NODE_RANGE = pkg.engines.node;
 
-// Retention & pruning
-export const AGENT_LOG_MAX_AGE_DAYS = 7;
-export const MAIN_LOG_MAX_AGE_DAYS = 30;
-export const STALE_PROJECT_DAYS = 90;
-/** Claude Code scratch folders under ~/.claude that `clean --claude-data` purges and `doctor` sizes. */
-export const CLAUDE_AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
-
 // Skill size warnings
 export const LARGE_SKILL_KB_THRESHOLD = 50;
 
-// Progressive disclosure
-export const INDEX_FILENAME = "_index.md";
-export const LOADED_FILENAME = "_loaded.md";
 /** Per-project folder for Arcana's generated output (see utils/active.ts). */
 export const PROJECT_OUTPUT_DIR = ".arcana";
 export const ACTIVE_FILENAME = "active.md";
@@ -42,13 +32,7 @@ export const MODEL_CONTEXTS: Record<string, number> = {
 };
 
 // Official skill repository: the one home for its location (provider, default config, help text).
-export const OFFICIAL_REPO = { owner: "mahdy-gribkov", name: "arcana" } as const;
-/**
- * The official skills are read from the release tag that matches this CLI (`v<version>`), so an install
- * gets the skills that shipped and were tested with it, never the moving default branch. The one
- * override is the ARCANA_SKILLS_REF environment variable (a branch or tag, e.g. `master`), set on purpose.
- */
-export const SKILLS_REF_ENV = "ARCANA_SKILLS_REF";
+const OFFICIAL_REPO = { owner: "mahdy-gribkov", name: "arcana" } as const;
 export const OFFICIAL_REPO_SLUG = `${OFFICIAL_REPO.owner}/${OFFICIAL_REPO.name}`;
 /** Where the help footer invites a talk with SporeSec, the maker of Arcana. */
 export const SPORESEC_TALK_URL = "https://sporesec.com/en/book";

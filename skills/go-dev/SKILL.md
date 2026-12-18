@@ -2,6 +2,9 @@
 name: go-dev
 description: Writes, reviews and lints Go code, with idiomatic error handling, table-driven tests, golangci-lint v2 configuration, and a one-command run of format, lint, vet, tidy, govulncheck and race tests. Use when working on a .go file or go.mod, reviewing a Go PR or function, asking "is this idiomatic Go", setting up or fixing golangci-lint, writing Go tests, or chasing a Go lint, vet or race failure. Not for other languages.
 allowed-tools: Read, Glob, Grep, Bash(node "${CLAUDE_SKILL_DIR}/scripts/go-check.mjs" *)
+metadata:
+  tags: go golang golangci-lint review
+  companions: testing security-review
 ---
 
 # Go development and review

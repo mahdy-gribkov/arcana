@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach, type MockedObject } from "vitest";
 import { parseJson } from "../testing/json.js";
 
@@ -5,26 +6,25 @@ vi.mock("node:os", () => ({
   homedir: vi.fn(() => "/tmp/test-home"),
 }));
 
-vi.mock("node:fs", () => ({
-  existsSync: vi.fn(),
-  readFileSync: vi.fn(),
-  mkdirSync: vi.fn(),
-  readdirSync: vi.fn(),
-  lstatSync: vi.fn(),
+const fsMock = vi.hoisted(() => ({
+  existsSync: vi.fn<(path: string) => boolean>(),
+  readFileSync: vi.fn<(path: string, encoding?: string) => string>(),
+  mkdirSync: vi.fn<(path: string, options?: { recursive?: boolean }) => void>(),
+  readdirSync: vi.fn<(path: string) => string[]>(),
+  lstatSync: vi.fn<(path: string) => Partial<Stats>>(),
 }));
+vi.mock("node:fs", () => fsMock);
 
 vi.mock("./atomic.js", () => ({
   atomicWriteSync: vi.fn(),
 }));
 
 describe("integrity", () => {
-  let mockFs: MockedObject<typeof import("node:fs")>;
   let mockAtomic: MockedObject<typeof import("./atomic.js")>;
 
   beforeEach(async () => {
     vi.resetModules();
     await import("node:os");
-    mockFs = vi.mocked(await import("node:fs"));
     mockAtomic = vi.mocked(await import("./atomic.js"));
   });
 
@@ -51,7 +51,7 @@ describe("integrity", () => {
 
   describe("readLockfile", () => {
     it("should return empty array when file is missing", async () => {
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         throw new Error("ENOENT");
       });
       const { readLockfile } = await import("./integrity.js");
@@ -59,7 +59,7 @@ describe("integrity", () => {
     });
 
     it("should return empty array for invalid JSON", async () => {
-      mockFs.readFileSync.mockReturnValue("not valid json {{{");
+      fsMock.readFileSync.mockReturnValue("not valid json {{{");
       const { readLockfile } = await import("./integrity.js");
       expect(readLockfile()).toEqual([]);
     });
@@ -74,13 +74,13 @@ describe("integrity", () => {
           installedAt: "2024-01-01T00:00:00.000Z",
         },
       ];
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(entries));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(entries));
       const { readLockfile } = await import("./integrity.js");
       expect(readLockfile()).toEqual(entries);
     });
 
     it("should return empty array when JSON is not an array", async () => {
-      mockFs.readFileSync.mockReturnValue('{"not": "array"}');
+      fsMock.readFileSync.mockReturnValue('{"not": "array"}');
       const { readLockfile } = await import("./integrity.js");
       expect(readLockfile()).toEqual([]);
     });
@@ -100,7 +100,7 @@ describe("integrity", () => {
       const { writeLockfile } = await import("./integrity.js");
       writeLockfile(entries);
 
-      expect(mockFs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".arcana"), {
+      expect(fsMock.mkdirSync).toHaveBeenCalledWith(expect.stringContaining(".arcana"), {
         recursive: true,
         mode: 0o700,
       });
@@ -113,20 +113,20 @@ describe("integrity", () => {
 
   describe("updateLockEntry", () => {
     it("should add new entry", async () => {
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         throw new Error("ENOENT");
       });
 
       const { updateLockEntry } = await import("./integrity.js");
       updateLockEntry("my-skill", "1.0.0", "arcana", [{ path: "SKILL.md", content: "# My Skill" }]);
 
-      const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
+      const written = mockAtomic.atomicWriteSync.mock.calls[0]?.[1];
       const parsed = parseJson(written);
       expect(parsed).toHaveLength(1);
-      expect(parsed[0].skill).toBe("my-skill");
-      expect(parsed[0].version).toBe("1.0.0");
-      expect(parsed[0].source).toBe("arcana");
-      expect(parsed[0].hash).toMatch(/^[a-f0-9]{64}$/);
+      expect(parsed[0]?.skill).toBe("my-skill");
+      expect(parsed[0]?.version).toBe("1.0.0");
+      expect(parsed[0]?.source).toBe("arcana");
+      expect(parsed[0]?.hash).toMatch(/^[a-f0-9]{64}$/);
     });
 
     it("should update existing entry", async () => {
@@ -146,21 +146,21 @@ describe("integrity", () => {
           installedAt: "2024-01-02T00:00:00.000Z",
         },
       ];
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(existing));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(existing));
 
       const { updateLockEntry } = await import("./integrity.js");
       updateLockEntry("my-skill", "1.1.0", "arcana", [{ path: "SKILL.md", content: "# Updated" }]);
 
-      const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
+      const written = mockAtomic.atomicWriteSync.mock.calls[0]?.[1];
       const parsed = parseJson(written);
       expect(parsed).toHaveLength(2);
-      expect(parsed[0].skill).toBe("my-skill");
-      expect(parsed[0].version).toBe("1.1.0");
-      expect(parsed[1].skill).toBe("other-skill");
+      expect(parsed[0]?.skill).toBe("my-skill");
+      expect(parsed[0]?.version).toBe("1.1.0");
+      expect(parsed[1]?.skill).toBe("other-skill");
     });
 
     it("should sort files deterministically", async () => {
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         throw new Error("ENOENT");
       });
 
@@ -171,11 +171,11 @@ describe("integrity", () => {
         { path: "a-file.md", content: "AAA" },
       ]);
 
-      const written1 = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const hash1 = parseJson(written1)[0].hash;
+      const written1 = mockAtomic.atomicWriteSync.mock.calls[0]?.[1];
+      const hash1 = parseJson(written1)[0]?.hash;
 
       vi.clearAllMocks();
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         throw new Error("ENOENT");
       });
 
@@ -184,8 +184,8 @@ describe("integrity", () => {
         { path: "z-file.md", content: "ZZZ" },
       ]);
 
-      const written2 = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const hash2 = parseJson(written2)[0].hash;
+      const written2 = mockAtomic.atomicWriteSync.mock.calls[0]?.[1];
+      const hash2 = parseJson(written2)[0]?.hash;
 
       expect(hash1).toBe(hash2);
       // Sorted order: a-file then z-file, so hash should be hash of "AAAZZZ"
@@ -199,36 +199,36 @@ describe("integrity", () => {
         { skill: "skill-a", version: "1.0.0", hash: "aaa", source: "arcana", installedAt: "2024-01-01T00:00:00.000Z" },
         { skill: "skill-b", version: "2.0.0", hash: "bbb", source: "arcana", installedAt: "2024-01-02T00:00:00.000Z" },
       ];
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(existing));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(existing));
 
       const { removeLockEntry } = await import("./integrity.js");
       removeLockEntry("skill-a");
 
-      const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
+      const written = mockAtomic.atomicWriteSync.mock.calls[0]?.[1];
       const parsed = parseJson(written);
       expect(parsed).toHaveLength(1);
-      expect(parsed[0].skill).toBe("skill-b");
+      expect(parsed[0]?.skill).toBe("skill-b");
     });
 
     it("should be no-op for missing entry", async () => {
       const existing = [
         { skill: "skill-a", version: "1.0.0", hash: "aaa", source: "arcana", installedAt: "2024-01-01T00:00:00.000Z" },
       ];
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(existing));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(existing));
 
       const { removeLockEntry } = await import("./integrity.js");
       removeLockEntry("nonexistent");
 
-      const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
+      const written = mockAtomic.atomicWriteSync.mock.calls[0]?.[1];
       const parsed = parseJson(written);
       expect(parsed).toHaveLength(1);
-      expect(parsed[0].skill).toBe("skill-a");
+      expect(parsed[0]?.skill).toBe("skill-a");
     });
   });
 
   describe("verifySkillIntegrity", () => {
     it("should return 'missing' when no lockfile entry", async () => {
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         throw new Error("ENOENT");
       });
 
@@ -253,14 +253,14 @@ describe("integrity", () => {
 
       // readFileSync is called for lockfile read and for file content read
       let callCount = 0;
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         callCount++;
         if (callCount === 1) return JSON.stringify(entries);
         return fileContent;
       });
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockReturnValue(["SKILL.md"]);
-      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.readdirSync.mockReturnValue(["SKILL.md"]);
+      fsMock.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
 
       const { verifySkillIntegrity } = await import("./integrity.js");
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("ok");
@@ -278,14 +278,14 @@ describe("integrity", () => {
       ];
 
       let callCount = 0;
-      mockFs.readFileSync.mockImplementation(() => {
+      fsMock.readFileSync.mockImplementation(() => {
         callCount++;
         if (callCount === 1) return JSON.stringify(entries);
         return "modified content";
       });
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockReturnValue(["SKILL.md"]);
-      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.readdirSync.mockReturnValue(["SKILL.md"]);
+      fsMock.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
 
       const { verifySkillIntegrity } = await import("./integrity.js");
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("modified");
@@ -306,14 +306,14 @@ describe("integrity", () => {
           installedAt: "2024-01-01T00:00:00.000Z",
         },
       ];
-      mockFs.readFileSync.mockImplementation((path: string) => {
+      fsMock.readFileSync.mockImplementation((path: string) => {
         if (String(path).endsWith("arcana-lock.json")) return JSON.stringify(entries);
         if (String(path).endsWith(".arcana-meta.json")) return meta;
         return skill;
       });
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockReturnValue(["SKILL.md", ".arcana-meta.json"]);
-      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.readdirSync.mockReturnValue(["SKILL.md", ".arcana-meta.json"]);
+      fsMock.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
 
       const { verifySkillIntegrity } = await import("./integrity.js");
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("stale");
@@ -323,8 +323,8 @@ describe("integrity", () => {
       const entries = [
         { skill: "my-skill", version: "1.0.0", hash: "abc", source: "arcana", installedAt: "2024-01-01T00:00:00.000Z" },
       ];
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(entries));
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(entries));
+      fsMock.existsSync.mockReturnValue(false);
 
       const { verifySkillIntegrity } = await import("./integrity.js");
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("modified");

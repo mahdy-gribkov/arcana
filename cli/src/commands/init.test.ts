@@ -300,7 +300,7 @@ describe("initCommand", () => {
     expect(prompts.confirm).not.toHaveBeenCalled();
   });
 
-  it("--yes without --tool writes config for the detected tools only, and adds no MCP server", async () => {
+  it("--yes without --tool writes config for the detected tools only", async () => {
     writeFileSync(join(cwd, "GEMINI.md"), "mine");
     await initCommand({ yes: true });
     expect(readdirSync(cwd).sort()).toEqual([".arcana", "GEMINI.md"]);

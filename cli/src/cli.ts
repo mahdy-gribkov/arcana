@@ -69,7 +69,6 @@ export function createCli(): Command {
     for (const opt of def.options ?? []) {
       const option = new Option(opt.flags, opt.description);
       if (opt.int) option.argParser(intOption(opt.int.min, opt.int.max));
-      if (opt.hidden) option.hideHelp();
       cmd.addOption(option);
     }
     const after = [def.details, `Examples:\n${def.examples.map((e) => `  ${e}`).join("\n")}`].filter(Boolean);

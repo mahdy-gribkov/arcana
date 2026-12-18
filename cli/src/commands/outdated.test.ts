@@ -168,9 +168,9 @@ describe("outdatedCommand", () => {
     expect(parsed).toHaveProperty("upToDate");
     expect(parsed).toHaveProperty("total");
     expect(parsed.outdated).toHaveLength(1);
-    expect(parsed.outdated[0].name).toBe("my-skill");
-    expect(parsed.outdated[0].current).toBe("1.0.0");
-    expect(parsed.outdated[0].available).toBe("3.0.0");
+    expect(parsed.outdated?.[0]?.name).toBe("my-skill");
+    expect(parsed.outdated?.[0]?.current).toBe("1.0.0");
+    expect(parsed.outdated?.[0]?.available).toBe("3.0.0");
   });
 
   it("no skills installed outputs JSON", async () => {
@@ -266,7 +266,7 @@ describe("outdatedCommand", () => {
     // The preferred provider should be checked first
     expect(secondProvider.info).toHaveBeenCalledWith("my-skill");
     const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
-    expect(output.outdated[0].source).toBe("preferred");
+    expect(output.outdated?.[0]?.source).toBe("preferred");
   });
 
   it("handles provider errors gracefully", async () => {

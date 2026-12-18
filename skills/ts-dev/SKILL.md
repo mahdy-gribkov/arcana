@@ -2,6 +2,9 @@
 name: ts-dev
 description: Writes and reviews TypeScript and React code against one review checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked "is this idiomatic TypeScript" or "review my code", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc, oxlint or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a Next.js page, route or Server Action (nextjs-16), an API or a migration (api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).
 allowed-tools: Read, Glob, Grep, Bash(pnpm exec tsc *), Bash(pnpm exec oxlint *), Bash(pnpm exec eslint *), Bash(pnpm exec knip *), Bash(npx --no -- tsc *), Bash(npx --no -- oxlint *), Bash(npx --no -- eslint *), Bash(npx --no -- knip *)
+metadata:
+  tags: typescript react nextjs review
+  companions: testing nextjs-16
 ---
 
 # TypeScript development and review

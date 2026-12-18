@@ -85,7 +85,7 @@ describe("scanCommand", () => {
     const { scanCommand } = await import("./scan.js");
     scanCommand(undefined, { all: true, json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.summary).toMatchObject({
       total: 1,
       clean: 1,
@@ -114,8 +114,8 @@ describe("scanCommand", () => {
     const { scanCommand } = await import("./scan.js");
     expect(() => scanCommand("bad-skill", { json: true })).toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.summary.critical).toBe(1);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.summary?.critical).toBe(1);
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
@@ -130,8 +130,8 @@ describe("scanCommand", () => {
     const { scanCommand } = await import("./scan.js");
     scanCommand(undefined, { all: true, json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
-    expect(output.results[0]).toMatchObject({ skill: "no-skill-md", error: "Missing SKILL.md" });
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
+    expect(output.results?.[0]).toMatchObject({ skill: "no-skill-md", error: "Missing SKILL.md" });
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;
   });
@@ -193,10 +193,10 @@ describe("scanCommand", () => {
     const { scanCommand } = await import("./scan.js");
     scanCommand("test", { json: true, verbose: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.summary).toHaveProperty("suppressed", 1);
-    expect(output.results[0].suppressed).toHaveLength(1);
-    expect(output.results[0].suppressed[0]).toMatchObject({ level: "high", category: "Prompt injection" });
+    expect(output.results?.[0]?.suppressed).toHaveLength(1);
+    expect(output.results?.[0]?.suppressed?.[0]).toMatchObject({ level: "high", category: "Prompt injection" });
   });
 
   it("--verbose without --strict shows [SKIP] prefixed suppressed findings", async () => {
@@ -267,8 +267,8 @@ describe("scanCommand", () => {
     const { scanCommand } = await import("./scan.js");
     scanCommand("test", { json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.summary).not.toHaveProperty("suppressed");
-    expect(output.results[0]).not.toHaveProperty("suppressed");
+    expect(output.results?.[0]).not.toHaveProperty("suppressed");
   });
 });

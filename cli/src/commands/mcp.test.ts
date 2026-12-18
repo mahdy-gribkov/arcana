@@ -60,10 +60,10 @@ describe("mcpCommand", () => {
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("list", undefined, { json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toHaveLength(2);
-    expect(output[0].name).toBe("context7");
-    expect(output[1].name).toBe("filesystem");
+    expect(output[0]?.name).toBe("context7");
+    expect(output[1]?.name).toBe("filesystem");
   });
 
   // --- install ---
@@ -72,7 +72,7 @@ describe("mcpCommand", () => {
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("install", "context7", { json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toEqual({ installed: true, path: "/home/.claude.json" });
     expect(installMcpServerMock).toHaveBeenCalledWith("context7", "claude", expect.any(String));
   });
@@ -98,7 +98,7 @@ describe("mcpCommand", () => {
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("remove", "context7", { json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toEqual({ removed: true, name: "context7" });
     expect(removeMcpServerMock).toHaveBeenCalledWith("context7", "claude", expect.any(String));
   });
@@ -109,7 +109,7 @@ describe("mcpCommand", () => {
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("remove", "nonexistent", { json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toEqual({ removed: false, name: "nonexistent" });
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;
@@ -136,7 +136,7 @@ describe("mcpCommand", () => {
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("status", undefined, { json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toEqual({ tool: "claude", servers: ["context7", "filesystem"] });
     expect(listConfiguredServersMock).toHaveBeenCalledWith("claude", expect.any(String));
   });
@@ -145,7 +145,7 @@ describe("mcpCommand", () => {
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("status", undefined, { json: true, tool: "cursor" });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.tool).toBe("cursor");
     expect(listConfiguredServersMock).toHaveBeenCalledWith("cursor", expect.any(String));
   });
@@ -170,7 +170,7 @@ describe("mcpCommand", () => {
     });
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("install", "memory", {});
-    expect(consoleErrorSpy.mock.calls[0][0]).toContain("is not valid JSON");
+    expect(consoleErrorSpy.mock.calls[0]?.[0]).toContain("is not valid JSON");
     expect(process.exitCode).toBe(1);
   });
 
@@ -191,7 +191,11 @@ describe("mcpCommand", () => {
     });
     const { mcpCommand } = await import("./mcp.js");
     await mcpCommand("remove", "context7", { json: true });
-    expect(parseJson(consoleLogSpy.mock.calls[0][0])).toEqual({ removed: false, name: "context7", error: "bad json" });
+    expect(parseJson(consoleLogSpy.mock.calls[0]?.[0])).toEqual({
+      removed: false,
+      name: "context7",
+      error: "bad json",
+    });
     await mcpCommand("status", undefined, {});
     expect(consoleErrorSpy.mock.calls.flat().join("\n")).toContain("bad json");
     expect(process.exitCode).toBe(1);

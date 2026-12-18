@@ -7,19 +7,17 @@ interface Flag {
   description: string;
 }
 
-/** Commands and their visible flags, read from COMMANDS: completions never list a command or flag that does not exist. */
+/** Commands and their flags, read from COMMANDS: completions never list a command or flag that does not exist. */
 export function completionModel(): { name: string; description: string; flags: Flag[] }[] {
   return COMMANDS.map((def) => ({
     name: commandName(def),
     description: def.description,
     flags: [
-      ...(def.options ?? [])
-        .filter((o) => !o.hidden)
-        .map((o) => ({
-          short: /^-(\w),/.exec(o.flags)?.[1],
-          long: /--([\w-]+)/.exec(o.flags)![1]!,
-          description: o.description,
-        })),
+      ...(def.options ?? []).map((o) => ({
+        short: /^-(\w),/.exec(o.flags)?.[1],
+        long: /--([\w-]+)/.exec(o.flags)![1]!,
+        description: o.description,
+      })),
       { short: "h", long: "help", description: "Show help for this command" },
     ],
   }));

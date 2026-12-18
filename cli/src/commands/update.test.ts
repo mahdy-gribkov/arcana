@@ -128,6 +128,28 @@ describe("updateCommand", () => {
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ updated: [], upToDate: [], failed: [] }));
   });
 
+  it("a named skill with nothing installed fails with exit 1", async () => {
+    vi.resetModules();
+    vi.doMock("../utils/fs.js", () => ({
+      getInstallDir: vi.fn(() => "/nonexistent"),
+      installSkill: vi.fn(),
+      readSkillMeta: vi.fn(() => null),
+      writeSkillMeta: vi.fn(),
+    }));
+    vi.doMock("node:fs", () => ({ existsSync: vi.fn(() => false) }));
+    vi.doMock("../registry.js", () => ({ getProvider: vi.fn(), getProviders: vi.fn() }));
+    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "arcana" })) }));
+    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
+    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
+
+    const mod = await import("./update.js");
+    await mod.updateCommand(["ts-dev"], { json: true });
+    expect(processExitSpy).toHaveBeenCalledWith(1);
+    expect(consoleLogSpy).toHaveBeenCalledWith(
+      JSON.stringify({ updated: [], upToDate: [], failed: ["ts-dev"], error: "Not installed" }),
+    );
+  });
+
   it("--all --dry-run reports available updates (JSON)", async () => {
     await updateCommand([], { all: true, dryRun: true, json: true });
 
@@ -139,7 +161,7 @@ describe("updateCommand", () => {
     expect(parsed.dryRun).toBe(true);
     expect(parsed.wouldUpdate).toBeInstanceOf(Array);
     // skill-a has remote 2.0.0 vs local 1.0.0
-    expect(parsed.wouldUpdate.some((u: { name: string }) => u.name === "skill-a")).toBe(true);
+    expect(parsed.wouldUpdate?.some((u) => Object.is(u.name, "skill-a"))).toBe(true);
   });
 
   it("updates a single skill (JSON)", async () => {

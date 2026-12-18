@@ -189,7 +189,7 @@ describe("httpGet", () => {
 
   it("follows redirects", async () => {
     let callCount = 0;
-    mockGet.mockImplementation((url: string, _opts: unknown, cb: (res: unknown) => void) => {
+    mockGet.mockImplementation((_url: string, _opts: unknown, cb: (res: unknown) => void) => {
       callCount++;
       if (callCount === 1) {
         const res = new EventEmitter();

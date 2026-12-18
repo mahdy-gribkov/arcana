@@ -39,16 +39,16 @@ describe("installMcpServer", () => {
   it("installs context7 into a new owner-only ~/.claude.json", () => {
     const result = installMcpServer("context7", "claude", project);
     expect(result).toMatchObject({ installed: true, path: claudeJson(), envKeys: ["CONTEXT7_API_KEY"] });
-    const server = read(claudeJson()).mcpServers.context7;
-    expect(server.command).toBe("npx");
-    expect(server.args).toContain("@upstash/context7-mcp@4.9.14");
+    const server = read(claudeJson()).mcpServers?.context7;
+    expect(server?.command).toBe("npx");
+    expect(server?.args).toContain("@upstash/context7-mcp@4.9.14");
     expect(mode(claudeJson())).toBe(0o600);
   });
 
   it("installs to the project cursor config", () => {
     const result = installMcpServer("filesystem", "cursor", project);
     expect(result).toMatchObject({ installed: true, path: cursorJson() });
-    expect(read(cursorJson()).mcpServers.filesystem.args).toContain("@modelcontextprotocol/server-filesystem@2.4.3");
+    expect(read(cursorJson()).mcpServers?.filesystem?.args).toContain("@modelcontextprotocol/server-filesystem@2.4.3");
   });
 
   it("reports already installed without writing", () => {
@@ -56,7 +56,7 @@ describe("installMcpServer", () => {
     const result = installMcpServer("context7", "claude", project);
     expect(result.installed).toBe(true);
     expect(result.error).toContain("already configured");
-    expect(read(claudeJson()).mcpServers.context7.args).toEqual([]);
+    expect(read(claudeJson()).mcpServers?.context7?.args).toEqual([]);
   });
 
   it("writes an env reference, never the secret value, for each tool", () => {
@@ -65,8 +65,8 @@ describe("installMcpServer", () => {
     installMcpServer("context7", "cursor", project);
     expect(readFileSync(claudeJson(), "utf-8")).not.toContain("fake-secret-123");
     expect(readFileSync(cursorJson(), "utf-8")).not.toContain("fake-secret-123");
-    expect(read(claudeJson()).mcpServers.context7.env).toEqual({ CONTEXT7_API_KEY: "${CONTEXT7_API_KEY}" });
-    expect(read(cursorJson()).mcpServers.context7.env).toEqual({ CONTEXT7_API_KEY: "${env:CONTEXT7_API_KEY}" });
+    expect(read(claudeJson()).mcpServers?.context7?.env).toEqual({ CONTEXT7_API_KEY: "${CONTEXT7_API_KEY}" });
+    expect(read(cursorJson()).mcpServers?.context7?.env).toEqual({ CONTEXT7_API_KEY: "${env:CONTEXT7_API_KEY}" });
   });
 
   it("preserves other keys and the existing 0600 mode", () => {
@@ -74,7 +74,7 @@ describe("installMcpServer", () => {
     installMcpServer("filesystem", "claude", project);
     const parsed = read(claudeJson());
     expect(parsed.oauthAccount).toEqual({ id: "x" });
-    expect(parsed.mcpServers.filesystem).toBeDefined();
+    expect(parsed.mcpServers?.filesystem).toBeDefined();
     expect(mode(claudeJson())).toBe(0o600);
   });
 
@@ -125,8 +125,8 @@ describe("removeMcpServer", () => {
     });
     expect(removeMcpServer("context7", "claude", project)).toBe(true);
     const parsed = read(claudeJson());
-    expect(parsed.mcpServers.context7).toBeUndefined();
-    expect(parsed.mcpServers.filesystem).toBeDefined();
+    expect(parsed.mcpServers?.context7).toBeUndefined();
+    expect(parsed.mcpServers?.filesystem).toBeDefined();
     expect(parsed.a).toBe(1);
     expect(mode(claudeJson())).toBe(0o600);
   });
