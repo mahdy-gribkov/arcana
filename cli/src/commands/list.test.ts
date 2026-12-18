@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("list command", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let mockProviders: Array<{ list: ReturnType<typeof vi.fn>; clearCache: ReturnType<typeof vi.fn> }>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let mockProviders: Array<{ list: Mock; clearCache: Mock }>;
 
   beforeEach(() => {
     vi.resetModules();
@@ -48,7 +49,7 @@ describe("list command", () => {
     const { listCommand } = await import("./list.js");
     await listCommand({ installed: true, json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toEqual({ skills: [] });
   });
 
@@ -61,12 +62,12 @@ describe("list command", () => {
       version: "1.0.0",
       source: "github",
       installedAt: "2026-02-27T00:00:00.000Z",
-    } as never);
+    });
 
     const { listCommand } = await import("./list.js");
     await listCommand({ installed: true, json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.skills).toHaveLength(1);
     expect(output.skills[0]).toMatchObject({ name: "skill-a", version: "1.0.0", source: "github" });
   });
@@ -79,7 +80,7 @@ describe("list command", () => {
     const { listCommand } = await import("./list.js");
     await listCommand({ json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.skills).toHaveLength(1);
     expect(output.skills[0]).toMatchObject({ name: "skill-x", version: "2.0.0", installed: false });
   });
@@ -90,7 +91,7 @@ describe("list command", () => {
     const { listCommand } = await import("./list.js");
     await expect(listCommand({ json: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.error).toBe("Network failure");
   });
 

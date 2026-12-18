@@ -1,13 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 describe("loadCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let stdoutWriteSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
+  let processExitSpy: MockInstance;
+  let stdoutWriteSpy: MockInstance;
   let testInstallDir: string;
 
   beforeEach(() => {
@@ -82,7 +83,7 @@ describe("loadCommand", () => {
     const { loadCommand } = await import("./load.js");
     expect(() => loadCommand([], { json: true })).toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output).toHaveProperty("error");
   });
 
@@ -91,7 +92,7 @@ describe("loadCommand", () => {
     const { loadCommand } = await import("./load.js");
     expect(() => loadCommand([], {})).toThrow("process.exit");
 
-    const output = consoleErrorSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleErrorSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("Specify one or more skill names");
   });
 
@@ -100,9 +101,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["my-skill"], {});
+    loadCommand(["my-skill"], {});
 
-    const written = stdoutWriteSpy.mock.calls.map((c) => c[0]).join("");
+    const written = stdoutWriteSpy.mock.calls.map((c) => String(c[0])).join("");
     expect(written).toContain("# My Skill");
     expect(written).toContain("Content here.");
   });
@@ -112,9 +113,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["ref-skill"], {});
+    loadCommand(["ref-skill"], {});
 
-    const written = stdoutWriteSpy.mock.calls.map((c) => c[0]).join("");
+    const written = stdoutWriteSpy.mock.calls.map((c) => String(c[0])).join("");
     expect(written).toContain("# Main");
     expect(written).toContain("Reference: advanced.md");
     expect(written).toContain("Extra content.");
@@ -125,9 +126,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["rule-skill"], {});
+    loadCommand(["rule-skill"], {});
 
-    const written = stdoutWriteSpy.mock.calls.map((c) => c[0]).join("");
+    const written = stdoutWriteSpy.mock.calls.map((c) => String(c[0])).join("");
     expect(written).toContain("# Main");
     expect(written).toContain("Rule: coding.md");
     expect(written).toContain("Always test.");
@@ -139,9 +140,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["skill-one", "skill-two"], {});
+    loadCommand(["skill-one", "skill-two"], {});
 
-    const written = stdoutWriteSpy.mock.calls.map((c) => c[0]).join("");
+    const written = stdoutWriteSpy.mock.calls.map((c) => String(c[0])).join("");
     expect(written).toContain("# Skill One");
     expect(written).toContain("# Skill Two");
   });
@@ -149,9 +150,9 @@ describe("loadCommand", () => {
   it("handles skill not found", async () => {
     setupMocks();
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["nonexistent"], {});
+    loadCommand(["nonexistent"], {});
 
-    const errors = consoleErrorSpy.mock.calls.map((c) => c[0]).join("\n");
+    const errors = consoleErrorSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(errors).toContain("not found");
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;
@@ -162,7 +163,7 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["append-skill"], { append: true });
+    loadCommand(["append-skill"], { append: true });
 
     const loadedPath = join(testInstallDir, "_loaded.md");
     const content = readFileSync(loadedPath, "utf-8");
@@ -174,9 +175,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["ok-skill"], { append: true });
+    loadCommand(["ok-skill"], { append: true });
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("\u2713");
     expect(output).toContain("ok-skill");
   });
@@ -186,9 +187,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["real-skill", "fake-skill"], { append: true });
+    loadCommand(["real-skill", "fake-skill"], { append: true });
 
-    const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+    const output = consoleLogSpy.mock.calls.map((c) => String(c[0])).join("\n");
     expect(output).toContain("\u2713");
     expect(output).toContain("!");
     expect(output).toContain("fake-skill");
@@ -200,9 +201,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["json-skill"], { json: true });
+    loadCommand(["json-skill"], { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.loaded).toHaveLength(1);
     expect(output.loaded[0]).toHaveProperty("name", "json-skill");
     expect(output.loaded[0]).toHaveProperty("files");
@@ -213,9 +214,9 @@ describe("loadCommand", () => {
   it("reports failures in JSON output", async () => {
     setupMocks();
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["missing-skill"], { json: true });
+    loadCommand(["missing-skill"], { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.loaded).toHaveLength(0);
     expect(output.failed).toHaveLength(1);
     expect(output.failed[0]).toHaveProperty("name", "missing-skill");
@@ -227,9 +228,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["multi-file"], { json: true });
+    loadCommand(["multi-file"], { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.loaded[0].files).toBe(4); // SKILL.md + 2 refs + 1 rule
   });
 
@@ -239,9 +240,9 @@ describe("loadCommand", () => {
     setupMocks();
 
     const { loadCommand } = await import("./load.js");
-    await loadCommand(["byte-test"], { json: true });
+    loadCommand(["byte-test"], { json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.loaded[0].bytes).toBe(content.length);
   });
 });

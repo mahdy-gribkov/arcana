@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 describe("outdatedCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     vi.resetModules();
@@ -61,12 +62,12 @@ describe("outdatedCommand", () => {
     vi.doMock("../registry.js", () => ({
       getProvider: vi.fn(() => ({
         name: "test-provider",
-        info: vi.fn(async () => ({ version: "2.0.0" })),
+        info: vi.fn(() => Promise.resolve({ version: "2.0.0" })),
       })),
       getProviders: vi.fn(() => [
         {
           name: "test-provider",
-          info: vi.fn(async () => ({ version: "2.0.0" })),
+          info: vi.fn(() => Promise.resolve({ version: "2.0.0" })),
         },
       ]),
     }));
@@ -105,10 +106,10 @@ describe("outdatedCommand", () => {
       getProviders: vi.fn(() => [
         {
           name: "prov",
-          info: vi.fn(async (skill: string) => {
-            if (skill === "skill-a") return { version: "2.0.0" };
-            if (skill === "skill-b") return { version: "2.0.0" };
-            return null;
+          info: vi.fn((skill: string) => {
+            if (skill === "skill-a") return Promise.resolve({ version: "2.0.0" });
+            if (skill === "skill-b") return Promise.resolve({ version: "2.0.0" });
+            return Promise.resolve(null);
           }),
         },
       ]),
@@ -144,7 +145,7 @@ describe("outdatedCommand", () => {
       getProviders: vi.fn(() => [
         {
           name: "prov",
-          info: vi.fn(async () => ({ version: "3.0.0" })),
+          info: vi.fn(() => Promise.resolve({ version: "3.0.0" })),
         },
       ]),
     }));
@@ -162,7 +163,7 @@ describe("outdatedCommand", () => {
     await outdatedCommand({ json: true });
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed).toHaveProperty("outdated");
     expect(parsed).toHaveProperty("upToDate");
     expect(parsed).toHaveProperty("total");
@@ -193,7 +194,7 @@ describe("outdatedCommand", () => {
     const { outdatedCommand } = await import("./outdated.js");
     await outdatedCommand({ json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]?.[0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toEqual({ outdated: [], upToDate: 0, total: 0 });
     expect(processExitSpy).toHaveBeenCalledWith(0);
   });
@@ -223,7 +224,7 @@ describe("outdatedCommand", () => {
     const { outdatedCommand } = await import("./outdated.js");
     await outdatedCommand({ json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]?.[0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.error).toBe("No providers configured");
     expect(processExitSpy).toHaveBeenCalledWith(0);
   });
@@ -231,11 +232,11 @@ describe("outdatedCommand", () => {
   it("reorders providers to prefer skill source", async () => {
     const secondProvider = {
       name: "preferred",
-      info: vi.fn(async () => ({ version: "3.0.0" })),
+      info: vi.fn(() => Promise.resolve({ version: "3.0.0" })),
     };
     const firstProvider = {
       name: "other",
-      info: vi.fn(async () => ({ version: "2.0.0" })),
+      info: vi.fn(() => Promise.resolve({ version: "2.0.0" })),
     };
 
     vi.doMock("../utils/fs.js", () => ({
@@ -264,7 +265,7 @@ describe("outdatedCommand", () => {
 
     // The preferred provider should be checked first
     expect(secondProvider.info).toHaveBeenCalledWith("my-skill");
-    const output = JSON.parse(consoleLogSpy.mock.calls[0]?.[0] as string);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.outdated[0].source).toBe("preferred");
   });
 
@@ -281,9 +282,7 @@ describe("outdatedCommand", () => {
       getProviders: vi.fn(() => [
         {
           name: "prov",
-          info: vi.fn(async () => {
-            throw new Error("Network error");
-          }),
+          info: vi.fn(() => Promise.reject(new Error("Network error"))),
         },
       ]),
     }));

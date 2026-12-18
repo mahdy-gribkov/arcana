@@ -255,7 +255,7 @@ describe("initCommand", () => {
     prompts.confirm.mockResolvedValue(false);
     await initCommand({});
     expect(existsSync(join(home, ".claude", "settings.json"))).toBe(false);
-    const asked = prompts.confirm.mock.calls.map((c) => String(c[0].message));
+    const asked = prompts.confirm.mock.calls.map((c) => String((c[0] as { message: string }).message));
     expect(asked.some((m) => /PreCompact|hook/i.test(m))).toBe(false);
   });
 

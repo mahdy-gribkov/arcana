@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { Command } from "commander";
 
 // Mock node:module before importing cli: constants.ts:CLI_VERSION reads package.json through createRequire
@@ -25,8 +25,8 @@ const { CliError } = await import("./utils/errors.js");
 const { HttpError, RateLimitError } = await import("./utils/http.js");
 
 describe("createCli", () => {
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleErrorSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -162,7 +162,7 @@ describe("createCli", () => {
     expect(inconsistent).toEqual([]);
   });
 
-  it("hidden aliases parse but stay out of help", async () => {
+  it("hidden aliases parse but stay out of help", () => {
     const program = createCli();
     const exp = program.commands.find((c) => c.name() === "export")!;
     let out = "";
@@ -235,7 +235,7 @@ describe("formatCommanderError", () => {
 });
 
 describe("reportFatal", () => {
-  let err: ReturnType<typeof vi.spyOn>;
+  let err: MockInstance;
   beforeEach(() => {
     err = vi.spyOn(console, "error").mockImplementation(() => {});
   });

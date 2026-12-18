@@ -1,20 +1,21 @@
 import { readFileSync } from "node:fs";
 import { Ajv } from "ajv";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 import pkg from "../../package.json" with { type: "json" };
 
 // The official SPDX 2.3 JSON schema, vendored unmodified from
 // https://raw.githubusercontent.com/spdx/spdx-spec/v2.3/schemas/spdx-schema.json
 // (SHA-256 239208b7ac287b3cf5d9a9af23f9d69863971102a5e1587a27a398b43490b89b; spdx-spec is CC-BY-3.0, see NOTICE).
 // Read before any test mocks node:fs.
-const spdxSchema = JSON.parse(readFileSync(new URL("../../test/spdx-2.3.schema.json", import.meta.url), "utf-8"));
+const spdxSchema = parseJson(readFileSync(new URL("../../test/spdx-2.3.schema.json", import.meta.url), "utf-8"));
 const validateSpdx = new Ajv({ allErrors: true }).compile(spdxSchema);
 
 const SPDX_ID = /^SPDXRef-[A-Za-z0-9.-]+$/;
 const SHA256 = "a".repeat(64);
 
 describe("exportCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
 
   beforeEach(() => {
     vi.resetModules();
@@ -47,10 +48,10 @@ describe("exportCommand", () => {
     }));
 
     const { exportCommand } = await import("./export-cmd.js");
-    await exportCommand({});
+    exportCommand({});
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed).toHaveProperty("exportedAt");
     expect(parsed).toHaveProperty("skillCount", 2);
     expect(parsed.skills).toHaveLength(2);
@@ -76,10 +77,10 @@ describe("exportCommand", () => {
     }));
 
     const { exportCommand } = await import("./export-cmd.js");
-    await exportCommand({});
+    exportCommand({});
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     expect(parsed).toHaveProperty("skills");
     expect(parsed.skills).toHaveLength(0);
     expect(parsed).toHaveProperty("message", "No skills installed");
@@ -102,8 +103,8 @@ describe("exportCommand", () => {
     }));
 
     const { exportCommand } = await import("./export-cmd.js");
-    await exportCommand({ sbom: true });
-    return JSON.parse(consoleLogSpy.mock.calls[0]?.[0] as string);
+    exportCommand({ sbom: true });
+    return parseJson(consoleLogSpy.mock.calls[0]?.[0]);
   }
 
   it("--sbom output validates against the SPDX 2.3 JSON schema", async () => {
@@ -157,8 +158,10 @@ describe("exportCommand", () => {
       licenseDeclared: "Apache-2.0",
       checksums: [{ algorithm: "SHA256", checksumValue: SHA256 }],
     });
-    expect(slug.downloadLocation).toBe("git+https://github.com/someone/their-skills.git#skills/third-party");
-    expect(slug.licenseDeclared).toBe("NOASSERTION");
+    expect(slug).toMatchObject({
+      downloadLocation: "git+https://github.com/someone/their-skills.git#skills/third-party",
+      licenseDeclared: "NOASSERTION",
+    });
     // No meta: the lockfile supplies version and source; a non-SHA-256 hash is left out.
     expect(renamed).toMatchObject({
       SPDXID: "SPDXRef-Package-old-skill",
@@ -166,7 +169,7 @@ describe("exportCommand", () => {
       downloadLocation: "git+https://github.com/anthropics/skills.git#skills/old-skill",
     });
     expect(renamed).not.toHaveProperty("checksums");
-    expect(local.downloadLocation).toBe("NOASSERTION");
+    expect(local).toMatchObject({ downloadLocation: "NOASSERTION" });
   });
 
   it("the vendored schema rejects the pre-5.1.0 SPDX-lite shape", () => {
@@ -199,10 +202,10 @@ describe("exportCommand", () => {
     }));
 
     const { exportCommand } = await import("./export-cmd.js");
-    await exportCommand({ json: true });
+    exportCommand({ json: true });
 
     const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = JSON.parse(output);
+    const parsed = parseJson(output);
     // Default is manifest format with exportedAt, skillCount, skills
     expect(parsed).toHaveProperty("exportedAt");
     expect(parsed).toHaveProperty("skillCount", 1);

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 const mockInstalled = vi.hoisted(() => ({
   listInstalledSkills: vi.fn(() => [] as string[]),
@@ -213,42 +214,42 @@ describe("curateForContext", () => {
 });
 
 describe("curateCommand", () => {
-  it("outputs JSON when json flag set", async () => {
+  it("outputs JSON when json flag set", () => {
     mockInstalled.listInstalledSkills.mockReturnValue(["ts"]);
     mockInstalled.readSkillContent.mockReturnValue({ content: "# TS", bytes: 256 });
 
-    await curateCommand({ json: true });
+    curateCommand({ json: true });
 
-    const output = JSON.parse(logOutput[0]!);
+    const output = parseJson(logOutput[0]!);
     expect(output.selected).toBeDefined();
     expect(output.totalTokens).toBeDefined();
   });
 
-  it("shows error when no skills installed", async () => {
+  it("shows error when no skills installed", () => {
     mockInstalled.listInstalledSkills.mockReturnValue([]);
 
-    await curateCommand({ json: true });
+    curateCommand({ json: true });
 
-    const output = JSON.parse(logOutput[0]!);
+    const output = parseJson(logOutput[0]!);
     expect(output.error).toContain("No skills installed");
   });
 
-  it("displays budget bar in non-JSON mode", async () => {
+  it("displays budget bar in non-JSON mode", () => {
     mockInstalled.listInstalledSkills.mockReturnValue(["ts"]);
     mockInstalled.readSkillContent.mockReturnValue({ content: "# TS", bytes: 256 });
 
-    await curateCommand({});
+    curateCommand({});
 
     expect(logOutput.some((l) => l.includes("tokens"))).toBe(true);
   });
 
-  it("JSON mode writes _active.md and returns selected/skipped in output", async () => {
+  it("JSON mode writes _active.md and returns selected/skipped in output", () => {
     mockInstalled.listInstalledSkills.mockReturnValue(["ts", "golang"]);
     mockInstalled.readSkillContent.mockReturnValue({ content: "# Skill content", bytes: 512 });
 
-    await curateCommand({ json: true });
+    curateCommand({ json: true });
 
-    const output = JSON.parse(logOutput[0]!);
+    const output = parseJson(logOutput[0]!);
     expect(output.selected).toBeDefined();
     expect(output.selected.length).toBe(2);
     expect(output.skipped).toBeDefined();

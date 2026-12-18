@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockedObject } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 // Mock modules at top level
 vi.mock("node:os", () => ({
@@ -12,7 +13,7 @@ vi.mock("node:child_process", () => ({
 /** Fake git: `git --version` succeeds; `git config --get <key>` exits 0 with the value, or 1 when unset. */
 function gitReturns(child: typeof import("node:child_process"), name: string, email: string) {
   const values: Record<string, string> = { "user.name": name, "user.email": email };
-  (child.spawnSync as unknown as ReturnType<typeof vi.fn>).mockImplementation((_cmd: string, args: string[]) => {
+  (child.spawnSync as unknown as Mock).mockImplementation((_cmd: string, args: string[]) => {
     if (args[0] === "--version") return { status: 0, stdout: "git version 2.50.0\n" };
     const value = values[args[2]!];
     return value ? { status: 0, stdout: `${value}\n` } : { status: 1, stdout: "" };
@@ -42,16 +43,16 @@ vi.mock("node:fs", () => ({
 }));
 
 describe("doctor", () => {
-  let mockFs: typeof import("node:fs");
+  let mockFs: MockedObject<typeof import("node:fs")>;
   let mockChildProcess: typeof import("node:child_process");
-  let mockFsUtils: typeof import("../utils/fs.js");
+  let mockFsUtils: MockedObject<typeof import("../utils/fs.js")>;
 
   beforeEach(async () => {
     vi.resetModules();
-    mockFs = await import("node:fs");
+    mockFs = vi.mocked(await import("node:fs"));
     mockChildProcess = await import("node:child_process");
-    (mockChildProcess.spawnSync as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ status: 1, stdout: "" });
-    mockFsUtils = await import("../utils/fs.js");
+    (mockChildProcess.spawnSync as unknown as Mock).mockReturnValue({ status: 1, stdout: "" });
+    mockFsUtils = vi.mocked(await import("../utils/fs.js"));
 
     // Console spy to suppress output during tests
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -147,7 +148,7 @@ describe("doctor", () => {
     });
 
     it("should warn when git is not found", async () => {
-      (mockChildProcess.spawnSync as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      (mockChildProcess.spawnSync as unknown as Mock).mockReturnValue({
         status: null,
         stdout: "",
         error: new Error("spawnSync git ENOENT"),
@@ -251,7 +252,7 @@ describe("doctor", () => {
       mockFs.readdirSync.mockReturnValue(["skill1", "skill2"]);
       mockFs.statSync.mockReturnValue({ isDirectory: () => true });
       mockFs.openSync.mockReturnValue(3);
-      mockFs.readSync.mockImplementation((fd, buf) => {
+      mockFs.readSync.mockImplementation((_fd: number, buf: Buffer) => {
         buf.write("---\n", 0);
         return 4;
       });
@@ -298,7 +299,7 @@ describe("doctor", () => {
   describe("doctorCommand", () => {
     it("should return valid JSON in JSON mode", async () => {
       const output: string[] = [];
-      vi.spyOn(console, "log").mockImplementation((msg) => {
+      vi.spyOn(console, "log").mockImplementation((msg: string) => {
         output.push(msg);
       });
 
@@ -306,9 +307,9 @@ describe("doctor", () => {
       gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
-      await doctorCommand({ json: true });
+      doctorCommand({ json: true });
 
-      const jsonOutput = JSON.parse(output.join("\n"));
+      const jsonOutput = parseJson(output.join("\n"));
       expect(jsonOutput).toHaveProperty("checks");
       expect(Array.isArray(jsonOutput.checks)).toBe(true);
       expect(jsonOutput.checks.length).toBeGreaterThan(0);
@@ -331,7 +332,7 @@ describe("doctor", () => {
 
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
       const { doctorCommand } = await import("./doctor.js");
-      await doctorCommand({ json: false });
+      doctorCommand({ json: false });
 
       expect(log.mock.calls.flat().join("\n")).not.toContain("sporesec");
     });
