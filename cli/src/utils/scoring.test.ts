@@ -190,10 +190,10 @@ describe("scoreSkill", () => {
   });
 
   it("handles React type category match", () => {
-    const skill = makeSkill({ name: "react-kit", tags: ["typescript"] });
+    const skill = makeSkill({ name: "react-kit", tags: ["web"] });
     const context = makeContext({
       type: "React",
-      tags: ["jsx"], // No overlap with ["typescript"]
+      tags: ["jsx"], // No overlap with ["web"]
     });
 
     const result = scoreSkill(skill, context, [], [skill]);
@@ -540,6 +540,34 @@ describe("rankSkills", () => {
       ["docker-kubernetes", 20],
     ]);
     expect(ranked[0]!.reasons).toContain("Project language: go");
+  });
+
+  // Regression: the +10 lifted llm-integration (ai api typescript) in every TypeScript repo, and the
+  // React, Next.js and Node.js categories lifted TypeScript skills in JavaScript projects.
+  it("gives the language bonus only to a skill whose first tag is the language", () => {
+    const skills = [
+      makeSkill({ name: "llm-integration", tags: ["ai", "api", "typescript"] }),
+      makeSkill({ name: "ts-dev", tags: ["typescript", "react", "nextjs", "review"] }),
+    ];
+    const ts = rankSkills(skills, makeContext({ type: "Next.js", lang: "typescript", tags: ["typescript"] }), []);
+    expect(ts.map((r) => [r.skill, r.score])).toEqual([
+      ["ts-dev", 30],
+      ["llm-integration", 20],
+    ]);
+  });
+
+  it("does not lift TypeScript skills in a JavaScript project", () => {
+    const skills = [
+      makeSkill({ name: "llm-integration", tags: ["ai", "api", "typescript"] }),
+      makeSkill({ name: "ts-dev", tags: ["typescript", "review"] }),
+    ];
+    for (const type of ["Next.js", "React", "Node.js"]) {
+      const js = rankSkills(skills, makeContext({ type, lang: "javascript", tags: ["javascript", "express"] }), []);
+      expect(
+        js.map((r) => r.score),
+        type,
+      ).toEqual([0, 0]);
+    }
   });
 
   it("handles single skill", () => {

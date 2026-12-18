@@ -84,8 +84,10 @@ describe("detectProjectContext", () => {
     const ctx = detectProjectContext("/projects/my-next-app");
 
     expect(ctx.type).toBe("Next.js");
-    expect(ctx.lang).toBe("typescript");
+    expect(ctx.lang).toBe("javascript");
     expect(ctx.tags).toContain("next");
+    expect(ctx.tags).toContain("nextjs");
+    expect(ctx.tags).not.toContain("typescript");
     expect(ctx.tags).toContain("react");
   });
 

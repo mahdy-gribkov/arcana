@@ -64,7 +64,7 @@ describe("detectProjectContext", () => {
     );
     const result = detectProjectContext(dir);
     expect(result.type).toBe("Next.js");
-    expect(result.lang).toBe("typescript");
+    expect(result.lang).toBe("javascript");
   });
 
   it("detects React project from package.json with react dependency", () => {
@@ -76,7 +76,7 @@ describe("detectProjectContext", () => {
     );
     const result = detectProjectContext(dir);
     expect(result.type).toBe("React");
-    expect(result.lang).toBe("typescript");
+    expect(result.lang).toBe("javascript");
   });
 
   it("detects generic Node.js project from package.json without frameworks", () => {
@@ -88,7 +88,7 @@ describe("detectProjectContext", () => {
     );
     const result = detectProjectContext(dir);
     expect(result.type).toBe("Node.js");
-    expect(result.lang).toBe("typescript");
+    expect(result.lang).toBe("javascript");
   });
 
   it("returns Unknown for empty directory", () => {

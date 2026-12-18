@@ -34,6 +34,18 @@ describe("contextFromInputs", () => {
     expect(ctx.preferences).toEqual(["Harden the Go service security; ship it"]);
   });
 
+  it("calls a project TypeScript only on evidence: a tsconfig.json or a .ts file, never package.json alone", () => {
+    const js = contextFromInputs(
+      { files: ["package.json", "next.config.mjs", "src/app.js"], budgetTokens: 1000 },
+      known,
+    );
+    expect([js.type, js.lang]).toEqual(["Next.js", "javascript"]);
+    expect(js.tags).toEqual(expect.arrayContaining(["next", "nextjs", "react"]));
+    expect(js.tags).not.toContain("typescript");
+    const ts = contextFromInputs({ files: ["package.json", "src/app.tsx"], budgetTokens: 1000 }, known);
+    expect([ts.lang, ts.tags.includes("typescript")]).toEqual(["typescript", true]);
+  });
+
   it("maps stack package names to tags", () => {
     const ctx = contextFromInputs({ stack: ["fastapi==0.115", "github.com/gin-gonic/gin"], budgetTokens: 1000 }, known);
     expect(ctx.tags).toEqual(expect.arrayContaining(["fastapi", "gin"]));
@@ -51,6 +63,16 @@ describe("recommendSkills", () => {
     expect(tight.totalTokens).toBeLessThanOrEqual(6000);
     expect(tight.skipped.find((s) => s.name === "go-dev")?.reason).toMatch(/^Over budget/);
     expect(recommendSkills(catalog, input)).toEqual(first);
+  });
+
+  it("does not pick TypeScript skills for a JavaScript project", () => {
+    const rec = recommendSkills(catalog, {
+      files: ["package.json", "index.js"],
+      stack: ["express"],
+      budgetTokens: 30000,
+    });
+    expect(rec.selected.map((s) => s.name)).not.toContain("ts-dev");
+    expect(rec.selected.map((s) => s.name)).not.toContain("llm-integration");
   });
 
   it("never selects an excluded skill and names unknown exclusions", () => {

@@ -25,7 +25,7 @@ export interface ProjectContext {
 
 /** Map npm package names to tech tags */
 export const PACKAGE_TAG_MAP: Record<string, string[]> = {
-  next: ["next", "react", "typescript"],
+  next: ["next", "nextjs", "react"],
   react: ["react"],
   "react-dom": ["react"],
   vue: ["vue"],
@@ -122,15 +122,19 @@ export function infraTags(has: (path: string) => boolean): string[] {
   return [...tags];
 }
 
-/** Primary type and language from the manifest files `has` reports and the npm dependency names. */
+/**
+ * Primary type and language from the manifest files `has` reports and the npm dependency names. A
+ * package.json project is TypeScript only with a tsconfig.json or a typescript dependency; else JavaScript.
+ */
 export function typeAndLang(has: (path: string) => boolean, deps: ReadonlySet<string>): { type: string; lang: string } {
   if (has("go.mod")) return { type: "Go", lang: "go" };
   if (has("Cargo.toml")) return { type: "Rust", lang: "rust" };
   if (has("requirements.txt") || has("pyproject.toml")) return { type: "Python", lang: "python" };
   if (has("package.json")) {
-    if (deps.has("next")) return { type: "Next.js", lang: "typescript" };
-    if (deps.has("react")) return { type: "React", lang: "typescript" };
-    return { type: "Node.js", lang: "typescript" };
+    const lang = has("tsconfig.json") || deps.has("typescript") ? "typescript" : "javascript";
+    if (deps.has("next")) return { type: "Next.js", lang };
+    if (deps.has("react")) return { type: "React", lang };
+    return { type: "Node.js", lang };
   }
   return { type: "Unknown", lang: "general" };
 }

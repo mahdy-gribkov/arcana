@@ -21,7 +21,8 @@ export interface Recommendation extends BudgetFill {
   budgetTokens: number;
 }
 
-const TS_MARKERS = new Set(["tsconfig.json"]);
+/** A tsconfig.json or any TypeScript source the agent listed makes the project TypeScript. */
+const TS_FILE = /(?:^tsconfig\.json|\.[cm]?tsx?)$/;
 const PNPM_MARKERS = new Set(["pnpm-lock.yaml", "pnpm-workspace.yaml"]);
 const NEXT_CONFIG = /^next\.config\.(?:js|mjs|cjs|ts|mts)$/;
 
@@ -36,15 +37,18 @@ export function contextFromInputs(input: RecommendInput, knownTags: ReadonlySet<
   const has = (marker: string): boolean =>
     basenames.has(marker) || paths.some((f) => f === marker || f.startsWith(`${marker}/`));
 
-  const stackTags = tagsForStack(input.stack ?? []);
-  const deps = new Set((input.stack ?? []).map((s) => s.trim().toLowerCase()));
-  if ([...basenames].some((b) => NEXT_CONFIG.test(b))) deps.add("next");
+  const stack = [...(input.stack ?? [])];
+  // A next.config.* stands for the next package; its tags come from the same table as a listed `next`.
+  if ([...basenames].some((b) => NEXT_CONFIG.test(b))) stack.push("next");
+  const deps = new Set(stack.map((s) => s.trim().toLowerCase()));
+  const typescript = [...basenames].some((b) => TS_FILE.test(b));
+  if (typescript) deps.add("typescript");
   const { type, lang } = typeAndLang(has, deps);
 
-  const tags = new Set<string>(stackTags);
+  const tags = new Set<string>(tagsForStack(stack));
   if (lang !== "general") tags.add(lang);
   infraTags(has).forEach((t) => tags.add(t));
-  if ([...basenames].some((b) => TS_MARKERS.has(b))) tags.add("typescript");
+  if (typescript) tags.add("typescript");
   if ([...basenames].some((b) => PNPM_MARKERS.has(b))) tags.add("pnpm");
   const task = input.task?.trim() ?? "";
   for (const word of task.toLowerCase().split(/[^a-z0-9.+-]+/)) {

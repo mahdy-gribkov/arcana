@@ -10,9 +10,9 @@ export interface RecommendVerdict {
 
 /** Category keywords mapped to context types for category matching */
 const TYPE_CATEGORY_MAP: Record<string, string[]> = {
-  "Next.js": ["web", "react", "typescript", "node"],
-  React: ["web", "react", "typescript"],
-  "Node.js": ["node", "typescript", "web"],
+  "Next.js": ["web", "react", "node"],
+  React: ["web", "react"],
+  "Node.js": ["node", "web"],
   Go: ["go", "golang"],
   Rust: ["rust"],
   Python: ["python"],
@@ -45,8 +45,10 @@ export function scoreSkill(
     }
   }
 
-  // Tag match (+20 per tag, max +60), and +10 when a matching tag is the project's own language, so a
-  // language skill outranks an infra skill that matches one tag too (go-dev over docker-kubernetes in a Go repo).
+  // Tag match (+20 per tag, max +60), and +10 when the skill's first tag, its subject, is the project's
+  // language, so a language skill outranks an infra skill that matches one tag too (go-dev over
+  // docker-kubernetes in a Go repo) while a skill that only touches the language (llm-integration:
+  // ai api typescript) gets no lift.
   if (skill.tags && skill.tags.length > 0) {
     const matchingTags = skill.tags.filter((t) => context.tags.includes(t));
     if (matchingTags.length > 0) {
@@ -54,7 +56,7 @@ export function scoreSkill(
       score += tagScore;
       reasons.push(`Tags: ${matchingTags.join(", ")}`);
     }
-    if (matchingTags.includes(context.lang)) {
+    if (skill.tags[0] === context.lang) {
       score += 10;
       reasons.push(`Project language: ${context.lang}`);
     }

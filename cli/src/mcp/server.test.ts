@@ -85,7 +85,13 @@ describe("arcana MCP server", () => {
       arguments: { task: "add a Next.js page", files: ["package.json", "next.config.ts"], budgetTokens: 20000 },
     });
     const picked = rec.structuredContent as { selected: { name: string }[]; totalTokens: number; budgetTokens: number };
-    expect(picked.selected[0]!.name).toBe("nextjs-16");
+    // next.config.ts: a TypeScript Next.js project, so the Next.js skill and the language skill lead.
+    expect(
+      picked.selected
+        .slice(0, 2)
+        .map((s) => s.name)
+        .sort(),
+    ).toEqual(["nextjs-16", "ts-dev"]);
     expect(picked.totalTokens).toBeLessThanOrEqual(20000);
   });
 
