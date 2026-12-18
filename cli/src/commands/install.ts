@@ -6,6 +6,7 @@ import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider, getProviders } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
 import { renderBanner } from "../utils/help.js";
+import { spinner } from "../utils/prompt.js";
 import { validateSlug } from "../utils/validate.js";
 import { installOneCore, sizeWarning, canInstall, detectProviderChange } from "../utils/install-core.js";
 
@@ -85,7 +86,7 @@ async function installOneInteractive(
     return;
   }
 
-  const spin = p.spinner();
+  const spin = spinner();
   spin.start(`Installing ${chalk.bold(skillName)} from ${provider.name}...`);
 
   try {
@@ -153,7 +154,7 @@ async function installBatchInteractive(
     return;
   }
 
-  const spin = p.spinner();
+  const spin = spinner();
   spin.start(`Processing ${skillNames.length} skills...`);
   const installed: string[] = [];
   const skipped: string[] = [];
@@ -199,7 +200,7 @@ async function installAllInteractive(
 ): Promise<void> {
   p.intro(chalk.bold("Install all skills"));
 
-  const spin = p.spinner();
+  const spin = spinner();
   spin.start("Fetching skill list...");
 
   if (dryRun) {

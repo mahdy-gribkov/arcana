@@ -4,10 +4,12 @@ const clack = vi.hoisted(() => ({
   confirm: vi.fn(async () => true as boolean | symbol),
   text: vi.fn(async () => "typed" as string | symbol),
   isCancel: vi.fn((v: unknown) => typeof v === "symbol"),
+  spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn() })),
+  log: { step: vi.fn() },
 }));
 vi.mock("@clack/prompts", () => clack);
 
-const { confirm, text, isInteractive } = await import("./prompt.js");
+const { confirm, text, isInteractive, spinner } = await import("./prompt.js");
 
 const original = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY };
 function setTTY(stdin: boolean | undefined, stdout: boolean | undefined): void {
@@ -80,5 +82,24 @@ describe("text", () => {
     expect(await text("Description", { validate, hint: "" })).toBe("typed");
     clack.text.mockResolvedValueOnce(Symbol("cancel"));
     expect(await text("Description", { validate, hint: "" })).toBeNull();
+  });
+});
+
+describe("spinner", () => {
+  it("animates only when stdout is a terminal", () => {
+    setTTY(undefined, true);
+    spinner();
+    expect(clack.spinner).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes no frames to a pipe: only each step's final message, as one line", () => {
+    setTTY(true, undefined);
+    const s = spinner();
+    s.start("Installing x...");
+    s.message("Installing y...");
+    s.stop("Done");
+    expect(clack.spinner).not.toHaveBeenCalled();
+    expect(clack.log.step).toHaveBeenCalledTimes(1);
+    expect(clack.log.step).toHaveBeenCalledWith("Done");
   });
 });

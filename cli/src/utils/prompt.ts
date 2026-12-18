@@ -46,3 +46,24 @@ export async function text(
   const answer = await p.text({ message, placeholder: opts.placeholder, validate: (v) => opts.validate(v ?? "") });
   return p.isCancel(answer) ? null : answer;
 }
+
+/** The part of a progress spinner commands use. */
+export interface Progress {
+  start(msg: string): void;
+  message(msg: string): void;
+  stop(msg: string): void;
+}
+
+/**
+ * Progress for a step. On a terminal it is the animated @clack/prompts spinner. When stdout is a pipe
+ * or a file there is no animation (frames and cursor codes would land in the log): only the final
+ * message of each step is written, as one line.
+ */
+export function spinner(): Progress {
+  if (process.stdout.isTTY) return p.spinner();
+  return {
+    start: () => {},
+    message: () => {},
+    stop: (msg) => p.log.step(msg),
+  };
+}

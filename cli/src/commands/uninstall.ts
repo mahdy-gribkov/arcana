@@ -6,7 +6,7 @@ import { getSkillDir, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { renderBanner } from "../utils/help.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
-import { confirm } from "../utils/prompt.js";
+import { confirm, spinner } from "../utils/prompt.js";
 
 export async function uninstallCommand(
   skillNames: string[],
@@ -59,7 +59,7 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
     process.exit(1);
   }
 
-  const spin = p.spinner();
+  const spin = spinner();
   spin.start(`Backing up and removing ${skillName}...`);
 
   backupSkill(skillName);
@@ -118,7 +118,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     process.exit(1);
   }
 
-  const spin = p.spinner();
+  const spin = spinner();
   let totalSymlinks = 0;
 
   for (let i = 0; i < toRemove.length; i++) {
