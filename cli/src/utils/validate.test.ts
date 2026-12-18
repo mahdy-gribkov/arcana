@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateSlug } from "./validate.js";
+import { isRecord, validateSlug } from "./validate.js";
 
 describe("validateSlug", () => {
   describe("valid slugs", () => {
@@ -144,5 +144,13 @@ describe("validateSlug", () => {
       const maxSlug = "a".repeat(128);
       expect(() => validateSlug(maxSlug, "skill name")).not.toThrow();
     });
+  });
+});
+
+describe("isRecord", () => {
+  it("accepts a key-value mapping and rejects null, arrays and scalars", () => {
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord({})).toBe(true);
+    for (const v of [null, undefined, [], [1], "x", 1, true]) expect(isRecord(v)).toBe(false);
   });
 });

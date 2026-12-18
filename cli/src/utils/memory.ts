@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
+import { isRecord } from "./validate.js";
 import { randomBytes } from "node:crypto";
 import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
@@ -14,7 +15,7 @@ interface Memory {
 
 /** Parse boundary for memories.json: a malformed entry is dropped, never trusted. */
 function isMemory(value: unknown): value is Memory {
-  if (typeof value !== "object" || value === null) return false;
+  if (!isRecord(value)) return false;
   const m = new Map<string, unknown>(Object.entries(value));
   const tags = m.get("tags");
   const project = m.get("project");

@@ -3,7 +3,7 @@ import { Provider } from "./base.js";
 import type { SkillInfo, SkillFile } from "../types.js";
 import { httpGet } from "../utils/http.js";
 import { printWarning } from "../utils/ui.js";
-import { validateSlug } from "../utils/validate.js";
+import { isRecord, validateSlug } from "../utils/validate.js";
 import { parallelMap } from "../utils/parallel.js";
 import { readCache, writeCache, clearCacheFile } from "../utils/cache.js";
 import { OFFICIAL_REPO_SLUG, SKILL_NAME_REGEX } from "../constants.js";
@@ -57,8 +57,8 @@ function stringArray(v: unknown): string[] | undefined {
  * marketplace format, so a missing one falls back to metadata.version, then "0.0.0".
  */
 function parseEntry(plugin: unknown, releaseVersion: string | undefined): MarketplaceEntry[] | null {
-  if (plugin === null || typeof plugin !== "object") return null;
-  const p = plugin as Record<string, unknown>;
+  if (!isRecord(plugin)) return null;
+  const p = plugin;
   if (typeof p.name !== "string" || typeof p.description !== "string") return null;
   if (p.version !== undefined && typeof p.version !== "string") return null;
   const version = p.version ?? releaseVersion ?? "0.0.0";

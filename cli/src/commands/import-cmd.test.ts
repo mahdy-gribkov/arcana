@@ -67,7 +67,8 @@ describe("importCommand", () => {
       updateLockEntry: mockUpdateLockEntry,
     }));
 
-    vi.doMock("../utils/validate.js", () => ({
+    vi.doMock("../utils/validate.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/validate.js")>()),
       validateSlug: mockValidateSlug,
     }));
   }

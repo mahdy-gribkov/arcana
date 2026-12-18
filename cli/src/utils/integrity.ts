@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
+import { isRecord } from "./validate.js";
 import { arcanaPath, ensureArcanaDir } from "./paths.js";
 import { SKILL_META_FILENAME } from "../constants.js";
 
@@ -15,7 +16,7 @@ export interface LockEntry {
 
 /** Parse boundary for arcana-lock.json: an entry missing a string field is dropped, never trusted. */
 function isLockEntry(value: unknown): value is LockEntry {
-  if (typeof value !== "object" || value === null) return false;
+  if (!isRecord(value)) return false;
   const fields = new Map(Object.entries(value));
   return ["skill", "version", "hash", "source", "installedAt"].every((k) => typeof fields.get(k) === "string");
 }

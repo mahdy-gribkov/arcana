@@ -21,7 +21,10 @@ describe("GitHubProvider", () => {
     clearCacheFileMock = vi.fn();
 
     vi.doMock("../utils/http.js", () => ({ httpGet: httpGetMock }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: validateSlugMock }));
+    vi.doMock("../utils/validate.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/validate.js")>()),
+      validateSlug: validateSlugMock,
+    }));
     vi.doMock("../utils/parallel.js", () => ({ parallelMap: parallelMapMock }));
     vi.doMock("../utils/cache.js", () => ({
       readCache: readCacheMock,

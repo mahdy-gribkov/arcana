@@ -3,7 +3,7 @@ import { getProvider } from "../registry.js";
 import { installSkill, writeSkillMeta } from "../utils/fs.js";
 import { loadConfig } from "../utils/config.js";
 import { updateLockEntry } from "../utils/integrity.js";
-import { validateSlug } from "../utils/validate.js";
+import { isRecord, validateSlug } from "../utils/validate.js";
 import { printError, printJson } from "../utils/ui.js";
 
 interface ManifestSkill {
@@ -19,15 +19,13 @@ interface Manifest {
 
 function parseManifest(raw: string): Manifest {
   const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null || !Array.isArray((parsed as Record<string, unknown>).skills)) {
+  if (!isRecord(parsed) || !Array.isArray(parsed.skills)) {
     throw new Error("Invalid manifest: expected object with 'skills' array");
   }
-  const obj = parsed as Record<string, unknown>;
-  const skills = (obj.skills as unknown[]).map((entry, i) => {
-    if (typeof entry !== "object" || entry === null) {
+  const skills = (parsed.skills as unknown[]).map((e, i) => {
+    if (!isRecord(e)) {
       throw new Error(`Invalid manifest entry at index ${i}`);
     }
-    const e = entry as Record<string, unknown>;
     if (typeof e.name !== "string" || e.name.length === 0) {
       throw new Error(`Invalid manifest entry at index ${i}: missing name`);
     }

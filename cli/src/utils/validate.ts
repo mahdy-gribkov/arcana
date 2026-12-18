@@ -1,3 +1,8 @@
+/** The one object guard for parsed JSON or YAML: a plain key-value mapping, not null and not an array. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 const VALID_SLUG = /^[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?$/;
 const MAX_SLUG_LENGTH = 128;
 
