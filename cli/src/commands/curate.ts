@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { getInstallDir } from "../utils/fs.js";
+import { getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { detectProjectContext } from "../utils/project-context.js";
@@ -34,9 +35,38 @@ function resolveModelContext(model?: string): number {
   return key ? MODEL_CONTEXTS[key]! : MODEL_CONTEXTS["default"]!;
 }
 
+/** Escape a tag for use inside a RegExp. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
- * Curate skills for context: rank by relevance, greedily fill token budget.
- * Uses existing rankSkills() from scoring.ts and readSkillContent() from load.ts.
+ * Ranking input for one installed skill: tags, conflicts and companions from the provider metadata
+ * saved at install, description from the meta or the SKILL.md frontmatter. A skill installed before
+ * tags were saved gets the project tags its name or description names as whole words.
+ */
+function describeInstalled(name: string, content: string, projectTags: string[]): SkillInfo {
+  const meta = readSkillMeta(name);
+  const fm = extractFrontmatter(content);
+  const description = meta?.description ?? (fm ? parseFrontmatter(fm.raw)?.description : undefined) ?? "";
+  const text = `${name.replace(/-/g, " ")} ${description}`;
+  const tags =
+    meta?.tags ?? projectTags.filter((t) => new RegExp(`(^|[^a-z0-9])${escapeRegExp(t)}($|[^a-z0-9])`, "i").test(text));
+  return {
+    name,
+    description,
+    version: meta?.version ?? "0.0.0",
+    source: meta?.source ?? "local",
+    tags,
+    conflicts: meta?.conflicts,
+    companions: meta?.companions,
+  };
+}
+
+/**
+ * Curate skills for context: rank the installed skills by project relevance, then fill the token
+ * budget greedily. Force-included skills go first; a skill that conflicts with one already selected
+ * is left out.
  */
 export function curateForContext(
   cwd: string,
@@ -48,17 +78,11 @@ export function curateForContext(
     return { selected: [], skipped: [], totalTokens: 0, budgetTokens: 0, budgetPct: 0 };
   }
 
-  // Build SkillInfo stubs for ranking (only installed skills)
-  const skillInfos: SkillInfo[] = installedNames.map((name) => ({
-    name,
-    description: "",
-    version: "0.0.0",
-    source: "local",
-    tags: context.tags.length > 0 ? [...context.tags] : undefined,
-  }));
+  const contents = new Map<string, { content: string; bytes: number } | null>();
+  for (const name of installedNames) contents.set(name, readSkillContent(name));
 
-  // Get marketplace data for better scoring if available
-  const ranked = rankSkills(skillInfos, context);
+  const infos = installedNames.map((name) => describeInstalled(name, contents.get(name)?.content ?? "", context.tags));
+  const ranked = rankSkills(infos, context, []);
 
   const modelContext = resolveModelContext(opts.model);
   const budgetPct = opts.budgetPct ?? CONTEXT_BUDGET_PCT;
@@ -68,12 +92,14 @@ export function curateForContext(
   const skipped: { name: string; reason: string }[] = [];
   let totalTokens = 0;
 
-  // Force-included skills go first
-  const forceInclude = opts.forceInclude ?? [];
-  for (const name of forceInclude) {
-    if (!installedNames.includes(name)) continue;
-    const content = readSkillContent(name);
-    if (!content) continue;
+  // Force-included skills go first and are decided there, whatever their rank
+  const forced = new Set(opts.forceInclude ?? []);
+  for (const name of forced) {
+    const content = contents.get(name);
+    if (!content) {
+      skipped.push({ name, reason: installedNames.includes(name) ? "Content unreadable" : "Not installed" });
+      continue;
+    }
     const tokens = estimateTokens(content.bytes);
     if (totalTokens + tokens > budgetTokens) {
       skipped.push({ name, reason: `Force-included but exceeds budget (${tokens} tokens)` });
@@ -83,13 +109,24 @@ export function curateForContext(
     selected.push({ name, score: 999, tokens, reasons: ["Force-included"] });
   }
 
+  const conflictsOf = new Map(infos.map((i) => [i.name, i.conflicts ?? []]));
+
   // Fill remaining budget with ranked skills
   for (const verdict of ranked) {
-    if (verdict.verdict === "skip" || verdict.verdict === "conflict") continue;
-    if (selected.some((s) => s.name === verdict.skill)) continue; // already force-included
-    if (!installedNames.includes(verdict.skill)) continue;
+    if (forced.has(verdict.skill)) continue;
+    if (verdict.verdict !== "recommended" && verdict.verdict !== "optional") {
+      skipped.push({ name: verdict.skill, reason: `Not relevant to this project (score ${verdict.score})` });
+      continue;
+    }
+    const clash = selected.find(
+      (s) => conflictsOf.get(verdict.skill)!.includes(s.name) || conflictsOf.get(s.name)?.includes(verdict.skill),
+    );
+    if (clash) {
+      skipped.push({ name: verdict.skill, reason: `Conflicts with selected ${clash.name}` });
+      continue;
+    }
 
-    const content = readSkillContent(verdict.skill);
+    const content = contents.get(verdict.skill);
     if (!content) {
       skipped.push({ name: verdict.skill, reason: "Content unreadable" });
       continue;

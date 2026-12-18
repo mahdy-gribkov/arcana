@@ -129,6 +129,9 @@ export async function installOneCore(
     installedAt: new Date().toISOString(),
     source: provider.name,
     description: remote?.description,
+    tags: remote?.tags,
+    conflicts: remote?.conflicts,
+    companions: remote?.companions,
     fileCount: files.length,
     sizeBytes,
   });

@@ -274,6 +274,30 @@ describe("install-core", () => {
       expect(result.sizeKB).toBeGreaterThan(0);
     });
 
+    it("saves the provider tags, conflicts and companions in the skill meta for curate", async () => {
+      const { writeSkillMeta } = await import("./fs.js");
+      const mockProvider = {
+        name: "test-provider",
+        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
+        info: vi.fn(async () => ({
+          name: "test",
+          version: "1.0.0",
+          description: "Test",
+          tags: ["typescript"],
+          conflicts: ["other"],
+          companions: ["testing"],
+        })),
+        list: vi.fn(async () => []),
+        search: vi.fn(async () => []),
+      };
+
+      await installOneCore("test", mockProvider, {});
+      expect(writeSkillMeta).toHaveBeenCalledWith(
+        "test",
+        expect.objectContaining({ tags: ["typescript"], conflicts: ["other"], companions: ["testing"] }),
+      );
+    });
+
     it("blocks on critical scan findings without force", async () => {
       vi.resetModules();
 

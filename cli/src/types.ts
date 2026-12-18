@@ -67,6 +67,10 @@ export interface SkillMeta {
   installedAt: string;
   source: string;
   description?: string;
+  /** Provider metadata kept for offline ranking (curate). */
+  tags?: string[];
+  conflicts?: string[];
+  companions?: string[];
   fileCount?: number;
   sizeBytes?: number;
 }
