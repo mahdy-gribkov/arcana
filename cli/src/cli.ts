@@ -1,10 +1,25 @@
 import { createRequire } from "node:module";
-import { Command } from "commander";
+import { Command, InvalidArgumentError } from "commander";
 import { ui } from "./utils/ui.js";
 import { COMMANDS } from "./command-defs.js";
 
 const require = createRequire(import.meta.url);
 const pkg = require("../package.json") as { version: string };
+
+/**
+ * The one parser for whole-number options. Commander calls it as (value, previous), so it never reads a
+ * second argument (parseInt would take `previous` as a radix). Rejects garbage, fractions and out-of-range
+ * values with InvalidArgumentError, which commander reports and exits 1 on.
+ */
+export function intOption(min: number, max: number): (value: string) => number {
+  return (value: string) => {
+    const trimmed = value.trim();
+    if (!/^-?\d+$/.test(trimmed)) throw new InvalidArgumentError(`Expected a whole number from ${min} to ${max}.`);
+    const n = Number(trimmed);
+    if (n < min || n > max) throw new InvalidArgumentError(`Expected a whole number from ${min} to ${max}.`);
+    return n;
+  };
+}
 
 export function createCli(): Command {
   const program = new Command();
@@ -71,8 +86,8 @@ export function createCli(): Command {
     const cmd = program.command(def.command).description(def.description);
     if (def.passThroughOptions) cmd.passThroughOptions();
     for (const opt of def.options ?? []) {
-      if (opt.parseAs === "int") {
-        cmd.option(opt.flags, opt.description, parseInt);
+      if (opt.int) {
+        cmd.option(opt.flags, opt.description, intOption(opt.int.min, opt.int.max));
       } else {
         cmd.option(opt.flags, opt.description);
       }
