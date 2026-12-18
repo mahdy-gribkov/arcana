@@ -1,7 +1,7 @@
 {
   "name": "@sporesec/arcana",
   "version": "6.0.0",
-  "description": "Tested agent skills over MCP, plugin and CLI: 22 focused skills for TypeScript, Go, Python, testing, security and web work, served read-only to any MCP client, with budget-aware recommendations.",
+  "description": "MCP server for agent skills: 22 tested skills for TypeScript, Go, Python, testing, security and web work, served read-only to any MCP client with budget-aware recommendations. Also a Claude Code plugin and a CLI.",
   "mcpName": "com.sporesec/arcana",
   "bin": {
     "arcana": "dist/index.js"
@@ -23,20 +23,20 @@
     "ci": "pnpm audit && pnpm run lint && pnpm run knip && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
   "keywords": [
-    "sporesec",
+    "mcp-server",
+    "model-context-protocol",
+    "mcp",
     "agent-skills",
     "claude-code",
     "claude-skills",
+    "ai-agents",
     "cursor",
     "codex",
     "gemini-cli",
     "windsurf",
     "aider",
     "antigravity",
-    "ai-agents",
-    "mcp",
-    "model-context-protocol",
-    "mcp-server",
+    "sporesec",
     "cli",
     "context-engineering",
     "token-optimization",
