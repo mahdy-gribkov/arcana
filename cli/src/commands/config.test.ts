@@ -7,7 +7,7 @@ describe("config command", () => {
     opts?: { json?: boolean },
   ) => Promise<void>;
   let mockExistsSync: ReturnType<typeof vi.fn>;
-  let mockRmSync: ReturnType<typeof vi.fn>;
+  let mockReset: ReturnType<typeof vi.fn>;
   let mockHomedir: ReturnType<typeof vi.fn>;
   let mockLoadConfig: ReturnType<typeof vi.fn>;
   let mockSaveConfig: ReturnType<typeof vi.fn>;
@@ -19,7 +19,7 @@ describe("config command", () => {
     vi.resetModules();
 
     mockExistsSync = vi.fn(() => true);
-    mockRmSync = vi.fn();
+    mockReset = vi.fn(() => "/fake/home/.arcana/config.json.bak");
     mockHomedir = vi.fn(() => "/fake/home");
     mockLoadConfig = vi.fn(() => ({
       defaultProvider: "arcana",
@@ -31,7 +31,6 @@ describe("config command", () => {
 
     vi.doMock("node:fs", () => ({
       existsSync: mockExistsSync,
-      rmSync: mockRmSync,
     }));
 
     vi.doMock("node:path", () => ({
@@ -47,6 +46,7 @@ describe("config command", () => {
       configPath: () => `${mockHomedir()}/.arcana/config.json`,
       loadConfig: mockLoadConfig,
       saveConfig: mockSaveConfig,
+      resetConfigToDefaults: mockReset,
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -98,20 +98,47 @@ describe("config command", () => {
     );
   });
 
-  it("removes config file and returns success when action is 'reset'", async () => {
+  it("resets through resetConfigToDefaults, the doctor --fix path, and reports the backup", async () => {
     mockExistsSync.mockReturnValue(true);
 
     await configCommand("reset", undefined, { json: true });
 
-    expect(mockRmSync).toHaveBeenCalledWith("/fake/home/.arcana/config.json", { force: true });
+    expect(mockReset).toHaveBeenCalledTimes(1);
     expect(mockClearProviderCache).toHaveBeenCalled();
     expect(consoleLogSpy).toHaveBeenCalledWith(
       JSON.stringify({
         action: "reset",
         success: true,
         existed: true,
+        backup: "/fake/home/.arcana/config.json.bak",
       }),
     );
+  });
+
+  it("leaves a missing config alone on reset", async () => {
+    mockExistsSync.mockReturnValue(false);
+
+    await configCommand("reset", undefined, { json: true });
+
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(consoleLogSpy).toHaveBeenCalledWith(
+      JSON.stringify({ action: "reset", success: true, existed: false, backup: null }),
+    );
+  });
+
+  it("exits 1 with JSON when the reset fails", async () => {
+    mockExistsSync.mockReturnValue(true);
+    mockReset.mockImplementation(() => {
+      throw new Error("EACCES");
+    });
+    processExitSpy.mockImplementation(() => {
+      throw new Error("exit");
+    });
+
+    await expect(configCommand("reset", undefined, { json: true })).rejects.toThrow("exit");
+
+    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ action: "reset", success: false, error: "EACCES" }));
+    expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
   it("returns error JSON and exits 1 when key is unknown", async () => {

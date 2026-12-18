@@ -1,6 +1,6 @@
-import { existsSync, rmSync } from "node:fs";
-import { configPath, loadConfig, saveConfig } from "../utils/config.js";
-import { ui, table, printWarning, printError, printJson } from "../utils/ui.js";
+import { existsSync } from "node:fs";
+import { configPath, loadConfig, resetConfigToDefaults, saveConfig } from "../utils/config.js";
+import { ui, table, printWarning, printError, printJson, printSuccess } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
 
 const VALID_KEYS = ["defaultProvider", "installDir"] as const;
@@ -65,38 +65,28 @@ export async function configCommand(
     /* v8 ignore stop */
   }
 
-  // arcana config reset
+  // arcana config reset: the same reset as doctor --fix (old file kept as config.json.bak, defaults written atomically)
   if (action === "reset") {
-    const configFile = configPath();
-    const existed = existsSync(configFile);
+    const existed = existsSync(configPath());
+    let backup: string | null = null;
     if (existed) {
       try {
-        rmSync(configFile, { force: true });
+        backup = resetConfigToDefaults();
       } catch (err) {
-        if (opts?.json) {
-          console.log(
-            JSON.stringify({
-              action: "reset",
-              success: false,
-              error: err instanceof Error ? err.message : "Failed to remove config",
-            }),
-          );
-          process.exit(1);
-        }
-        /* v8 ignore start */
-        printError(`Failed to reset config: ${err instanceof Error ? err.message : "unknown error"}`);
-        console.log();
+        const message = err instanceof Error ? err.message : "unknown error";
+        if (opts?.json) printJson({ action: "reset", success: false, error: message });
+        else printError(`Failed to reset config: ${message}`);
         process.exit(1);
-        /* v8 ignore stop */
       }
       clearProviderCache();
     }
     if (opts?.json) {
-      printJson({ action: "reset", success: true, existed });
+      printJson({ action: "reset", success: true, existed, backup });
       return;
     }
     /* v8 ignore start */
-    console.log(existed ? ui.success("  Config reset to defaults") : ui.dim("  Already using defaults"));
+    if (existed) printSuccess(`Config reset to defaults${backup ? ui.dim(` (previous file: ${backup})`) : ""}`);
+    else console.log(ui.dim("  Already using defaults"));
     console.log();
     return;
     /* v8 ignore stop */
