@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockedObject } from "vitest";
 
 // Mock modules at top level
 vi.mock("node:os", () => ({
@@ -18,15 +18,13 @@ vi.mock("./atomic.js", () => ({
 }));
 
 describe("cache", () => {
-  let mockFs: typeof import("node:fs");
-  let mockOs: typeof import("node:os");
-  let mockAtomic: typeof import("./atomic.js");
+  let mockFs: MockedObject<typeof import("node:fs")>;
+  let mockAtomic: MockedObject<typeof import("./atomic.js")>;
 
   beforeEach(async () => {
     vi.resetModules();
-    mockOs = await import("node:os");
-    mockFs = await import("node:fs");
-    mockAtomic = await import("./atomic.js");
+    mockFs = vi.mocked(await import("node:fs"));
+    mockAtomic = vi.mocked(await import("./atomic.js"));
   });
 
   afterEach(() => {

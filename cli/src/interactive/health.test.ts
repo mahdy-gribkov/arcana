@@ -46,7 +46,7 @@ describe("checkHealth fix menu", () => {
 
     await checkHealth();
 
-    const offered = mocks.select.mock.calls[0]![0].options.map((o: { label: string }) => o.label);
+    const offered = (mocks.select.mock.calls[0]![0] as { options: { label: string }[] }).options.map((o) => o.label);
     expect(offered).toEqual(["Run: arcana uninstall a-skill", "Re-check now", "Back to menu"]);
     expect(mocks.execFileSync).toHaveBeenCalledWith(process.execPath, [process.argv[1], "uninstall", "a-skill"], {
       stdio: "inherit",

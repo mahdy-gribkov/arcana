@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { join } from "node:path";
 
-const { MOCK_HOME, CONFIG_PATH, mockFs } = vi.hoisted(() => {
-  const { join } = require("node:path") as typeof import("node:path");
-  const MOCK_HOME = join("/mock-home");
-  const CONFIG_PATH = join(MOCK_HOME, ".arcana", "config.json");
+const { MOCK_HOME, CONFIG_PATH, mockFs } = await vi.hoisted(async () => {
+  const path = await import("node:path");
+  const MOCK_HOME = path.join("/mock-home");
+  const CONFIG_PATH = path.join(MOCK_HOME, ".arcana", "config.json");
   const store: Record<string, string> = {};
   const mockFs = {
     existsSync: vi.fn((p: string) => p in store),
@@ -47,7 +48,7 @@ beforeEach(async () => {
   delete process.env.ARCANA_DEFAULT_PROVIDER;
 });
 
-import { loadConfig, saveConfig, addProvider, removeProvider, validateConfig, clearConfigCache } from "./config.js";
+import { loadConfig, saveConfig, addProvider, removeProvider, validateConfig } from "./config.js";
 import { OFFICIAL_REPO_SLUG } from "../constants.js";
 
 describe("loadConfig", () => {
@@ -163,7 +164,7 @@ describe("saveConfig", () => {
 
     const written = mockFs.__getFile(CONFIG_PATH);
     expect(written).toBeDefined();
-    const parsed = JSON.parse(written!);
+    const parsed = parseJson(written!);
     expect(parsed.defaultProvider).toBe("arcana");
   });
 
@@ -183,7 +184,7 @@ describe("addProvider", () => {
     addProvider({ name: "custom", type: "github", url: "owner/repo", enabled: true });
 
     const written = mockFs.__getFile(CONFIG_PATH);
-    const parsed = JSON.parse(written!);
+    const parsed = parseJson(written!);
     expect(parsed.providers.some((p: { name: string }) => p.name === "custom")).toBe(true);
   });
 
@@ -198,7 +199,7 @@ describe("addProvider", () => {
     addProvider({ name: "arcana", type: "github", url: "new/url", enabled: false });
 
     const written = mockFs.__getFile(CONFIG_PATH);
-    const parsed = JSON.parse(written!);
+    const parsed = parseJson(written!);
     const arcana = parsed.providers.find((p: { name: string }) => p.name === "arcana");
     expect(arcana.url).toBe("new/url");
     expect(arcana.enabled).toBe(false);
@@ -220,7 +221,7 @@ describe("removeProvider", () => {
     expect(removeProvider("custom")).toBe(true);
 
     const written = mockFs.__getFile(CONFIG_PATH);
-    const parsed = JSON.parse(written!);
+    const parsed = parseJson(written!);
     expect(parsed.providers.some((p: { name: string }) => p.name === "custom")).toBe(false);
   });
 

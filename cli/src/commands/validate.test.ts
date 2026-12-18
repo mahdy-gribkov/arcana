@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { join } from "node:path";
 
 describe("validateCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
+  let consoleLogSpy: MockInstance;
+  let processExitSpy: MockInstance;
 
   beforeEach(() => {
     vi.resetModules();
@@ -82,7 +83,6 @@ describe("validateCommand", () => {
 
   it("reports 'Not installed' for missing skill directory", async () => {
     const installDir = "/fake/install";
-    const skillDir = join(installDir, "missing-skill");
     vi.doMock("node:fs", () => ({
       existsSync: vi.fn((p: string) => p === installDir),
       readdirSync: vi.fn(() => []),
@@ -94,7 +94,7 @@ describe("validateCommand", () => {
     // Result has valid: false, so process.exit(1) is called
     await expect(validateCommand("missing-skill", { json: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0]).toMatchObject({
       skill: "missing-skill",
       valid: false,
@@ -124,7 +124,7 @@ describe("validateCommand", () => {
     await validateCommand(undefined, { all: true, json: true });
 
     expect(frontmatter.validateSkillDir).toHaveBeenCalledWith(join(installDir, "test-skill"), "test-skill");
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0]).toMatchObject({ skill: "test-skill", valid: true });
   });
 
@@ -154,13 +154,12 @@ describe("validateCommand", () => {
     // Critical issue makes valid: false, triggering process.exit(1)
     await expect(validateCommand("test-skill", { json: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0].valid).toBe(false);
     expect(output.results[0].errors[0]).toContain("Path Leak");
   });
 
   it("quality scoring marks skill invalid when score below threshold", async () => {
-    const installDir = "/fake/install";
     vi.doMock("node:fs", () => ({
       existsSync: vi.fn(() => true),
       readdirSync: vi.fn(() => []),
@@ -187,7 +186,7 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await expect(validateCommand("test-skill", { json: true, minScore: 80 })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0].qualityScore).toBe(50);
     expect(output.results[0].qualityRating).toBe("Poor");
     expect(output.results[0].valid).toBe(false);
@@ -220,7 +219,7 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await validateCommand("test-skill", { json: true, minScore: 80 });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0].qualityScore).toBe(90);
     expect(output.results[0].qualityRating).toBe("Good");
     expect(output.results[0].valid).toBe(true);
@@ -260,7 +259,7 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await expect(validateCommand(undefined, { json: true, cross: true, all: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.crossValidation).toBeDefined();
     expect(output.crossValidation).toHaveLength(1);
     expect(output.crossValidation[0]).toMatchObject({ skill: "x", level: "error", detail: "Missing" });
@@ -291,7 +290,7 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await expect(validateCommand(undefined, { json: true, cross: true, all: true })).rejects.toThrow("process.exit");
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(crossValidate).toHaveBeenCalledTimes(0);
     expect(output.crossValidation).toHaveLength(1);
     expect(output.crossValidation[0]).toMatchObject({ skill: "marketplace.json", level: "error" });
@@ -299,7 +298,6 @@ describe("validateCommand", () => {
   });
 
   it("--all mode lists directories from baseDir", async () => {
-    const installDir = "/fake/install";
     vi.doMock("node:fs", () => ({
       existsSync: vi.fn(() => true),
       readdirSync: vi.fn(() => ["a", "b"]),
@@ -322,7 +320,7 @@ describe("validateCommand", () => {
     const { validateCommand } = await import("./validate.js");
     await validateCommand(undefined, { all: true, json: true });
 
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results).toHaveLength(2);
     expect(output.results[0].skill).toBe("a");
     expect(output.results[1].skill).toBe("b");
@@ -365,7 +363,7 @@ describe("validateCommand", () => {
 
     expect(frontmatter.fixSkillFrontmatter).toHaveBeenCalledWith("old content");
     expect(atomic.atomicWriteSync).toHaveBeenCalledWith(expect.stringContaining("SKILL.md"), "fixed content", 0o664);
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0].fixed).toBe(true);
   });
 });

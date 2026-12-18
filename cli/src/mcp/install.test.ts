@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { parseJson } from "../testing/json.js";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +13,7 @@ let root: string;
 let project: string;
 const claudeJson = () => join(state.home, ".claude.json");
 const cursorJson = () => join(project, ".cursor", "mcp.json");
-const read = (p: string) => JSON.parse(readFileSync(p, "utf-8"));
+const read = (p: string) => parseJson(readFileSync(p, "utf-8"));
 const mode = (p: string) => statSync(p).mode & 0o777;
 
 beforeEach(() => {

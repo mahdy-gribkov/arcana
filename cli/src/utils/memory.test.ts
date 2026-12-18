@@ -3,9 +3,9 @@ import { addMemory, searchMemories, listMemories, removeMemory } from "./memory.
 import * as memoryModule from "./memory.js";
 
 // Mock the file system and homedir
-vi.mock("node:fs", async () => {
+vi.mock("node:fs", () => {
   let store: Record<string, string> = {};
-  return {
+  return Promise.resolve({
     existsSync: (p: string) => p in store,
     readFileSync: (p: string) => {
       if (!(p in store)) throw new Error("ENOENT");
@@ -20,7 +20,7 @@ vi.mock("node:fs", async () => {
       store = {};
     },
     __getStore: () => store,
-  };
+  });
 });
 
 vi.mock("./atomic.js", async () => {

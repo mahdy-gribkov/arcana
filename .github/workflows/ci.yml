@@ -170,7 +170,7 @@ jobs:
         working-directory: cli
 
       - name: Type check
-        run: pnpm exec tsc --noEmit
+        run: pnpm run build:check
         working-directory: cli
 
       - name: Unit tests with coverage

@@ -12,7 +12,7 @@ describe("install-core", () => {
     vi.resetModules();
 
     vi.doMock("@clack/prompts", () => ({
-      confirm: vi.fn(async () => true),
+      confirm: vi.fn(() => Promise.resolve(true)),
       isCancel: vi.fn(() => false),
     }));
 
@@ -76,7 +76,7 @@ describe("install-core", () => {
       vi.resetModules();
 
       vi.doMock("@clack/prompts", () => ({
-        confirm: vi.fn(async () => true),
+        confirm: vi.fn(() => Promise.resolve(true)),
         isCancel: vi.fn(() => false),
       }));
       vi.doMock("./scanner.js", () => ({
@@ -112,7 +112,7 @@ describe("install-core", () => {
       vi.resetModules();
 
       vi.doMock("@clack/prompts", () => ({
-        confirm: vi.fn(async () => true),
+        confirm: vi.fn(() => Promise.resolve(true)),
         isCancel: vi.fn(() => false),
       }));
       vi.doMock("./scanner.js", () => ({
@@ -261,10 +261,12 @@ describe("install-core", () => {
     it("installs successfully with valid provider", async () => {
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await installOneCore("test", mockProvider, {});
@@ -278,17 +280,19 @@ describe("install-core", () => {
       const { writeSkillMeta } = await import("./fs.js");
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({
-          name: "test",
-          version: "1.0.0",
-          description: "Test",
-          tags: ["typescript"],
-          conflicts: ["other"],
-          companions: ["testing"],
-        })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({
+            name: "test",
+            version: "1.0.0",
+            description: "Test",
+            tags: ["typescript"],
+            conflicts: ["other"],
+            companions: ["testing"],
+          }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       await installOneCore("test", mockProvider, {});
@@ -319,10 +323,12 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await mod.installOneCore("test", mockProvider, {});
@@ -333,7 +339,7 @@ describe("install-core", () => {
     it("prompts for confirmation when --force with critical findings on TTY", async () => {
       vi.resetModules();
 
-      const mockConfirm = vi.fn(async () => false);
+      const mockConfirm = vi.fn(() => Promise.resolve(false));
       vi.doMock("@clack/prompts", () => ({
         confirm: mockConfirm,
         isCancel: vi.fn(() => false),
@@ -362,10 +368,12 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await mod.installOneCore("test", mockProvider, { force: true });
@@ -380,7 +388,7 @@ describe("install-core", () => {
     it("--force with critical findings and piped stdin never prompts and never installs", async () => {
       vi.resetModules();
 
-      const mockConfirm = vi.fn(async () => true);
+      const mockConfirm = vi.fn(() => Promise.resolve(true));
       const installSkill = vi.fn();
       vi.doMock("@clack/prompts", () => ({ confirm: mockConfirm, isCancel: vi.fn(() => false) }));
       vi.doMock("./scanner.js", () => ({
@@ -406,10 +414,12 @@ describe("install-core", () => {
         const mod = await import("./install-core.js");
         const mockProvider = {
           name: "test-provider",
-          fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-          info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-          list: vi.fn(async () => []),
-          search: vi.fn(async () => []),
+          fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+          info: vi.fn(() =>
+            Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+          ),
+          list: vi.fn(() => Promise.resolve([])),
+          search: vi.fn(() => Promise.resolve([])),
         };
         const result = await mod.installOneCore("test", mockProvider, { force: true });
         expect(result).toMatchObject({ success: false, scanBlocked: true });
@@ -425,7 +435,7 @@ describe("install-core", () => {
     it("proceeds with --force on critical findings when user confirms", async () => {
       vi.resetModules();
 
-      const mockConfirm = vi.fn(async () => true);
+      const mockConfirm = vi.fn(() => Promise.resolve(true));
       vi.doMock("@clack/prompts", () => ({
         confirm: mockConfirm,
         isCancel: vi.fn(() => false),
@@ -453,10 +463,12 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await mod.installOneCore("test", mockProvider, { force: true });
@@ -470,10 +482,10 @@ describe("install-core", () => {
     it("rejects path traversal skill names", async () => {
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => []),
-        info: vi.fn(async () => null),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([])),
+        info: vi.fn(() => Promise.resolve(null)),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await installOneCore("../evil", mockProvider, {});
@@ -484,10 +496,10 @@ describe("install-core", () => {
     it("rejects uppercase skill names", async () => {
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => []),
-        info: vi.fn(async () => null),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([])),
+        info: vi.fn(() => Promise.resolve(null)),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await installOneCore("MySkill", mockProvider, {});
@@ -499,10 +511,10 @@ describe("install-core", () => {
       const longName = "a".repeat(65);
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => []),
-        info: vi.fn(async () => null),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([])),
+        info: vi.fn(() => Promise.resolve(null)),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await installOneCore(longName, mockProvider, {});
@@ -513,16 +525,18 @@ describe("install-core", () => {
     it("accepts valid lowercase hyphenated names", async () => {
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({
-          name: "golang-pro",
-          version: "1.0.0",
-          description: "Test",
-          tags: [],
-          verified: false,
-        })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({
+            name: "golang-pro",
+            version: "1.0.0",
+            description: "Test",
+            tags: [],
+            verified: false,
+          }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await installOneCore("golang-pro", mockProvider, {});
@@ -533,7 +547,7 @@ describe("install-core", () => {
       vi.resetModules();
 
       vi.doMock("@clack/prompts", () => ({
-        confirm: vi.fn(async () => true),
+        confirm: vi.fn(() => Promise.resolve(true)),
         isCancel: vi.fn(() => false),
       }));
       vi.doMock("./scanner.js", () => ({
@@ -556,10 +570,12 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await mod.installOneCore("test", mockProvider, {});
@@ -572,7 +588,7 @@ describe("install-core", () => {
       vi.resetModules();
 
       vi.doMock("@clack/prompts", () => ({
-        confirm: vi.fn(async () => true),
+        confirm: vi.fn(() => Promise.resolve(true)),
         isCancel: vi.fn(() => false),
       }));
       vi.doMock("./scanner.js", () => ({
@@ -595,10 +611,12 @@ describe("install-core", () => {
       const mod = await import("./install-core.js");
       const mockProvider = {
         name: "test-provider",
-        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
-        info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
-        list: vi.fn(async () => []),
-        search: vi.fn(async () => []),
+        fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
+        info: vi.fn(() =>
+          Promise.resolve({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false }),
+        ),
+        list: vi.fn(() => Promise.resolve([])),
+        search: vi.fn(() => Promise.resolve([])),
       };
 
       const result = await mod.installOneCore("test", mockProvider, { force: true });

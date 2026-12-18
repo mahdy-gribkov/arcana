@@ -3,12 +3,12 @@ import { parallelMap } from "./parallel.js";
 
 describe("parallelMap", () => {
   it("should return empty array for empty input", async () => {
-    const result = await parallelMap([], async (x) => x * 2, 2);
+    const result = await parallelMap([], (x) => Promise.resolve(x * 2), 2);
     expect(result).toEqual([]);
   });
 
   it("should process single item", async () => {
-    const result = await parallelMap([5], async (x) => x * 2, 1);
+    const result = await parallelMap([5], (x) => Promise.resolve(x * 2), 1);
     expect(result).toEqual([10]);
   });
 
@@ -53,9 +53,9 @@ describe("parallelMap", () => {
     await expect(
       parallelMap(
         items,
-        async (x) => {
+        (x) => {
           if (x === 2) throw new Error("Test error");
-          return x * 2;
+          return Promise.resolve(x * 2);
         },
         2,
       ),
@@ -64,13 +64,13 @@ describe("parallelMap", () => {
 
   it("should process all items with concurrency 1", async () => {
     const items = [1, 2, 3, 4];
-    const result = await parallelMap(items, async (x) => x * 3, 1);
+    const result = await parallelMap(items, (x) => Promise.resolve(x * 3), 1);
     expect(result).toEqual([3, 6, 9, 12]);
   });
 
   it("should process all items with concurrency greater than array length", async () => {
     const items = [1, 2, 3];
-    const result = await parallelMap(items, async (x) => x + 1, 10);
+    const result = await parallelMap(items, (x) => Promise.resolve(x + 1), 10);
     expect(result).toEqual([2, 3, 4]);
   });
 
@@ -96,7 +96,7 @@ describe("parallelMap", () => {
       { id: 1, name: "a" },
       { id: 2, name: "b" },
     ];
-    const result = await parallelMap(items, async (item) => ({ ...item, processed: true }), 2);
+    const result = await parallelMap(items, (item) => Promise.resolve({ ...item, processed: true }), 2);
     expect(result).toEqual([
       { id: 1, name: "a", processed: true },
       { id: 2, name: "b", processed: true },

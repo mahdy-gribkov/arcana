@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { buildCustomHelp, showWelcome } from "./help.js";
 import { COMMANDS, COMMAND_GROUPS } from "../command-defs.js";
 
@@ -55,9 +55,9 @@ describe("showWelcome", () => {
 });
 
 describe("isFirstRun and markInitialized", () => {
-  let mockExistsSync: ReturnType<typeof vi.fn>;
-  let mockMkdirSync: ReturnType<typeof vi.fn>;
-  let mockWriteFileSync: ReturnType<typeof vi.fn>;
+  let mockExistsSync: Mock;
+  let mockMkdirSync: Mock;
+  let mockWriteFileSync: Mock;
 
   beforeEach(() => {
     vi.resetModules();

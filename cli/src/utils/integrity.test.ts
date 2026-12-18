@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockedObject } from "vitest";
+import { parseJson } from "../testing/json.js";
 
 vi.mock("node:os", () => ({
   homedir: vi.fn(() => "/tmp/test-home"),
@@ -17,14 +18,14 @@ vi.mock("./atomic.js", () => ({
 }));
 
 describe("integrity", () => {
-  let mockFs: typeof import("node:fs");
-  let mockAtomic: typeof import("./atomic.js");
+  let mockFs: MockedObject<typeof import("node:fs")>;
+  let mockAtomic: MockedObject<typeof import("./atomic.js")>;
 
   beforeEach(async () => {
     vi.resetModules();
     await import("node:os");
-    mockFs = await import("node:fs");
-    mockAtomic = await import("./atomic.js");
+    mockFs = vi.mocked(await import("node:fs"));
+    mockAtomic = vi.mocked(await import("./atomic.js"));
   });
 
   afterEach(() => {
@@ -120,7 +121,7 @@ describe("integrity", () => {
       updateLockEntry("my-skill", "1.0.0", "arcana", [{ path: "SKILL.md", content: "# My Skill" }]);
 
       const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const parsed = JSON.parse(written);
+      const parsed = parseJson(written);
       expect(parsed).toHaveLength(1);
       expect(parsed[0].skill).toBe("my-skill");
       expect(parsed[0].version).toBe("1.0.0");
@@ -151,7 +152,7 @@ describe("integrity", () => {
       updateLockEntry("my-skill", "1.1.0", "arcana", [{ path: "SKILL.md", content: "# Updated" }]);
 
       const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const parsed = JSON.parse(written);
+      const parsed = parseJson(written);
       expect(parsed).toHaveLength(2);
       expect(parsed[0].skill).toBe("my-skill");
       expect(parsed[0].version).toBe("1.1.0");
@@ -171,7 +172,7 @@ describe("integrity", () => {
       ]);
 
       const written1 = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const hash1 = JSON.parse(written1)[0].hash;
+      const hash1 = parseJson(written1)[0].hash;
 
       vi.clearAllMocks();
       mockFs.readFileSync.mockImplementation(() => {
@@ -184,7 +185,7 @@ describe("integrity", () => {
       ]);
 
       const written2 = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const hash2 = JSON.parse(written2)[0].hash;
+      const hash2 = parseJson(written2)[0].hash;
 
       expect(hash1).toBe(hash2);
       // Sorted order: a-file then z-file, so hash should be hash of "AAAZZZ"
@@ -204,7 +205,7 @@ describe("integrity", () => {
       removeLockEntry("skill-a");
 
       const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const parsed = JSON.parse(written);
+      const parsed = parseJson(written);
       expect(parsed).toHaveLength(1);
       expect(parsed[0].skill).toBe("skill-b");
     });
@@ -219,7 +220,7 @@ describe("integrity", () => {
       removeLockEntry("nonexistent");
 
       const written = mockAtomic.atomicWriteSync.mock.calls[0][1];
-      const parsed = JSON.parse(written);
+      const parsed = parseJson(written);
       expect(parsed).toHaveLength(1);
       expect(parsed[0].skill).toBe("skill-a");
     });

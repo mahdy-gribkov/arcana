@@ -6,20 +6,20 @@
     "arcana": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
-    "build:check": "tsc --noEmit",
-    "dev": "tsc --watch",
+    "build": "tsc -p tsconfig.build.json",
+    "build:check": "tsc -p tsconfig.build.json --noEmit",
+    "dev": "tsc -p tsconfig.build.json --watch",
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "oxlint --deny-warnings src/",
-    "lint:fix": "oxlint --fix src/",
-    "format:check": "oxfmt --check \"src/**/*.ts\"",
-    "format": "oxfmt \"src/**/*.ts\"",
+    "lint": "oxlint --deny-warnings src/ vitest.config.ts",
+    "lint:fix": "oxlint --fix src/ vitest.config.ts",
+    "format:check": "oxfmt --check \"src/**/*.ts\" vitest.config.ts",
+    "format": "oxfmt \"src/**/*.ts\" vitest.config.ts",
     "prepack": "node -e \"for (const f of ['README.md', 'LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../' + f, f)\"",
     "prepublishOnly": "pnpm run build",
-    "ci": "pnpm audit && pnpm run lint && pnpm run format:check && tsc --noEmit && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
+    "ci": "pnpm audit && pnpm run lint && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
   "keywords": [
     "sporesec",

@@ -119,7 +119,7 @@ describe("useAsciiGlyphs", () => {
 describe("createPalette", () => {
   it("level 0 adds no escape codes", () => {
     const p = createPalette(0);
-    for (const paint of Object.values(p)) expect(paint("x")).toBe("x");
+    for (const key of Object.keys(p) as (keyof typeof p)[]) expect(p[key]("x")).toBe("x");
   });
   it("truecolor uses the design-system hex, 256 the index, 16 the ANSI name", () => {
     expect(createPalette(3).brand("x")).toContain("38;2;181;230;85");
@@ -164,7 +164,7 @@ describe("message lines", () => {
     printError("no hint");
     expect(err).toContain("  ! warning: go-dev is 14 KB over the budget");
     expect(err).toContain("    hint: arcana curate --budget 50");
-    expect(err.some((l) => /error: skill "go-dvv" not found$/.test(l))).toBe(true);
+    expect(err.some((l) => l.endsWith('error: skill "go-dvv" not found'))).toBe(true);
     expect(err).toContain("    hint: did you mean go-dev?");
     expect(out).toEqual([]);
   });

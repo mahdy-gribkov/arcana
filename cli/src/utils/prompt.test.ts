@@ -1,10 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const clack = vi.hoisted(() => ({
-  confirm: vi.fn(async () => true as boolean | symbol),
-  text: vi.fn(async () => "typed" as string | symbol),
+  confirm: vi.fn(() => Promise.resolve(true as boolean | symbol)),
+  text: vi.fn(() => Promise.resolve("typed" as string | symbol)),
   isCancel: vi.fn((v: unknown) => typeof v === "symbol"),
-  spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), clear: vi.fn(), error: vi.fn() })),
+  spinner: vi.fn((_opts?: { styleFrame?: (frame: string) => string }) => ({
+    start: vi.fn(),
+    message: vi.fn(),
+    stop: vi.fn(),
+    clear: vi.fn(),
+    error: vi.fn(),
+  })),
   log: { step: vi.fn(), error: vi.fn() },
 }));
 vi.mock("@clack/prompts", () => clack);
@@ -116,13 +122,13 @@ describe("spinner", () => {
   it("on a terminal, paints frames lime, clears on a bare stop and ends a failure with the error line", () => {
     setTTY(undefined, true);
     const s = spinner();
-    const clackSpinner = clack.spinner.mock.results[0]!.value;
+    const clackSpinner = clack.spinner.mock.results[0]!.value as ReturnType<typeof clack.spinner>;
     s.start("Looking up x...");
     s.message("Still looking...");
     s.stop();
     s.stop("Found");
     s.fail("Lost");
-    expect(clack.spinner).toHaveBeenCalledWith({ styleFrame: expect.any(Function) });
+    expect(typeof clack.spinner.mock.calls[0]![0]?.styleFrame).toBe("function");
     expect(clackSpinner.start).toHaveBeenCalledWith("Looking up x...");
     expect(clackSpinner.message).toHaveBeenCalledWith("Still looking...");
     expect(clackSpinner.clear).toHaveBeenCalledTimes(1);

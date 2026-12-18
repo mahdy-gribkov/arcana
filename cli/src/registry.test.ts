@@ -53,14 +53,10 @@ vi.mock("./providers/base.js", () => {
 });
 
 describe("registry", () => {
-  let mockConfig: typeof import("./utils/config.js");
-  let mockUi: typeof import("./utils/ui.js");
   let mockValidate: typeof import("./utils/validate.js");
 
   beforeEach(async () => {
     vi.resetModules();
-    mockConfig = await import("./utils/config.js");
-    mockUi = await import("./utils/ui.js");
     mockValidate = await import("./utils/validate.js");
   });
 

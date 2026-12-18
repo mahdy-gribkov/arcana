@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 
 describe("AnthropicsProvider", () => {
   let AnthropicsProvider: typeof import("./anthropics.js").AnthropicsProvider;
-  let validateSlugMock: ReturnType<typeof vi.fn>;
+  let validateSlugMock: Mock;
 
   beforeEach(async () => {
     vi.resetModules();
