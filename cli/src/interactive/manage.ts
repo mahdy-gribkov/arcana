@@ -1,11 +1,10 @@
 import * as p from "@clack/prompts";
-import semver from "semver";
-import { isSkillInstalled, readSkillMeta, installSkill, writeSkillMeta } from "../utils/fs.js";
+import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
-import { getProvider } from "../registry.js";
 import { ui, countSkills } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
-import { updateLockEntry } from "../utils/integrity.js";
+import { installOneCore } from "../utils/install-core.js";
+import { planUpdates } from "../commands/update.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel } from "./helpers.js";
 import { SKILL_CATEGORIES } from "./categories.js";
@@ -57,7 +56,7 @@ export async function manageInstalled(allSkills: SkillInfo[], providerName: stri
 
     if (picked === "__back") return;
     if (picked === "__update") {
-      await updateAll(providerName);
+      await updateAll();
       continue;
     }
     if (picked === "__bulk_uninstall") {
@@ -134,7 +133,7 @@ async function bulkUninstall(installedNames: string[]): Promise<void> {
   p.log.success(`Removed ${removed} skill${removed !== 1 ? "s" : ""}`);
 }
 
-async function updateAll(providerName: string): Promise<void> {
+async function updateAll(): Promise<void> {
   const installed = listInstalledSkills();
 
   if (installed.length === 0) {
@@ -144,39 +143,17 @@ async function updateAll(providerName: string): Promise<void> {
 
   const s = spinner();
   s.start(`Checking ${countSkills(installed.length)} for updates...`);
-
-  const provider = getProvider(providerName);
-  let remoteSkills: SkillInfo[];
-  try {
-    remoteSkills = await provider.list();
-  } catch (err) {
-    s.fail("Failed to fetch remote skill list");
-    if (err instanceof Error) p.log.error(ui.dim(err.message));
-    return;
-  }
-  const remoteMap = new Map(remoteSkills.map((rs) => [rs.name, rs]));
-
-  const updates: { name: string; from: string; to: string }[] = [];
-  for (const name of installed) {
-    const remote = remoteMap.get(name);
-    if (!remote) continue;
-    const meta = readSkillMeta(name);
-    const localVer = semver.valid(semver.coerce(meta?.version)) ?? "0.0.0";
-    const remoteVer = semver.valid(semver.coerce(remote.version)) ?? "0.0.0";
-    if (semver.gt(remoteVer, localVer)) {
-      updates.push({ name, from: meta?.version ?? "0.0.0", to: remote.version });
-    }
-  }
-
+  const plan = await planUpdates(installed, { explicit: false });
   s.stop(`Checked ${countSkills(installed.length)}`);
+  for (const [name, reason] of Object.entries(plan.failed)) p.log.warn(`${name}: ${reason}`);
 
-  if (updates.length === 0) {
+  if (plan.updates.length === 0) {
     p.log.success("All skills are up to date.");
     return;
   }
 
-  p.log.step(`${updates.length} update${updates.length !== 1 ? "s" : ""} available:`);
-  for (const u of updates) {
+  p.log.step(`${plan.updates.length} update${plan.updates.length !== 1 ? "s" : ""} available:`);
+  for (const u of plan.updates) {
     p.log.info(`  ${ui.bold(u.name)}: v${u.from} -> v${u.to}`);
   }
 
@@ -187,22 +164,12 @@ async function updateAll(providerName: string): Promise<void> {
   const spin = spinner();
   spin.start("Updating...");
   let updated = 0;
-  for (const u of updates) {
+  for (const u of plan.updates) {
+    spin.message(`Updating ${ui.bold(u.name)}...`);
     try {
-      spin.message(`Updating ${ui.bold(u.name)}...`);
-      const files = await provider.fetch(u.name);
-      installSkill(u.name, files);
-      const remote = remoteMap.get(u.name)!;
-      writeSkillMeta(u.name, {
-        version: remote.version,
-        installedAt: new Date().toISOString(),
-        source: providerName,
-        description: remote.description,
-        fileCount: files.length,
-        sizeBytes: files.reduce((s2, f) => s2 + f.content.length, 0),
-      });
-      updateLockEntry(u.name, remote.version, providerName, files);
-      updated++;
+      const result = await installOneCore(u.name, u.provider, { remote: u.remote });
+      if (result.success) updated++;
+      else p.log.error(`Failed to update ${u.name}: ${result.error ?? "unknown error"}`);
     } catch (err) {
       if (err instanceof Error) p.log.error(`Failed to update ${u.name}: ${err.message}`);
     }

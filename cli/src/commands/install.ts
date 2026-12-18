@@ -91,12 +91,14 @@ async function installOneInteractive(
 
     if (!result.success) {
       spin.fail("Blocked");
-      if (result.scanBlocked) {
+      if (result.blocked === "scan") {
         p.log.error(`Security scan blocked ${ui.bold(skillName)}`);
         p.log.info(ui.dim("Use --force to install anyway (not recommended)."));
-      } else if (result.conflictBlocked) {
+      } else if (result.blocked === "conflict") {
         p.log.error(`Conflict detected for ${ui.bold(skillName)}`);
         p.log.info("Use --force to install anyway or --no-check to skip conflict detection.");
+      } else if (result.error) {
+        p.log.error(result.error);
       }
       process.exit(1);
     }

@@ -33,8 +33,9 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/fs.js", () => ({
       installSkill: vi.fn(() => "/fake/path"),
+      getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+      getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
       isSkillInstalled: vi.fn(() => false),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(),
     }));
 
@@ -119,7 +120,6 @@ describe("installCommand JSON mode", () => {
     vi.doMock("../utils/fs.js", () => ({
       installSkill: vi.fn(() => "/fake/path"),
       isSkillInstalled: vi.fn(() => true),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(),
     }));
 
@@ -186,8 +186,9 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/fs.js", () => ({
       installSkill: vi.fn(() => "/fake/path"),
+      getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+      getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
       isSkillInstalled: vi.fn(() => false),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(),
     }));
 
@@ -273,8 +274,9 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/fs.js", () => ({
       installSkill: vi.fn(() => "/fake/path"),
+      getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+      getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
       isSkillInstalled: vi.fn(() => false),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(),
     }));
 
@@ -356,7 +358,6 @@ describe("installCommand JSON mode", () => {
     vi.doMock("../utils/fs.js", () => ({
       installSkill: vi.fn(() => "/fake/path"),
       isSkillInstalled: vi.fn(() => true),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(),
     }));
 
@@ -425,8 +426,9 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/fs.js", () => ({
       installSkill: vi.fn(() => "/fake/path"),
+      getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+      getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
       isSkillInstalled: vi.fn(() => false),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(),
     }));
 

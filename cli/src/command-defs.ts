@@ -133,7 +133,7 @@ export const COMMANDS: CommandDef[] = [
     group: "Skills",
     options: [
       { flags: "-a, --all", description: "Update all installed skills" },
-      { flags: "-p, --provider <name>", description: "Update from specific provider" },
+      { flags: "-p, --provider <name>", description: "Only skills installed from this provider" },
       { flags: "-n, --dry-run", description: "Show what would be updated without updating" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],

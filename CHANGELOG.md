@@ -73,6 +73,14 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
   256 KiB, and a file whose size or SHA-256 changed since start. A bundle with a symlink or an invalid skill stops
   the server at start.
 - **`~/.claude.json` and Cursor's config are no longer written by Arcana** (the third-party installer is gone).
+- **One install pipeline.** `install`, `update`, `import` and the menu's install and update all run fetch, security
+  scan, conflict check, backup, an atomic folder swap, install metadata and the lock entry through one function. Before
+  this, `update`, `import` and the menu update wrote skills with no security scan or conflict check.
+- **Arcana no longer overwrites skill folders it did not install.** A folder in `~/.agents/skills` without Arcana's
+  `.arcana-meta.json` (hand-written, or from another installer) is skipped by `update --all`, fails `update <name>` and
+  `import`, and is replaced by `install --force` only. `update` takes each skill only from the provider that installed
+  it; `--provider` limits the run to that provider's skills. Every replaced folder is backed up to `~/.arcana/backups`
+  first.
 - `install --force` on a skill with a critical scan finding needs a terminal on stdin and stdout and asks (default No).
   A piped or CI run never installs it.
 - Arcana writes its own data owner-only: 0600 files, 0700 directories.
@@ -108,6 +116,9 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
   against the current folder, not the link's) and links other tools made. A link's target is now resolved from its own
   folder, and only a broken link into Arcana's install folder is removed. `uninstall` finds relative links too.
 - `arcana clean --yes` exits 1 when a link could not be removed (it exited 0).
+- `arcana update` dropped a skill's tags, conflicts, companions and size from its install metadata, so `curate` could
+  select two conflicting skills. Every update now writes the provider's metadata, keeping the previous value of a
+  field the provider leaves out. `update --json` adds `skipped`, `skippedReasons` and `errors`.
 - `arcana uninstall` left the skill in `arcana-lock.json`, so `lock --ci` failed and `import` reinstalled it, and
   `uninstall --json` kept no backup. Every uninstall path (one, several, `--json`, the menu) now backs up, removes the
   folder and its links, and drops the lock entry.

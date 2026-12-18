@@ -48,14 +48,21 @@ export function getDirSize(dir: string): number {
   return size;
 }
 
-export function installSkill(skillName: string, files: SkillFile[]): string {
+/**
+ * Write a skill folder in one swap: files and Arcana's install meta go to a temp folder next to the
+ * target, the old folder (if any) is renamed aside, the temp folder takes its name, and only then is the
+ * old folder deleted. A failure at any step leaves the previous folder in place. The meta is written
+ * after the provider's files, so a provider cannot ship its own `.arcana-meta.json`.
+ */
+export function installSkill(skillName: string, files: SkillFile[], meta: SkillMeta): string {
   const installDir = getInstallDir();
   const skillDir = join(installDir, skillName);
   const tempDir = `${skillDir}.installing.${process.pid}`;
+  const asideDir = `${skillDir}.replaced.${process.pid}`;
 
-  // Crash recovery: remove leftover temp dir from a previous failed install
-  if (existsSync(tempDir)) {
-    rmSync(tempDir, { recursive: true, force: true });
+  // Crash recovery: remove leftovers of a previous failed install by this pid
+  for (const leftover of [tempDir, asideDir]) {
+    if (existsSync(leftover)) rmSync(leftover, { recursive: true, force: true });
   }
 
   mkdirSync(tempDir, { recursive: true });
@@ -87,18 +94,23 @@ export function installSkill(skillName: string, files: SkillFile[]): string {
       }
       writeFileSync(filePath, file.content, { encoding: "utf-8", mode: 0o644 });
     }
+    atomicWriteSync(join(tempDir, SKILL_META_FILENAME), JSON.stringify(meta, null, 2) + "\n", 0o644);
 
-    // Remove old skill dir if it exists, then atomically rename temp to final
-    if (existsSync(skillDir)) {
-      rmSync(skillDir, { recursive: true, force: true });
+    const hadOld = existsSync(skillDir);
+    if (hadOld) renameSync(skillDir, asideDir);
+    try {
+      renameSync(tempDir, skillDir);
+    } catch (err) {
+      if (hadOld) renameSync(asideDir, skillDir);
+      throw err;
     }
-    renameSync(tempDir, skillDir);
+    if (hadOld) rmSync(asideDir, { recursive: true, force: true });
   } catch (err) {
     // Clean up temp dir on failure
     try {
       rmSync(tempDir, { recursive: true, force: true });
     } catch {
-      /* best-effort */
+      /* best-effort: a leftover temp folder is removed by the next install of this skill */
     }
     throw err;
   }
@@ -118,12 +130,6 @@ export function readSkillMeta(skillName: string): SkillMeta | null {
   } catch {
     return null;
   }
-}
-
-export function writeSkillMeta(skillName: string, meta: SkillMeta): void {
-  const skillDir = getSkillDir(skillName);
-  mkdirSync(skillDir, { recursive: true });
-  atomicWriteSync(join(skillDir, SKILL_META_FILENAME), JSON.stringify(meta, null, 2) + "\n", 0o644);
 }
 
 interface SymlinkInfo {

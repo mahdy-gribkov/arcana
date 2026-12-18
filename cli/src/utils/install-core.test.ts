@@ -34,8 +34,9 @@ describe("install-core", () => {
 
     vi.doMock("./fs.js", () => ({
       installSkill: vi.fn(),
+      getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+      getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
       isSkillInstalled: vi.fn(() => false),
-      writeSkillMeta: vi.fn(),
       readSkillMeta: vi.fn(() => null),
     }));
 
@@ -91,8 +92,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -127,8 +129,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -175,8 +178,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => true),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -196,8 +200,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => true),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -224,8 +229,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => ({ source: "arcana", version: "1.0.0" })),
       }));
 
@@ -244,8 +250,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => ({ source: "old-provider", version: "1.0.0" })),
       }));
 
@@ -286,7 +293,7 @@ describe("install-core", () => {
     });
 
     it("saves the provider tags, conflicts and companions in the skill meta for curate", async () => {
-      const { writeSkillMeta } = await import("./fs.js");
+      const { installSkill } = await import("./fs.js");
       const mockProvider = {
         name: "test-provider",
         displayName: "test-provider",
@@ -308,8 +315,9 @@ describe("install-core", () => {
       };
 
       await installOneCore("test", mockProvider, {});
-      expect(writeSkillMeta).toHaveBeenCalledWith(
+      expect(installSkill).toHaveBeenCalledWith(
         "test",
+        expect.any(Array),
         expect.objectContaining({ tags: ["typescript"], conflicts: ["other"], companions: ["testing"] }),
       );
     });
@@ -327,8 +335,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -354,7 +363,7 @@ describe("install-core", () => {
 
       const result = await mod.installOneCore("test", mockProvider, {});
       expect(result.success).toBe(false);
-      expect(result.scanBlocked).toBe(true);
+      expect(result.blocked).toBe("scan");
     });
 
     it("prompts for confirmation when --force with critical findings on TTY", async () => {
@@ -375,8 +384,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -431,8 +441,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill,
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -461,7 +472,7 @@ describe("install-core", () => {
           search: vi.fn(() => Promise.resolve([])),
         };
         const result = await mod.installOneCore("test", mockProvider, { force: true });
-        expect(result).toMatchObject({ success: false, scanBlocked: true });
+        expect(result).toMatchObject({ success: false, blocked: "scan" });
         expect(result.error).toContain("interactive terminal");
         expect(mockConfirm).not.toHaveBeenCalled();
         expect(installSkill).not.toHaveBeenCalled();
@@ -489,8 +500,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -619,8 +631,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 
@@ -646,7 +659,7 @@ describe("install-core", () => {
 
       const result = await mod.installOneCore("test", mockProvider, {});
       expect(result.success).toBe(false);
-      expect(result.conflictBlocked).toBe(true);
+      expect(result.blocked).toBe("conflict");
       expect(result.error).toBe("Blocked by conflict detection");
     });
 
@@ -669,8 +682,9 @@ describe("install-core", () => {
       }));
       vi.doMock("./fs.js", () => ({
         installSkill: vi.fn(),
+        getSkillDir: vi.fn((n: string) => `/nonexistent-arcana-test/${n}`),
+        getInstallDir: vi.fn(() => "/nonexistent-arcana-test"),
         isSkillInstalled: vi.fn(() => false),
-        writeSkillMeta: vi.fn(),
         readSkillMeta: vi.fn(() => null),
       }));
 

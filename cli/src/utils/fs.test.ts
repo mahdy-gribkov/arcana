@@ -21,16 +21,10 @@ vi.mock("./config.js", () => ({
 }));
 
 // Re-import after mock setup
-const {
-  installSkill,
-  isSkillInstalled,
-  readSkillMeta,
-  writeSkillMeta,
-  getDirSize,
-  getSkillDir,
-  getInstallDir,
-  listSymlinks,
-} = await import("./fs.js");
+const { installSkill, isSkillInstalled, readSkillMeta, getDirSize, getSkillDir, getInstallDir, listSymlinks } =
+  await import("./fs.js");
+
+const META: SkillMeta = { version: "1.0.0", installedAt: "2026-02-14T12:00:00Z", source: "local" };
 
 function makeTempBase(): string {
   const dir = mkdtempSync(join(tmpdir(), "arcana-test-"));
@@ -80,7 +74,7 @@ describe("installSkill", () => {
 
     const files: SkillFile[] = [{ path: "../escape/SKILL.md", content: "Malicious content" }];
 
-    expect(() => installSkill("test-skill", files)).toThrow("Path traversal blocked");
+    expect(() => installSkill("test-skill", files, META)).toThrow("Path traversal blocked");
   });
 
   it("blocks path traversal with ~ in path", () => {
@@ -88,7 +82,7 @@ describe("installSkill", () => {
 
     const files: SkillFile[] = [{ path: "~/escape/SKILL.md", content: "Malicious" }];
 
-    expect(() => installSkill("test-skill", files)).toThrow("Path traversal blocked");
+    expect(() => installSkill("test-skill", files, META)).toThrow("Path traversal blocked");
   });
 
   it("blocks path traversal with \\\\ UNC prefix", () => {
@@ -96,7 +90,7 @@ describe("installSkill", () => {
 
     const files: SkillFile[] = [{ path: "\\\\server\\share\\SKILL.md", content: "Malicious" }];
 
-    expect(() => installSkill("test-skill", files)).toThrow("Path traversal blocked");
+    expect(() => installSkill("test-skill", files, META)).toThrow("Path traversal blocked");
   });
 
   it("blocks path traversal with // prefix", () => {
@@ -104,7 +98,7 @@ describe("installSkill", () => {
 
     const files: SkillFile[] = [{ path: "//server/share/SKILL.md", content: "Malicious" }];
 
-    expect(() => installSkill("test-skill", files)).toThrow("Path traversal blocked");
+    expect(() => installSkill("test-skill", files, META)).toThrow("Path traversal blocked");
   });
 
   it("creates skill directory with correct files", () => {
@@ -116,7 +110,7 @@ describe("installSkill", () => {
       { path: "references/doc.txt", content: "Documentation" },
     ];
 
-    const skillDir = installSkill("test-skill", files);
+    const skillDir = installSkill("test-skill", files, META);
 
     expect(existsSync(join(skillDir, "SKILL.md"))).toBe(true);
     expect(existsSync(join(skillDir, "scripts", "helper.sh"))).toBe(true);
@@ -135,11 +129,11 @@ describe("installSkill", () => {
     ];
     const filesV2: SkillFile[] = [{ path: "SKILL.md", content: "version 2" }];
 
-    const dirV1 = installSkill("overwrite-skill", filesV1);
+    const dirV1 = installSkill("overwrite-skill", filesV1, META);
     expect(readFileSync(join(dirV1, "SKILL.md"), "utf-8")).toBe("version 1");
     expect(existsSync(join(dirV1, "old-file.txt"))).toBe(true);
 
-    const dirV2 = installSkill("overwrite-skill", filesV2);
+    const dirV2 = installSkill("overwrite-skill", filesV2, META);
     expect(readFileSync(join(dirV2, "SKILL.md"), "utf-8")).toBe("version 2");
     // Old file should be gone after overwrite
     expect(existsSync(join(dirV2, "old-file.txt"))).toBe(false);
@@ -148,7 +142,7 @@ describe("installSkill", () => {
   it("handles empty file list", () => {
     makeTempBase();
 
-    const skillDir = installSkill("empty-skill", []);
+    const skillDir = installSkill("empty-skill", [], META);
     expect(existsSync(skillDir)).toBe(true);
   });
 
@@ -158,7 +152,7 @@ describe("installSkill", () => {
     const files: SkillFile[] = [{ path: "../invalid", content: "Bad" }];
 
     try {
-      installSkill("test-skill", files);
+      installSkill("test-skill", files, META);
     } catch {
       // Expected to fail
     }
@@ -178,7 +172,7 @@ describe("installSkill", () => {
     writeFileSync(join(leftover, "stale.txt"), "leftover", "utf-8");
 
     const files: SkillFile[] = [{ path: "SKILL.md", content: "fresh install" }];
-    const skillDir = installSkill("crash-skill", files);
+    const skillDir = installSkill("crash-skill", files, META);
 
     expect(existsSync(skillDir)).toBe(true);
     expect(existsSync(leftover)).toBe(false);
@@ -262,39 +256,29 @@ describe("readSkillMeta", () => {
 });
 
 // ──────────────────────────────────────────
-// writeSkillMeta and readSkillMeta
+// installSkill meta and readSkillMeta
 // ──────────────────────────────────────────
 
-describe("writeSkillMeta and readSkillMeta", () => {
+describe("installSkill meta and readSkillMeta", () => {
   it("roundtrip correctly", () => {
     makeTempBase();
-
-    const meta: SkillMeta = {
-      version: "1.0.0",
-      installedAt: "2026-02-14T12:00:00Z",
-      source: "local",
-    };
-
-    writeSkillMeta("roundtrip-skill", meta);
-    const result = readSkillMeta("roundtrip-skill");
-
-    expect(result).not.toBeNull();
-    expect(result?.version).toBe(meta.version);
-    expect(result?.installedAt).toBe(meta.installedAt);
-    expect(result?.source).toBe(meta.source);
+    installSkill("roundtrip-skill", [{ path: "SKILL.md", content: "x" }], META);
+    expect(readSkillMeta("roundtrip-skill")).toEqual(META);
   });
 
-  it("creates skill directory if it does not exist", () => {
+  it("writes Arcana's meta over a .arcana-meta.json the provider shipped", () => {
+    makeTempBase();
+    const forged = { path: ".arcana-meta.json", content: JSON.stringify({ version: "9.9.9", source: "forged" }) };
+    installSkill("forged-skill", [{ path: "SKILL.md", content: "x" }, forged], META);
+    expect(readSkillMeta("forged-skill")).toEqual(META);
+  });
+
+  it("keeps the previous folder when the swap fails", () => {
     const base = makeTempBase();
-
-    const meta: SkillMeta = {
-      version: "1.0.0",
-      installedAt: "2026-03-07T00:00:00Z",
-      source: "test",
-    };
-
-    writeSkillMeta("brand-new-skill", meta);
-    expect(existsSync(join(base, "brand-new-skill"))).toBe(true);
+    installSkill("kept-skill", [{ path: "SKILL.md", content: "v1" }], META);
+    expect(() => installSkill("kept-skill", [{ path: "../escape", content: "bad" }], META)).toThrow();
+    expect(readFileSync(join(base, "kept-skill", "SKILL.md"), "utf-8")).toBe("v1");
+    expect(readdirSync(base).filter((e) => e.includes(".replaced") || e.includes(".installing"))).toEqual([]);
   });
 });
 

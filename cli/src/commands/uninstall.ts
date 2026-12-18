@@ -181,7 +181,7 @@ export function uninstallSkill(skillName: string): UninstallResult {
 }
 
 /** Remove the links in ~/.claude/skills that point at this skill's folder (relative targets included). */
-export function removeSymlinksFor(skillName: string): number {
+function removeSymlinksFor(skillName: string): number {
   let removed = 0;
   const skillDir = getSkillDir(skillName);
   for (const link of listSymlinks()) {

@@ -1,13 +1,18 @@
 import type { Provider } from "../providers/base.js";
 import type { SkillFile, SkillInfo } from "../types.js";
-import { installSkill, isSkillInstalled, writeSkillMeta, readSkillMeta } from "./fs.js";
+import { existsSync } from "node:fs";
+import { getInstallDir, getSkillDir, installSkill, isSkillInstalled, readSkillMeta } from "./fs.js";
 import { scanSkillContent } from "./scanner.js";
-import { updateLockEntry } from "./integrity.js";
+import { hashSkillFiles, updateLockEntry } from "./integrity.js";
+import { backupSkill } from "./backup.js";
 import { checkConflicts } from "./conflict-check.js";
 import { detectProjectContext } from "./project-context.js";
 import { LARGE_SKILL_KB_THRESHOLD, SKILL_NAME_REGEX } from "../constants.js";
 import { estimateTokens } from "./tokens.js";
 import { confirm, isInteractive } from "./prompt.js";
+
+/** Why the pipeline refused a skill. Each is a stop before anything is written. */
+type InstallBlock = "scan" | "conflict" | "unmanaged" | "hash";
 
 export interface InstallOneResult {
   success: boolean;
@@ -15,10 +20,22 @@ export interface InstallOneResult {
   files?: SkillFile[];
   sizeKB?: number;
   error?: string;
-  scanBlocked?: boolean;
-  conflictBlocked?: boolean;
+  blocked?: InstallBlock;
   conflictWarnings?: string[];
-  alreadyInstalled?: boolean;
+  /** Where the previous folder was copied before it was replaced. */
+  backupPath?: string;
+  version?: string;
+}
+
+export interface InstallOneOpts {
+  /** Accept a conflict block, a CRITICAL finding (after a terminal confirmation) and a folder Arcana did not install. */
+  force?: boolean;
+  /** Skip conflict detection. */
+  noCheck?: boolean;
+  /** Provider metadata the caller already holds (update reads the provider's list); saves an info() call. */
+  remote?: SkillInfo | null;
+  /** The SHA-256 the fetched files must hash to (import checks the lockfile's pin). */
+  expectedHash?: string;
 }
 
 /** Scan fetched files for security threats. Returns true if install should proceed. */
@@ -66,13 +83,15 @@ export function preInstallConflictCheck(
 }
 
 /**
- * Core install logic for a single skill. Handles:
- * fetch -> security scan -> conflict check -> write files -> write meta -> update lock
+ * The one install pipeline. install, update, import and both menus run every skill through it:
+ * name check -> ownership (a folder without Arcana's meta is replaced only with force) -> fetch ->
+ * lock pin check -> security scan -> conflict check -> backup of the old folder -> atomic swap of the new
+ * folder with its meta -> lock entry -> active curation refresh. Nothing is written before the swap.
  */
 export async function installOneCore(
   skillName: string,
   provider: Provider,
-  opts: { force?: boolean; noCheck?: boolean },
+  opts: InstallOneOpts,
 ): Promise<InstallOneResult> {
   if (!SKILL_NAME_REGEX.test(skillName)) {
     return {
@@ -82,12 +101,32 @@ export async function installOneCore(
     };
   }
 
+  const existing = existsSync(getSkillDir(skillName));
+  const previous = existing ? readSkillMeta(skillName) : null;
+  if (existing && !previous && !opts.force) {
+    return {
+      success: false,
+      skillName,
+      blocked: "unmanaged",
+      error: `${skillName} exists in ${getInstallDir()} but Arcana did not install it; --force replaces it (a backup is kept)`,
+    };
+  }
+
   const files = await provider.fetch(skillName);
+
+  if (opts.expectedHash !== undefined && hashSkillFiles(files) !== opts.expectedHash) {
+    return {
+      success: false,
+      skillName,
+      blocked: "hash",
+      error: `${provider.name} serves different content than the lockfile pins (the skill changed since the lock was written)`,
+    };
+  }
 
   // Security scan
   const scan = preInstallScan(skillName, files, opts.force);
   if (!scan.proceed) {
-    return { success: false, skillName, scanBlocked: true, error: "Blocked by security scan" };
+    return { success: false, skillName, blocked: "scan", error: "Blocked by security scan" };
   }
 
   // When --force bypasses critical findings, a person must confirm at a terminal. Without one (piped stdin
@@ -97,7 +136,7 @@ export async function installOneCore(
       return {
         success: false,
         skillName,
-        scanBlocked: true,
+        blocked: "scan",
         error: "CRITICAL findings need confirmation at an interactive terminal; not installed",
       };
     }
@@ -106,34 +145,36 @@ export async function installOneCore(
       hint: "run the install in an interactive terminal",
     });
     if (!confirmed) {
-      return { success: false, skillName, scanBlocked: true, error: "User declined forced install" };
+      return { success: false, skillName, blocked: "scan", error: "User declined forced install" };
     }
   }
+
+  const remote = opts.remote !== undefined ? opts.remote : await provider.info(skillName);
 
   // Conflict detection
   let conflictWarnings: string[] = [];
   if (!opts.noCheck) {
-    const remote = await provider.info(skillName);
     const conflict = preInstallConflictCheck(skillName, remote, files, opts.force);
     conflictWarnings = conflict.warnings;
     if (!conflict.proceed) {
-      return { success: false, skillName, conflictBlocked: true, error: "Blocked by conflict detection" };
+      return { success: false, skillName, blocked: "conflict", error: "Blocked by conflict detection" };
     }
   }
 
-  // Install
-  installSkill(skillName, files);
-  const remote = await provider.info(skillName);
+  const backupPath = existing ? (backupSkill(skillName) ?? undefined) : undefined;
+
+  // Provider metadata wins; a field the provider omits keeps its value from the same provider's last install.
+  const kept = previous?.source === provider.name ? previous : null;
   const version = remote?.version ?? "0.0.0";
   const sizeBytes = files.reduce((s, f) => s + f.content.length, 0);
-  writeSkillMeta(skillName, {
+  installSkill(skillName, files, {
     version,
     installedAt: new Date().toISOString(),
     source: provider.name,
-    description: remote?.description,
-    tags: remote?.tags,
-    conflicts: remote?.conflicts,
-    companions: remote?.companions,
+    description: remote?.description ?? kept?.description,
+    tags: remote?.tags ?? kept?.tags,
+    conflicts: remote?.conflicts ?? kept?.conflicts,
+    companions: remote?.companions ?? kept?.companions,
     fileCount: files.length,
     sizeBytes,
   });
@@ -148,7 +189,7 @@ export async function installOneCore(
   }
 
   const sizeKB = sizeBytes / 1024;
-  return { success: true, skillName, files, sizeKB, conflictWarnings };
+  return { success: true, skillName, files, sizeKB, conflictWarnings, backupPath, version };
 }
 
 /** Compute size warning message if skill exceeds threshold. */

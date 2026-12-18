@@ -1,538 +1,136 @@
-import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import type { Provider } from "../providers/base.js";
+import type { SkillMeta } from "../types.js";
 import { parseJson } from "../testing/json.js";
+import { fakeProvider, fakeSkill, type FakeSkill } from "../testing/fake-provider.js";
+
+let tempHome: string;
+const providers = new Map<string, Provider>();
+
+vi.mock("node:os", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:os")>();
+  return { ...actual, homedir: () => tempHome };
+});
+
+vi.mock("../registry.js", () => ({
+  getProvider: (name?: string) => {
+    const p = providers.get(name ?? "arcana");
+    if (!p) throw new Error(`test: no provider ${name}`);
+    return p;
+  },
+}));
+
+let logSpy: MockInstance;
+
+beforeEach(() => {
+  tempHome = mkdtempSync(join(tmpdir(), "arcana-update-test-"));
+  providers.clear();
+  vi.resetModules();
+  logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(process, "exit").mockImplementation(((code: number) => {
+    throw new Error(`exit ${code}`);
+  }) as never);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(tempHome, { recursive: true, force: true });
+});
+
+const out = () => parseJson(logSpy.mock.calls.at(-1)![0]);
+const version = (name: string) =>
+  (JSON.parse(readFileSync(join(tempHome, ".agents", "skills", name, ".arcana-meta.json"), "utf-8")) as SkillMeta)
+    .version;
+
+/** Install each skill through the real pipeline from a provider named "arcana". */
+async function installed(skills: Record<string, FakeSkill>): Promise<void> {
+  const { installOneCore } = await import("../utils/install-core.js");
+  const p = fakeProvider("arcana", skills);
+  for (const name of Object.keys(skills)) await installOneCore(name, p, {});
+}
+
+async function update(names: string[], opts: Parameters<typeof import("./update.js").updateCommand>[1]) {
+  const { updateCommand } = await import("./update.js");
+  return updateCommand(names, { json: true, ...opts });
+}
 
 describe("updateCommand", () => {
-  let updateCommand: typeof import("./update.js").updateCommand;
-  let consoleLogSpy: MockInstance;
-  let processExitSpy: MockInstance;
-  let mockProvider: {
-    name: string;
-    fetch: Mock;
-    info: Mock;
-    list: Mock;
-    search: Mock;
-  };
-
-  beforeEach(async () => {
-    vi.resetModules();
-
-    consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as never);
-
-    mockProvider = {
-      name: "test-provider",
-      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
-      info: vi.fn(() => Promise.resolve({ name: "test", version: "2.0.0", description: "Test skill" })),
-      list: vi.fn(() =>
-        Promise.resolve([
-          { name: "skill-a", version: "2.0.0", description: "Skill A" },
-          { name: "skill-b", version: "1.0.0", description: "Skill B" },
-        ]),
-      ),
-      search: vi.fn(() => Promise.resolve([])),
-    };
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => ["skill-a", "skill-b"]),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => mockProvider),
-      getProviders: vi.fn(() => [mockProvider]),
-    }));
-
-    vi.doMock("../utils/config.js", () => ({
-      loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })),
-    }));
-
-    vi.doMock("../utils/validate.js", () => ({
-      validateSlug: vi.fn(),
-    }));
-
-    vi.doMock("../utils/integrity.js", () => ({
-      updateLockEntry: vi.fn(),
-    }));
-
-    const mod = await import("./update.js");
-    updateCommand = mod.updateCommand;
+  it("exits 1 when no skills are named and --all is not set", async () => {
+    await expect(update([], {})).rejects.toThrow("exit 1");
+    expect(out()).toEqual({ error: "Specify a skill name or use --all" });
   });
 
-  afterEach(() => {
-    vi.resetModules();
-    consoleLogSpy.mockRestore();
-    processExitSpy.mockRestore();
+  it("--all with nothing installed is success", async () => {
+    await update([], { all: true });
+    expect(out()).toEqual({ updated: [], upToDate: [], skipped: [], failed: [] });
   });
 
-  it("exits with error when no skills specified and not --all", async () => {
-    await updateCommand([], { json: true });
-    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ error: "Specify a skill name or use --all" }));
-    expect(processExitSpy).toHaveBeenCalledWith(1);
+  it("a named skill that is not installed fails with exit 1", async () => {
+    await expect(update(["skill-a"], {})).rejects.toThrow("exit 1");
+    expect(out()).toMatchObject({ failed: ["skill-a"], errors: { "skill-a": "Not installed" } });
   });
 
-  it("returns empty result when install dir missing (JSON)", async () => {
-    vi.resetModules();
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/nonexistent"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => null),
-      writeSkillMeta: vi.fn(),
-    }));
-
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => false),
-      readdirSync: vi.fn(() => []),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => mockProvider),
-      getProviders: vi.fn(() => [mockProvider]),
-    }));
-
-    vi.doMock("../utils/config.js", () => ({
-      loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })),
-    }));
-
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand([], { all: true, json: true });
-
-    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ updated: [], upToDate: [], failed: [] }));
+  it("rejects an invalid name before anything else", async () => {
+    await expect(update(["../x"], {})).rejects.toThrow("exit 1");
+    expect(out().failed).toEqual(["../x"]);
   });
 
-  it("a named skill with nothing installed fails with exit 1", async () => {
-    vi.resetModules();
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/nonexistent"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => null),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({ existsSync: vi.fn(() => false) }));
-    vi.doMock("../registry.js", () => ({ getProvider: vi.fn(), getProviders: vi.fn() }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "arcana" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["ts-dev"], { json: true });
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-    expect(consoleLogSpy).toHaveBeenCalledWith(
-      JSON.stringify({ updated: [], upToDate: [], failed: ["ts-dev"], error: "Not installed" }),
+  it("updates a newer version and reports an up-to-date one", async () => {
+    await installed({ "skill-a": fakeSkill("skill-a", "1.0.0"), "skill-b": fakeSkill("skill-b", "1.0.0") });
+    providers.set(
+      "arcana",
+      fakeProvider("arcana", { "skill-a": fakeSkill("skill-a", "2.0.0"), "skill-b": fakeSkill("skill-b", "1.0.0") }),
     );
+
+    await update(["skill-a", "skill-b"], {});
+
+    expect(out()).toMatchObject({ updated: ["skill-a"], upToDate: ["skill-b"], failed: [] });
+    expect(version("skill-a")).toBe("2.0.0");
   });
 
-  it("--all --dry-run reports available updates (JSON)", async () => {
-    await updateCommand([], { all: true, dryRun: true, json: true });
+  it("--dry-run reports and writes nothing", async () => {
+    await installed({ "skill-a": fakeSkill("skill-a", "1.0.0") });
+    providers.set("arcana", fakeProvider("arcana", { "skill-a": fakeSkill("skill-a", "2.0.0") }));
 
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("wouldUpdate"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.dryRun).toBe(true);
-    expect(parsed.wouldUpdate).toBeInstanceOf(Array);
-    // skill-a has remote 2.0.0 vs local 1.0.0
-    expect(parsed.wouldUpdate?.some((u) => Object.is(u.name, "skill-a"))).toBe(true);
+    await update([], { all: true, dryRun: true });
+
+    expect(out()).toMatchObject({ dryRun: true, wouldUpdate: [{ name: "skill-a", from: "1.0.0", to: "2.0.0" }] });
+    expect(version("skill-a")).toBe("1.0.0");
   });
 
-  it("updates a single skill (JSON)", async () => {
-    await updateCommand(["skill-a"], { json: true });
+  it("--all skips a skill its provider no longer lists; a named one fails", async () => {
+    await installed({ "skill-a": fakeSkill("skill-a", "1.0.0") });
+    providers.set("arcana", fakeProvider("arcana", {}));
 
-    expect(mockProvider.info).toHaveBeenCalledWith("skill-a");
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("updated"),
-    );
-    expect(output).toBeDefined();
+    await update([], { all: true });
+    expect(out()).toMatchObject({ skipped: ["skill-a"], failed: [] });
+
+    await expect(update(["skill-a"], {})).rejects.toThrow("exit 1");
+    expect(out()).toMatchObject({ failed: ["skill-a"], errors: { "skill-a": "not on arcana" } });
   });
 
-  it("reports up-to-date for current skill (JSON)", async () => {
-    mockProvider.info.mockResolvedValueOnce({ name: "test", version: "1.0.0", description: "Test" });
+  it("--provider limits the update to skills installed from that provider", async () => {
+    await installed({ "skill-a": fakeSkill("skill-a", "1.0.0") });
+    providers.set("arcana", fakeProvider("arcana", { "skill-a": fakeSkill("skill-a", "2.0.0") }));
 
-    await updateCommand(["test"], { json: true });
+    await update([], { all: true, provider: "anthropics" });
 
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("upToDate"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.upToDate).toContain("test");
+    expect(out()).toMatchObject({ updated: [], skipped: ["skill-a"] });
+    expect(version("skill-a")).toBe("1.0.0");
   });
 
-  it("single skill dry-run shows would-update (JSON)", async () => {
-    await updateCommand(["skill-a"], { dryRun: true, json: true });
+  it("a fetch error fails that skill with its message and exit 1", async () => {
+    await installed({ "skill-a": fakeSkill("skill-a", "1.0.0") });
+    const p = fakeProvider("arcana", { "skill-a": fakeSkill("skill-a", "2.0.0") });
+    p.fetch = () => Promise.reject(new Error("HTTP 500"));
+    providers.set("arcana", p);
 
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("wouldUpdate"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.dryRun).toBe(true);
-  });
-
-  it("reports not-found for skill not on provider (JSON)", async () => {
-    vi.resetModules();
-
-    const localProvider = {
-      name: "test-provider",
-      fetch: vi.fn(() => Promise.resolve([])),
-      info: vi.fn(() => Promise.resolve(null)),
-      list: vi.fn(() => Promise.resolve([])),
-      search: vi.fn(() => Promise.resolve([])),
-    };
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => []),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => localProvider),
-      getProviders: vi.fn(() => [localProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["unknown"], { json: true });
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("failed"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.failed).toContain("unknown");
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-  });
-
-  it("reports invalid slug error (JSON)", async () => {
-    vi.resetModules();
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => []),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => mockProvider),
-      getProviders: vi.fn(() => [mockProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({
-      validateSlug: vi.fn(() => {
-        throw new Error("Invalid: contains uppercase");
-      }),
-    }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["INVALID!"], { json: true });
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("Invalid"),
-    );
-    expect(output).toBeDefined();
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-  });
-
-  it("reports skill not installed (JSON)", async () => {
-    vi.resetModules();
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => null),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn((p: string) => {
-        if (p === "/fake/skills") return true;
-        return false; // skill dir does not exist
-      }),
-      readdirSync: vi.fn(() => []),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => mockProvider),
-      getProviders: vi.fn(() => [mockProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["missing"], { json: true });
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("Not installed"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.failed).toContain("missing");
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-  });
-
-  it("batch update with explicit names (JSON)", async () => {
-    vi.resetModules();
-
-    const batchProvider = {
-      name: "test-provider",
-      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
-      info: vi.fn((name: string) => Promise.resolve({ name, version: "2.0.0", description: `${name} desc` })),
-      list: vi.fn(() => Promise.resolve([])),
-      search: vi.fn(() => Promise.resolve([])),
-    };
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => ["skill-a", "skill-b"]),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => batchProvider),
-      getProviders: vi.fn(() => [batchProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["skill-a", "skill-b"], { json: true });
-
-    expect(batchProvider.info).toHaveBeenCalledWith("skill-a");
-    expect(batchProvider.info).toHaveBeenCalledWith("skill-b");
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("updated"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.updated).toContain("skill-a");
-    expect(parsed.updated).toContain("skill-b");
-  });
-
-  it("batch update with some failures (JSON)", async () => {
-    vi.resetModules();
-
-    const failProvider = {
-      name: "test-provider",
-      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
-      info: vi.fn((name: string) => {
-        if (name === "skill-fail") throw new Error("Provider error");
-        return Promise.resolve({ name, version: "2.0.0", description: `${name} desc` });
-      }),
-      list: vi.fn(() => Promise.resolve([])),
-      search: vi.fn(() => Promise.resolve([])),
-    };
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => ["skill-ok", "skill-fail"]),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => failProvider),
-      getProviders: vi.fn(() => [failProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["skill-ok", "skill-fail"], { json: true });
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("updated"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.updated).toContain("skill-ok");
-    expect(parsed.failed).toContain("skill-fail");
-  });
-
-  it("batch --all skips skills not on provider (JSON)", async () => {
-    vi.resetModules();
-
-    const allProvider = {
-      name: "test-provider",
-      fetch: vi.fn(() => Promise.resolve([{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }])),
-      info: vi.fn(() => Promise.resolve(null)),
-      list: vi.fn(() => Promise.resolve([{ name: "skill-a", version: "2.0.0", description: "Skill A" }])),
-      search: vi.fn(() => Promise.resolve([])),
-    };
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => ["skill-a", "skill-b"]),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => allProvider),
-      getProviders: vi.fn(() => [allProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand([], { all: true, json: true });
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("skipped"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.skipped).toContain("skill-b");
-  });
-
-  it("reports update failure in catch block (JSON)", async () => {
-    vi.resetModules();
-
-    const fetchFailProvider = {
-      name: "test-provider",
-      fetch: vi.fn(() => Promise.reject(new Error("Fetch exploded"))),
-      info: vi.fn((name: string) => Promise.resolve({ name, version: "2.0.0", description: "desc" })),
-      list: vi.fn(() => Promise.resolve([])),
-      search: vi.fn(() => Promise.resolve([])),
-    };
-
-    vi.doMock("../utils/ui.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/ui.js")>()),
-    }));
-    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
-    }));
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      installSkill: vi.fn(),
-      readSkillMeta: vi.fn(() => ({ version: "1.0.0", source: "test-provider" })),
-      writeSkillMeta: vi.fn(),
-    }));
-    vi.doMock("node:fs", () => ({
-      existsSync: vi.fn(() => true),
-      readdirSync: vi.fn(() => []),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-    vi.doMock("../registry.js", () => ({
-      getProvider: vi.fn(() => fetchFailProvider),
-      getProviders: vi.fn(() => [fetchFailProvider]),
-    }));
-    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })) }));
-    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
-    vi.doMock("../utils/integrity.js", () => ({ updateLockEntry: vi.fn() }));
-
-    const mod = await import("./update.js");
-    await mod.updateCommand(["skill-a"], { json: true });
-
-    const output = consoleLogSpy.mock.calls.find(
-      (call: unknown[]) => typeof call[0] === "string" && call[0].includes("failed"),
-    );
-    expect(output).toBeDefined();
-    const parsed = parseJson(output![0]);
-    expect(parsed.failed).toContain("skill-a");
-    expect(parsed.error).toBe("Fetch exploded");
-    expect(processExitSpy).toHaveBeenCalledWith(1);
+    await expect(update([], { all: true })).rejects.toThrow("exit 1");
+    expect(out()).toMatchObject({ updated: [], failed: ["skill-a"], errors: { "skill-a": "HTTP 500" } });
+    expect(version("skill-a")).toBe("1.0.0");
   });
 });

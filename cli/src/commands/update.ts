@@ -1,16 +1,15 @@
 import { spinner } from "../utils/prompt.js";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import semver from "semver";
 import type { Provider } from "../providers/base.js";
-import type { SkillFile } from "../types.js";
-import { getInstallDir, installSkill, readSkillMeta, writeSkillMeta } from "../utils/fs.js";
+import type { SkillInfo } from "../types.js";
+import { getInstallDir, getSkillDir, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
-import { getProvider, getProviders } from "../registry.js";
+import { getProvider } from "../registry.js";
 import { ui, printError, printJson } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
 import { validateSlug } from "../utils/validate.js";
-import { updateLockEntry } from "../utils/integrity.js";
+import { installOneCore } from "../utils/install-core.js";
 
 function isNewer(remoteVersion: string, localVersion: string | undefined): boolean {
   const local = semver.valid(semver.coerce(localVersion)) ?? "0.0.0";
@@ -18,23 +17,91 @@ function isNewer(remoteVersion: string, localVersion: string | undefined): boole
   return semver.gt(remote, local);
 }
 
-/** Fetch, write files, write meta, update lock for a single skill. */
-async function applyUpdate(
-  skillName: string,
-  remote: { version: string; description: string },
-  provider: Provider,
-): Promise<SkillFile[]> {
-  const files = await provider.fetch(skillName);
-  installSkill(skillName, files);
-  writeSkillMeta(skillName, {
-    version: remote.version,
-    installedAt: new Date().toISOString(),
-    source: provider.name,
-    description: remote.description,
-    fileCount: files.length,
-  });
-  updateLockEntry(skillName, remote.version, provider.name, files);
-  return files;
+interface PlannedUpdate {
+  name: string;
+  from: string;
+  to: string;
+  provider: Provider;
+  remote: SkillInfo;
+}
+
+export interface UpdatePlan {
+  updates: PlannedUpdate[];
+  upToDate: string[];
+  /** Not updated, and not an error for --all: the reason per skill. */
+  skipped: Record<string, string>;
+  /** A named skill that cannot be updated, or a provider that failed: the reason per skill. */
+  failed: Record<string, string>;
+}
+
+/**
+ * The provider a skill was installed from, by the name in its meta. A configured provider, or the
+ * `owner/repo` the user passed to `install --provider`. Returns null instead of exiting for any other name.
+ */
+function providerFor(source: string): Provider | null {
+  const configured = loadConfig().providers.some((p) => p.name === source);
+  return configured || source.includes("/") ? getProvider(source) : null;
+}
+
+/**
+ * Decide what to update. A skill is updated only from the provider that installed it (its meta's `source`),
+ * and only when Arcana installed it: a folder without Arcana's meta belongs to the user or another tool.
+ * `explicit` (names given on the command line) turns every skip into a failure. `onlyProvider` limits the
+ * plan to skills installed from that provider. Each provider's list is read once.
+ */
+export async function planUpdates(
+  names: string[],
+  opts: { explicit: boolean; onlyProvider?: string },
+): Promise<UpdatePlan> {
+  const plan: UpdatePlan = { updates: [], upToDate: [], skipped: {}, failed: {} };
+  const skip = (name: string, reason: string): void => {
+    if (opts.explicit) plan.failed[name] = reason;
+    else plan.skipped[name] = reason;
+  };
+  const lists = new Map<string, Promise<Map<string, SkillInfo>>>();
+
+  for (const name of names) {
+    if (!existsSync(getSkillDir(name))) {
+      plan.failed[name] = "Not installed";
+      continue;
+    }
+    const meta = readSkillMeta(name);
+    if (!meta) {
+      skip(name, "not installed by Arcana (no .arcana-meta.json); arcana install --force replaces it");
+      continue;
+    }
+    if (opts.onlyProvider && meta.source !== opts.onlyProvider) {
+      skip(name, `installed from ${meta.source}, not ${opts.onlyProvider}`);
+      continue;
+    }
+    const provider = providerFor(meta.source);
+    if (!provider) {
+      skip(name, `provider ${meta.source} is not configured (arcana providers)`);
+      continue;
+    }
+    let list = lists.get(provider.name);
+    if (!list) {
+      list = provider.list().then((skills) => new Map(skills.map((s) => [s.name, s])));
+      lists.set(provider.name, list);
+    }
+    let remote: SkillInfo | undefined;
+    try {
+      remote = (await list).get(name);
+    } catch (err) {
+      plan.failed[name] = `Failed to list ${provider.name}: ${err instanceof Error ? err.message : "unknown error"}`;
+      continue;
+    }
+    if (!remote) {
+      skip(name, `not on ${provider.name}`);
+      continue;
+    }
+    if (isNewer(remote.version, meta.version)) {
+      plan.updates.push({ name, from: meta.version, to: remote.version, provider, remote });
+    } else {
+      plan.upToDate.push(name);
+    }
+  }
+  return plan;
 }
 
 export async function updateCommand(
@@ -55,353 +122,76 @@ export async function updateCommand(
     process.exit(1);
   }
 
-  const installDir = getInstallDir();
-  // Nothing installed is success for --all; a named skill still fails below as "not installed" (exit 1).
-  if (opts.all && !existsSync(installDir)) {
-    if (opts.json) {
-      printJson({ updated: [], upToDate: [], failed: [] });
-    } else {
-      /* v8 ignore start */
-      console.log(ui.dim("  No skills installed."));
-      console.log();
-      /* v8 ignore stop */
-    }
-    return;
-  }
-
-  const providerName = opts.provider ?? loadConfig().defaultProvider;
-
-  if (opts.all) {
-    await updateBatch(null, installDir, providerName, opts.json, opts.dryRun);
-  } else if (skills.length === 1) {
-    await updateOne(skills[0]!, installDir, providerName, opts.json, opts.dryRun);
-  } else {
-    await updateBatch(skills, installDir, providerName, opts.json, opts.dryRun);
-  }
-}
-
-async function updateOne(
-  skillName: string,
-  installDir: string,
-  providerName: string,
-  json?: boolean,
-  dryRun?: boolean,
-): Promise<void> {
-  try {
-    validateSlug(skillName, "skill name");
-  } catch (err) {
-    if (json) {
-      console.log(
-        JSON.stringify({
-          updated: [],
-          upToDate: [],
-          failed: [skillName],
-          error: err instanceof Error ? err.message : "Invalid name",
-        }),
-      );
-    } else {
-      /* v8 ignore start */
-      printError(`${err instanceof Error ? err.message : "Invalid skill name"}`);
-      console.log();
-      /* v8 ignore stop */
-    }
-    process.exit(1);
-  }
-
-  const skillDir = join(installDir, skillName);
-  if (!existsSync(skillDir)) {
-    if (json) {
-      printJson({ updated: [], upToDate: [], failed: [skillName], error: "Not installed" });
-    } else {
-      /* v8 ignore start */
-      printError(`Skill "${skillName}" is not installed`);
-      console.log();
-      /* v8 ignore stop */
-    }
-    process.exit(1);
-  }
-
-  const s = spinner({ quiet: json });
-  s.start(`Checking ${ui.bold(skillName)} for updates...`);
-
-  try {
-    const provider = getProvider(providerName);
-    const remote = await provider.info(skillName);
-
-    if (!remote) {
-      if (json) {
-        console.log(
-          JSON.stringify({ updated: [], upToDate: [], failed: [skillName], error: `Not found on ${providerName}` }),
-        );
-      } else {
-        /* v8 ignore start */
-        s.fail(`Skill "${skillName}" not found on ${providerName}`);
-        console.log();
-        /* v8 ignore stop */
-      }
+  for (const name of skills) {
+    try {
+      validateSlug(name, "skill name");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Invalid skill name";
+      if (opts.json) printJson({ updated: [], upToDate: [], skipped: [], failed: skills, error: msg });
+      else printError(msg);
       process.exit(1);
     }
-
-    const meta = readSkillMeta(skillName);
-    if (!isNewer(remote.version, meta?.version)) {
-      if (json) {
-        printJson({ updated: [], upToDate: [skillName], failed: [] });
-      } else {
-        /* v8 ignore start */
-        s.stop(`${ui.bold(skillName)} is already up to date (v${remote.version})`);
-        console.log();
-        /* v8 ignore stop */
-      }
-      return;
-    }
-
-    if (dryRun) {
-      if (json) {
-        console.log(
-          JSON.stringify({
-            dryRun: true,
-            wouldUpdate: [{ name: skillName, from: meta?.version ?? "unknown", to: remote.version }],
-          }),
-        );
-      } else {
-        /* v8 ignore start */
-        s.stop(`${ui.bold(skillName)} would be updated: v${meta?.version ?? "unknown"} -> v${remote.version}`);
-        console.log();
-        /* v8 ignore stop */
-      }
-      return;
-    }
-
-    s.message(`Updating ${ui.bold(skillName)}...`);
-    const files = await applyUpdate(skillName, remote, provider);
-
-    if (json) {
-      printJson({ updated: [skillName], upToDate: [], failed: [] });
-    } else {
-      /* v8 ignore start */
-      s.stop(`Updated ${ui.bold(skillName)} to v${remote.version} (${files.length} files)`);
-      console.log();
-      /* v8 ignore stop */
-    }
-  } catch (err) {
-    if (json) {
-      console.log(
-        JSON.stringify({
-          updated: [],
-          upToDate: [],
-          failed: [skillName],
-          error: err instanceof Error ? err.message : "Update failed",
-        }),
-      );
-    } else {
-      /* v8 ignore start */
-      s.fail(`Failed to update ${skillName}`);
-      if (err instanceof Error) console.error(ui.dim(`  ${err.message}`));
-      console.log();
-      /* v8 ignore stop */
-    }
-    process.exit(1);
   }
-}
 
-/**
- * Batch update. If `skillNames` is null, update all installed skills.
- * If `skillNames` is provided, update only those specific skills.
- */
-async function updateBatch(
-  skillNames: string[] | null,
-  installDir: string,
-  providerName: string,
-  json?: boolean,
-  dryRun?: boolean,
-): Promise<void> {
-  // Validate explicit skill names
-  if (skillNames) {
-    for (const name of skillNames) {
+  const explicit = !opts.all;
+  // Nothing installed is success for --all; a named skill still fails below as "not installed" (exit 1).
+  const names = opts.all ? (existsSync(getInstallDir()) ? listInstalledSkills() : []) : skills;
+
+  const s = spinner({ quiet: opts.json });
+  s.start(`Checking ${names.length} skill${names.length === 1 ? "" : "s"} for updates...`);
+  const plan = await planUpdates(names, { explicit, onlyProvider: opts.provider });
+
+  const failed: Record<string, string> = { ...plan.failed };
+  const updated: string[] = [];
+  if (!opts.dryRun) {
+    for (const [i, u] of plan.updates.entries()) {
+      s.message(`Updating ${ui.bold(u.name)} (${i + 1}/${plan.updates.length})...`);
       try {
-        validateSlug(name, "skill name");
+        const result = await installOneCore(u.name, u.provider, { remote: u.remote });
+        if (result.success) updated.push(u.name);
+        else failed[u.name] = result.error ?? "Update failed";
       } catch (err) {
-        if (json) {
-          console.log(
-            JSON.stringify({
-              updated: [],
-              upToDate: [],
-              failed: skillNames,
-              error: err instanceof Error ? err.message : "Invalid name",
-            }),
-          );
-        } else {
-          /* v8 ignore start */
-          printError(`${err instanceof Error ? err.message : "Invalid skill name"}`);
-          console.log();
-          /* v8 ignore stop */
-        }
-        process.exit(1);
+        failed[u.name] = err instanceof Error ? err.message : "Update failed";
       }
     }
   }
 
-  const installed = skillNames ?? listInstalledSkills();
+  const skippedNames = Object.keys(plan.skipped);
+  const failedNames = Object.keys(failed);
+  const reasons = {
+    ...(skippedNames.length > 0 ? { skippedReasons: plan.skipped } : {}),
+    ...(failedNames.length > 0 ? { errors: failed } : {}),
+  };
 
-  if (installed.length === 0) {
-    if (json) {
-      printJson({ updated: [], upToDate: [], failed: [] });
+  if (opts.json) {
+    if (opts.dryRun) {
+      printJson({
+        dryRun: true,
+        wouldUpdate: plan.updates.map(({ name, from, to }) => ({ name, from, to })),
+        upToDate: plan.upToDate,
+        skipped: skippedNames,
+        failed: failedNames,
+        ...reasons,
+      });
     } else {
-      /* v8 ignore start */
-      console.log(ui.dim("  No skills installed."));
-      console.log();
-      /* v8 ignore stop */
+      printJson({ updated, upToDate: plan.upToDate, skipped: skippedNames, failed: failedNames, ...reasons });
     }
-    return;
-  }
-
-  const s = spinner({ quiet: json });
-  s.start(`Checking ${installed.length} skills for updates...`);
-
-  const updatedList: string[] = [];
-  const upToDateList: string[] = [];
-  const failedList: string[] = [];
-  const skippedList: string[] = [];
-  const dryRunUpdates: { name: string; from: string; to: string }[] = [];
-
-  // For --all mode, use all providers and pre-fetch skill lists (avoids N+1 info() calls)
-  // For explicit names, use single provider with per-skill info() calls
-  const isAllMode = skillNames === null;
-  const providers = isAllMode ? getProviders(providerName === "arcana" ? undefined : providerName) : [];
-  const singleProvider = isAllMode ? null : getProvider(providerName);
-
-  // Pre-fetch provider skill maps for --all mode
-  const providerSkillMaps = new Map<string, Map<string, { version: string; description: string }>>();
-  if (isAllMode) {
-    for (const provider of providers) {
-      try {
-        const skills = await provider.list();
-        const map = new Map<string, { version: string; description: string }>();
-        for (const skill of skills) {
-          map.set(skill.name, { version: skill.version, description: skill.description });
-        }
-        providerSkillMaps.set(provider.name, map);
-      } catch (err) {
-        if (err instanceof Error && !json) console.error(ui.dim(`  Failed to list ${provider.name}: ${err.message}`));
-      }
-    }
-  }
-
-  const total = installed.length;
-  for (let i = 0; i < total; i++) {
-    const name = installed[i]!;
-
-    // Check installation exists (for explicit names)
-    if (!isAllMode) {
-      const skillDir = join(installDir, name);
-      if (!existsSync(skillDir)) {
-        failedList.push(name);
-        if (!json) console.error(ui.dim(`  ${name} is not installed`));
-        continue;
-      }
-    }
-
-    try {
-      if (isAllMode) {
-        // Find across all providers
-        let found = false;
-        for (const provider of providers) {
-          const skillMap = providerSkillMaps.get(provider.name);
-          const remote = skillMap?.get(name) ?? null;
-          if (!remote) continue;
-          found = true;
-
-          const meta = readSkillMeta(name);
-          if (!isNewer(remote.version, meta?.version)) {
-            upToDateList.push(name);
-            break;
-          }
-          if (dryRun) {
-            dryRunUpdates.push({ name, from: meta?.version ?? "unknown", to: remote.version });
-            break;
-          }
-          s.message(`Updating ${ui.bold(name)} (${i + 1}/${total})...`);
-          await applyUpdate(name, remote, provider);
-          updatedList.push(name);
-          break;
-        }
-        if (!found) skippedList.push(name);
-      } else {
-        // Single provider mode
-        const remote = await singleProvider!.info(name);
-        if (!remote) {
-          failedList.push(name);
-          continue;
-        }
-        const meta = readSkillMeta(name);
-        if (!isNewer(remote.version, meta?.version)) {
-          upToDateList.push(name);
-          continue;
-        }
-        if (dryRun) {
-          dryRunUpdates.push({ name, from: meta?.version ?? "unknown", to: remote.version });
-          continue;
-        }
-        s.message(`Updating ${ui.bold(name)} (${i + 1}/${total})...`);
-        await applyUpdate(name, remote, singleProvider!);
-        updatedList.push(name);
-      }
-    } catch (err) {
-      failedList.push(name);
-      if (err instanceof Error && !json) console.error(ui.dim(`  Failed to update ${name}: ${err.message}`));
-    }
-  }
-
-  // Output results
-  if (dryRun) {
-    if (json) {
-      console.log(
-        JSON.stringify({
-          dryRun: true,
-          wouldUpdate: dryRunUpdates,
-          upToDate: upToDateList,
-          ...(isAllMode ? { skipped: skippedList } : {}),
-          failed: failedList,
-        }),
-      );
-    } else {
-      /* v8 ignore start */
-      s.stop();
-      if (dryRunUpdates.length === 0) {
-        console.log(ui.dim("  All skills are up to date."));
-      } else {
-        if (isAllMode) {
-          console.log(ui.bold(`  ${dryRunUpdates.length} of ${total} skills have updates available:`));
-          console.log();
-        }
-        for (const u of dryRunUpdates) {
-          console.log(`  ${ui.bold(u.name)}: v${u.from} -> v${u.to}`);
-        }
-      }
-      console.log();
-      /* v8 ignore stop */
-    }
-    return;
-  }
-
-  if (json) {
-    console.log(
-      JSON.stringify({
-        updated: updatedList,
-        upToDate: upToDateList,
-        ...(isAllMode ? { skipped: skippedList } : {}),
-        failed: failedList,
-      }),
-    );
   } else {
     /* v8 ignore start */
-    s.stop(`Update complete`);
-    const parts = [`${updatedList.length} updated`, `${upToDateList.length} up to date`];
-    if (skippedList.length > 0) parts.push(`${skippedList.length} skipped (not on provider)`);
-    if (failedList.length > 0) parts.push(`${failedList.length} failed`);
-    console.log(ui.dim(`  ${parts.join(", ")}`));
+    s.stop(opts.dryRun ? "Checked" : "Update complete");
+    if (opts.dryRun) {
+      if (plan.updates.length === 0) console.log(ui.dim("  Nothing to update."));
+      for (const u of plan.updates) console.log(`  ${ui.bold(u.name)}: v${u.from} -> v${u.to}`);
+    } else {
+      const parts = [`${updated.length} updated`, `${plan.upToDate.length} up to date`];
+      if (skippedNames.length > 0) parts.push(`${skippedNames.length} skipped`);
+      if (failedNames.length > 0) parts.push(`${failedNames.length} failed`);
+      console.log(ui.dim(`  ${parts.join(", ")}`));
+    }
+    for (const [name, reason] of Object.entries(plan.skipped)) console.log(ui.dim(`  skipped ${name}: ${reason}`));
+    for (const [name, reason] of Object.entries(failed)) console.error(ui.dim(`  failed ${name}: ${reason}`));
     console.log();
     /* v8 ignore stop */
   }
-  if (failedList.length > 0) process.exit(1);
+  if (failedNames.length > 0) process.exit(1);
 }

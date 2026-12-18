@@ -1,276 +1,128 @@
-import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import type { Provider } from "../providers/base.js";
 import { parseJson } from "../testing/json.js";
+import { fakeProvider, fakeSkill } from "../testing/fake-provider.js";
+
+let tempHome: string;
+const providers = new Map<string, Provider>();
+
+vi.mock("node:os", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:os")>();
+  return { ...actual, homedir: () => tempHome };
+});
+
+vi.mock("../registry.js", () => ({
+  getProvider: (name?: string) => {
+    const p = providers.get(name ?? "arcana");
+    if (!p) throw new Error(`test: no provider ${name}`);
+    return p;
+  },
+}));
+
+let logSpy: MockInstance;
+let errSpy: MockInstance;
+
+beforeEach(() => {
+  tempHome = mkdtempSync(join(tmpdir(), "arcana-import-test-"));
+  providers.clear();
+  vi.resetModules();
+  logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+  errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(process, "exit").mockImplementation(((code: number) => {
+    throw new Error(`exit ${code}`);
+  }) as never);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(tempHome, { recursive: true, force: true });
+});
+
+const out = () => parseJson(logSpy.mock.calls.at(-1)![0]);
+const skillFile = (name: string) => join(tempHome, ".agents", "skills", name, "SKILL.md");
+
+function lockfile(content: unknown): string {
+  const path = join(tempHome, "arcana-lock.json");
+  writeFileSync(path, typeof content === "string" ? content : JSON.stringify(content));
+  return path;
+}
+
+async function runImport(file: string, opts: { json?: boolean; force?: boolean } = {}) {
+  const { importCommand } = await import("./import-cmd.js");
+  return importCommand(file, opts);
+}
 
 describe("importCommand", () => {
-  let consoleLogSpy: MockInstance;
-  let consoleErrorSpy: MockInstance;
-  let processExitSpy: MockInstance;
+  it("installs every skill in the lockfile through the install pipeline", async () => {
+    providers.set("arcana", fakeProvider("arcana", { alpha: fakeSkill("alpha", "1.0.0") }));
+    await runImport(lockfile([{ skill: "alpha", version: "1.0.0", source: "arcana" }]), { json: true });
 
-  let mockExistsSync: Mock;
-  let mockReadFileSync: Mock;
-  let mockInstallSkill: Mock;
-  let mockWriteSkillMeta: Mock;
-  let mockIsSkillInstalled: Mock;
-  let mockGetProvider: Mock;
-  let mockLoadConfig: Mock;
-  let mockUpdateLockEntry: Mock;
-  let mockValidateSlug: Mock;
-
-  function setupMocks(
-    overrides: {
-      existsSync?: (path: string) => boolean;
-      readFileSync?: (path: string) => string;
-      isSkillInstalled?: (name: string) => boolean;
-      validateSlug?: (slug: string, label: string) => void;
-      providerFetch?: (name: string) => Promise<Array<{ path: string; content: string }>>;
-      providerInfo?: (name: string) => Promise<Record<string, unknown> | null>;
-    } = {},
-  ) {
-    mockExistsSync = vi.fn(overrides.existsSync ?? (() => true));
-    mockReadFileSync = vi.fn(overrides.readFileSync ?? (() => '{"skills": []}'));
-    mockInstallSkill = vi.fn();
-    mockWriteSkillMeta = vi.fn();
-    mockIsSkillInstalled = vi.fn(overrides.isSkillInstalled ?? (() => false));
-    mockUpdateLockEntry = vi.fn();
-    mockValidateSlug = vi.fn(overrides.validateSlug ?? (() => {}));
-
-    const mockFetch = overrides.providerFetch ?? (() => Promise.resolve([{ path: "SKILL.md", content: "# test" }]));
-    const mockInfo = overrides.providerInfo ?? (() => Promise.resolve({ version: "1.0.0", description: "Test skill" }));
-
-    mockGetProvider = vi.fn(() => ({
-      name: "test-provider",
-      fetch: mockFetch,
-      info: mockInfo,
-    }));
-
-    mockLoadConfig = vi.fn(() => ({ defaultProvider: "github" }));
-
-    vi.doMock("node:fs", () => ({
-      existsSync: mockExistsSync,
-      readFileSync: mockReadFileSync,
-    }));
-
-    vi.doMock("../registry.js", () => ({
-      getProvider: mockGetProvider,
-    }));
-
-    vi.doMock("../utils/fs.js", () => ({
-      installSkill: mockInstallSkill,
-      writeSkillMeta: mockWriteSkillMeta,
-      isSkillInstalled: mockIsSkillInstalled,
-    }));
-
-    vi.doMock("../utils/config.js", () => ({
-      loadConfig: mockLoadConfig,
-    }));
-
-    vi.doMock("../utils/integrity.js", () => ({
-      updateLockEntry: mockUpdateLockEntry,
-    }));
-
-    vi.doMock("../utils/validate.js", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("../utils/validate.js")>()),
-      validateSlug: mockValidateSlug,
-    }));
-  }
-
-  beforeEach(() => {
-    vi.resetModules();
-    vi.restoreAllMocks();
-    consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-      throw new Error("process.exit");
-    });
+    expect(out()).toEqual({ installed: ["alpha"], skipped: [], failed: [] });
+    expect(readFileSync(skillFile("alpha"), "utf-8")).toContain("name: alpha");
+    const meta: unknown = JSON.parse(
+      readFileSync(join(tempHome, ".agents", "skills", "alpha", ".arcana-meta.json"), "utf-8"),
+    );
+    expect(meta).toMatchObject({ version: "1.0.0", source: "arcana" });
   });
 
-  afterEach(() => {
-    vi.resetModules();
-    consoleLogSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
-    processExitSpy.mockRestore();
+  it("skips an installed skill unless --force, which reinstalls it", async () => {
+    providers.set("arcana", fakeProvider("arcana", { alpha: fakeSkill("alpha", "1.0.0") }));
+    const file = lockfile([{ skill: "alpha", source: "arcana" }]);
+    await runImport(file, { json: true });
+
+    await runImport(file, { json: true });
+    expect(out()).toEqual({ installed: [], skipped: ["alpha"], failed: [] });
+
+    await runImport(file, { json: true, force: true });
+    expect(out()).toEqual({ installed: ["alpha"], skipped: [], failed: [] });
   });
 
-  it("imports from a valid lockfile", async () => {
-    const lockfile = [{ skill: "alpha", source: "test-provider" }, { skill: "beta" }];
-
-    setupMocks({
-      readFileSync: () => JSON.stringify(lockfile),
-      isSkillInstalled: () => false,
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await importCommand("arcana-lock.json", {});
-
-    expect(mockInstallSkill).toHaveBeenCalledTimes(2);
-    expect(mockWriteSkillMeta).toHaveBeenCalledTimes(2);
-    expect(mockUpdateLockEntry).toHaveBeenCalledTimes(2);
-    expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("Installed alpha"));
-    expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("Installed beta"));
-    expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("2 installed"));
+  it("exits 1 when the file does not exist", async () => {
+    await expect(runImport(join(tempHome, "missing.json"))).rejects.toThrow("exit 1");
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("file not found"));
   });
 
-  it("--force reinstalls existing skills", async () => {
-    const lockfile = [{ skill: "existing-skill" }];
-
-    setupMocks({
-      readFileSync: () => JSON.stringify(lockfile),
-      isSkillInstalled: () => true, // skill already installed
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await importCommand("arcana-lock.json", { force: true });
-
-    // With --force, it should install even though isSkillInstalled returns true
-    expect(mockInstallSkill).toHaveBeenCalledTimes(1);
-    expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("1 installed"));
-  });
-
-  it("file not found exits with error", async () => {
-    setupMocks({ existsSync: () => false });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await expect(importCommand("missing.json", {})).rejects.toThrow("process.exit");
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("file not found"));
-  });
-
-  it("invalid lockfile format exits with error", async () => {
-    setupMocks({
-      readFileSync: () => '{"not_skills": true}',
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await expect(importCommand("bad.json", {})).rejects.toThrow("process.exit");
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("Invalid lockfile"));
+  it("exits 1 for a file that is not a lockfile", async () => {
+    await expect(runImport(lockfile({ not_skills: true }))).rejects.toThrow("exit 1");
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("Invalid lockfile"));
   });
 
   it("names the fix for a 5.x export manifest", async () => {
-    setupMocks({ readFileSync: () => JSON.stringify({ skills: [{ name: "alpha" }] }) });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await expect(importCommand("arcana-skills.json", {})).rejects.toThrow("process.exit");
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("Run `arcana lock`"));
+    await expect(runImport(lockfile({ skills: [{ name: "alpha" }] }))).rejects.toThrow("exit 1");
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("Run `arcana lock`"));
   });
 
   it("rejects an entry without a skill name", async () => {
-    setupMocks({ readFileSync: () => JSON.stringify([{ version: "1.0.0" }]) });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await expect(importCommand("arcana-lock.json", {})).rejects.toThrow("process.exit");
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("index 0: missing skill"));
+    await expect(runImport(lockfile([{ version: "1.0.0" }]))).rejects.toThrow("exit 1");
+    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("index 0: missing skill"));
   });
 
-  it("--json outputs structured JSON result", async () => {
-    const lockfile = [{ skill: "installed-skill" }, { skill: "already-here" }];
-
-    let callCount = 0;
-    setupMocks({
-      readFileSync: () => JSON.stringify(lockfile),
-      isSkillInstalled: () => {
-        callCount++;
-        return callCount > 1; // first = not installed, second = installed
-      },
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await importCommand("arcana-lock.json", { json: true });
-
-    const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
-      try {
-        const parsed = parseJson(call[0]);
-        return parsed.installed !== undefined;
-      } catch {
-        return false;
-      }
-    });
-
-    expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall![0]);
-    expect(output.installed).toEqual(["installed-skill"]);
-    expect(output.skipped).toEqual(["already-here"]);
-    expect(output.failed).toEqual([]);
+  it("an invalid skill name fails that entry", async () => {
+    providers.set("arcana", fakeProvider("arcana", {}));
+    await expect(runImport(lockfile([{ skill: "bad skill!" }]), { json: true })).rejects.toThrow("exit 1");
+    expect(out().failed).toEqual(["bad skill!"]);
+    expect(out().errors?.["bad skill!"]).toContain("Invalid skill name");
   });
 
-  it("--json: invalid skill name appears in failed+errors", async () => {
-    const lockfile = [{ skill: "bad skill!" }];
-
-    setupMocks({
-      readFileSync: () => JSON.stringify(lockfile),
-      validateSlug: () => {
-        throw new Error("Invalid skill name");
-      },
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await expect(importCommand("arcana-lock.json", { json: true })).rejects.toThrow("process.exit");
-
-    const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
-      try {
-        const parsed = parseJson(call[0]);
-        return parsed.failed !== undefined;
-      } catch {
-        return false;
-      }
-    });
-
-    expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall![0]);
-    expect(output.failed).toContain("bad skill!");
-    expect(output.errors?.["bad skill!"]).toBe("Invalid skill name");
+  it("a fetch error fails that entry with its message", async () => {
+    const p = fakeProvider("arcana", {});
+    p.fetch = () => Promise.reject(new Error("Network timeout"));
+    providers.set("arcana", p);
+    await expect(runImport(lockfile([{ skill: "fail-skill" }]), { json: true })).rejects.toThrow("exit 1");
+    expect(out()).toMatchObject({ failed: ["fail-skill"], errors: { "fail-skill": "Network timeout" } });
+    expect(existsSync(skillFile("fail-skill"))).toBe(false);
   });
 
-  it("--json: install failure (provider.fetch throws) appears in failed+errors", async () => {
-    const lockfile = [{ skill: "fail-skill" }];
+  it("does not replace a folder Arcana did not install, even when the lockfile names it", async () => {
+    providers.set("arcana", fakeProvider("arcana", { alpha: fakeSkill("alpha", "1.0.0") }));
+    mkdirSync(join(tempHome, ".agents", "skills", "alpha"), { recursive: true });
+    writeFileSync(join(tempHome, ".agents", "skills", "alpha", "notes.md"), "mine");
 
-    setupMocks({
-      readFileSync: () => JSON.stringify(lockfile),
-      isSkillInstalled: () => false,
-      providerFetch: () => Promise.reject(new Error("Network timeout")),
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await expect(importCommand("arcana-lock.json", { json: true })).rejects.toThrow("process.exit");
-
-    const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
-      try {
-        const parsed = parseJson(call[0]);
-        return parsed.failed !== undefined;
-      } catch {
-        return false;
-      }
-    });
-
-    expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall![0]);
-    expect(output.failed).toContain("fail-skill");
-    expect(output.errors?.["fail-skill"]).toBe("Network timeout");
-  });
-
-  it("--json: skill already installed without --force appears in skipped", async () => {
-    const lockfile = [{ skill: "existing-skill" }];
-
-    setupMocks({
-      readFileSync: () => JSON.stringify(lockfile),
-      isSkillInstalled: () => true,
-    });
-    const { importCommand } = await import("./import-cmd.js");
-
-    await importCommand("arcana-lock.json", { json: true });
-
-    const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
-      try {
-        const parsed = parseJson(call[0]);
-        return parsed.skipped !== undefined;
-      } catch {
-        return false;
-      }
-    });
-
-    expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall![0]);
-    expect(output.skipped).toContain("existing-skill");
-    expect(output.installed).toEqual([]);
+    await expect(runImport(lockfile([{ skill: "alpha", source: "arcana" }]), { json: true })).rejects.toThrow("exit 1");
+    expect(out().failed).toEqual(["alpha"]);
+    expect(existsSync(skillFile("alpha"))).toBe(false);
   });
 });

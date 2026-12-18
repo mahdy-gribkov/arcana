@@ -1,8 +1,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { getProvider } from "../registry.js";
-import { installSkill, writeSkillMeta } from "../utils/fs.js";
+import { isSkillInstalled } from "../utils/fs.js";
 import { loadConfig } from "../utils/config.js";
-import { updateLockEntry } from "../utils/integrity.js";
+import { installOneCore } from "../utils/install-core.js";
 import { isRecord, validateSlug } from "../utils/validate.js";
 import { printError, printJson } from "../utils/ui.js";
 
@@ -92,31 +92,15 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
     }
 
     // Check if already installed (skip unless --force)
-    const { isSkillInstalled } = await import("../utils/fs.js");
     if (isSkillInstalled(entry.name) && !opts.force) {
       skipped.push(entry.name);
       continue;
     }
 
-    // Fetch and install
     try {
-      const providerName = entry.source ?? config.defaultProvider;
-      const provider = getProvider(providerName);
-      const files = await provider.fetch(entry.name);
-
-      installSkill(entry.name, files);
-
-      const remote = await provider.info(entry.name);
-      const version = remote?.version ?? entry.version ?? "0.0.0";
-      writeSkillMeta(entry.name, {
-        version,
-        installedAt: new Date().toISOString(),
-        source: provider.name,
-        description: remote?.description,
-        fileCount: files.length,
-        sizeBytes: files.reduce((s, f) => s + f.content.length, 0),
-      });
-      updateLockEntry(entry.name, version, provider.name, files);
+      const provider = getProvider(entry.source ?? config.defaultProvider);
+      const result = await installOneCore(entry.name, provider, { force: opts.force });
+      if (!result.success) throw new Error(result.error ?? "Install failed");
       installed.push(entry.name);
 
       if (!opts.json) {

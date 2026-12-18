@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync, lstatSync, readFileSync, readdirSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+  symlinkSync,
+  lstatSync,
+  readFileSync,
+  readdirSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { parseJson } from "../testing/json.js";
@@ -19,7 +29,7 @@ function installFake(name: string): string {
   writeFileSync(join(dir, ".arcana-meta.json"), JSON.stringify({ version: "1.0.0", source: "arcana" }));
   const lockPath = join(tempHome, ".arcana", "arcana-lock.json");
   mkdirSync(join(tempHome, ".arcana"), { recursive: true });
-  const entries: unknown[] = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, "utf-8")) : [];
+  const entries = existsSync(lockPath) ? (JSON.parse(readFileSync(lockPath, "utf-8")) as unknown[]) : [];
   entries.push({ skill: name, version: "1.0.0", hash: "h", source: "arcana", installedAt: "2026-01-01T00:00:00Z" });
   writeFileSync(lockPath, JSON.stringify(entries));
   return dir;
