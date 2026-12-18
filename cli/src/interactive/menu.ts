@@ -11,8 +11,6 @@ import { browseByCategory } from "./browse.js";
 import { searchFlow } from "./search.js";
 import { quickSetup } from "./setup.js";
 import { manageInstalled } from "./manage.js";
-import { checkHealth } from "./health.js";
-import { optimizeInteractive } from "./optimize-flow.js";
 
 export async function showInteractiveMenu(): Promise<void> {
   const config = loadConfig();
@@ -96,12 +94,11 @@ export async function showInteractiveMenu(): Promise<void> {
         case "installed":
           await manageInstalled(allSkills, providerName);
           break;
-        case "health":
-          await checkHealth();
+        case "doctor": {
+          const { doctorCommand } = await import("../commands/doctor.js");
+          doctorCommand();
           break;
-        case "optimize":
-          await optimizeInteractive();
-          break;
+        }
         case "curate": {
           const { curateCommand } = await import("../commands/curate.js");
           curateCommand({});

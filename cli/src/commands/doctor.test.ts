@@ -170,7 +170,6 @@ describe("doctor", () => {
       expect(gitCheck?.status).toBe("warn");
       expect(gitCheck?.message).toBe("Git identity not set: user.name, user.email");
       expect(gitCheck?.fix).toContain("git config --global user.name");
-      expect(gitCheck?.fixArgs).toBeUndefined();
     });
 
     it("should pass arcana config check with no config file", async () => {
@@ -236,7 +235,6 @@ describe("doctor", () => {
       expect(validityCheck?.status).toBe("warn");
       expect(validityCheck?.message).toContain("1/1 skills have issues");
       expect(validityCheck?.fix).toBe("Run: arcana uninstall skill1");
-      expect(validityCheck?.fixArgs).toEqual(["uninstall", "skill1"]);
     });
 
     it("never turns a folder name with shell characters into a runnable fix", async () => {
@@ -247,8 +245,8 @@ describe("doctor", () => {
       const { runDoctorChecks } = await import("./doctor.js");
       const validityCheck = runDoctorChecks().find((c) => c.name === "Skill health");
 
-      expect(validityCheck?.fixArgs).toBeUndefined();
       expect(validityCheck?.fix).toContain("by hand");
+      expect(validityCheck?.fix).not.toContain("pwned");
     });
   });
 

@@ -20,9 +20,9 @@ import { configPath, resetConfigToDefaults } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
 import { LARGE_SKILL_KB_THRESHOLD, SKILL_NAME_REGEX, NODE_RANGE } from "../constants.js";
 
-/** A fix that is an arcana command: `fix` is the text shown, `fixArgs` the argv the interactive menu runs. */
-function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix" | "fixArgs"> {
-  return { fix: `Run: arcana ${args.join(" ")}`, fixArgs: args };
+/** A fix that is an arcana command, shown as the text to run. */
+function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix"> {
+  return { fix: `Run: arcana ${args.join(" ")}` };
 }
 
 /** Auto-fix a doctor check. Returns true if fixed. */
@@ -182,7 +182,7 @@ function checkSkillValidity(): DoctorCheck {
   }
 
   const details: string[] = [];
-  let fix: Pick<DoctorCheck, "fix" | "fixArgs">;
+  let fix: Pick<DoctorCheck, "fix">;
   if (missingMd.length > 0) {
     details.push(`${missingMd.length} missing SKILL.md (${missingMd.join(", ")})`);
     // Only names a skill could have are passed to a command; anything else is removed by hand.

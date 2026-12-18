@@ -16,7 +16,6 @@ export default defineConfig({
         "src/interactive/browse.ts",
         "src/interactive/manage.ts",
         "src/interactive/menu.ts",
-        "src/interactive/optimize-flow.ts",
         "src/interactive/search.ts",
         "src/interactive/setup.ts",
         "src/interactive/skill-detail.ts",
