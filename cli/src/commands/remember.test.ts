@@ -182,5 +182,7 @@ describe("forgetCommand", () => {
 
     await forgetCommand("abc", {});
     expect(logOutput.some((l) => l.includes("not found"))).toBe(true);
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 });

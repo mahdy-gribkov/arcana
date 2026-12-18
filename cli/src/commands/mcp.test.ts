@@ -117,6 +117,8 @@ describe("mcpCommand", () => {
 
     const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
     expect(output).toEqual({ removed: false, name: "nonexistent" });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 
   it("remove action uses opts.tool when provided", async () => {

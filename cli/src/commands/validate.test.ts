@@ -58,6 +58,22 @@ describe("validateCommand", () => {
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ results: [] }));
   });
 
+  it("a named skill with nothing installed is a not-found failure", async () => {
+    vi.doMock("node:fs", () => ({
+      existsSync: vi.fn(() => false),
+      readdirSync: vi.fn(() => []),
+      readFileSync: vi.fn(),
+      statSync: vi.fn(),
+    }));
+
+    const { validateCommand } = await import("./validate.js");
+    await validateCommand("nope", { json: true });
+
+    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ results: [] }));
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+  });
+
   it("exits with error when no skill specified and not --all", async () => {
     vi.doMock("node:fs", () => ({
       existsSync: vi.fn(() => true),

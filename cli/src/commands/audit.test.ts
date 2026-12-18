@@ -425,5 +425,7 @@ describe("auditCommand", () => {
     expect(output.results[0].score).toBe(0);
     expect(output.results[0].checks[0].name).toBe("Exists");
     expect(output.results[0].checks[0].passed).toBe(false);
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 });

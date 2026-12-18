@@ -111,6 +111,7 @@ export async function forgetCommand(id: string, opts: { json?: boolean }): Promi
   }
 
   const removed = removeMemory(id);
+  if (!removed) process.exitCode = 1;
 
   if (opts.json) {
     console.log(JSON.stringify({ removed, id }));

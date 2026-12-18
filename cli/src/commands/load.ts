@@ -30,6 +30,7 @@ export async function loadCommand(skillNames: string[], opts: { json?: boolean; 
     results.push({ name, files: result.files, bytes: result.bytes });
     loadedParts.push(result.content);
   }
+  if (results.some((r) => r.error)) process.exitCode = 1;
 
   if (opts.json) {
     console.log(

@@ -61,6 +61,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     }
     const removed = removeProvider(opts.remove);
     if (removed) clearProviderCache();
+    else process.exitCode = 1;
     if (opts.json) {
       console.log(JSON.stringify({ action: "remove", provider: opts.remove, success: removed }));
       return;

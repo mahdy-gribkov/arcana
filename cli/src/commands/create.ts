@@ -78,7 +78,7 @@ export async function createCommand(name: string, opts: { description?: string }
 
   if (description === null) {
     p.cancel("Cancelled.");
-    process.exit(0);
+    process.exit(1);
   }
 
   const desc = description.trim();

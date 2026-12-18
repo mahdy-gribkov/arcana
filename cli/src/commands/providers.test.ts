@@ -152,5 +152,7 @@ describe("providers command", () => {
     expect(mockRemoveProvider).toHaveBeenCalledWith("nonexistent");
     const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
     expect(output).toMatchObject({ action: "remove", provider: "nonexistent", success: false });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 });

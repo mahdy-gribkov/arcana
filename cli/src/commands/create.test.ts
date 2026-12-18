@@ -117,7 +117,7 @@ describe("createCommand", () => {
     expect(mockMkdirSync).not.toHaveBeenCalled();
   });
 
-  it("exits cleanly when user cancels description prompt", async () => {
+  it("exits 1 when the user cancels the description prompt", async () => {
     vi.resetModules();
 
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -161,7 +161,7 @@ describe("createCommand", () => {
 
     const mod = await import("./create.js");
     await mod.createCommand("valid-skill").catch(() => {});
-    expect(processExitSpy).toHaveBeenCalledWith(0);
+    expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
   it("handles file creation errors", async () => {

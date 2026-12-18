@@ -50,6 +50,22 @@ describe("scanCommand", () => {
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ results: [] }));
   });
 
+  it("a named skill with nothing installed is a not-found failure", async () => {
+    vi.doMock("node:fs", () => ({
+      existsSync: vi.fn(() => false),
+      readdirSync: vi.fn(() => []),
+      readFileSync: vi.fn(),
+      statSync: vi.fn(),
+    }));
+
+    const { scanCommand } = await import("./scan.js");
+    await scanCommand("nope", { json: true });
+
+    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ results: [] }));
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+  });
+
   it("exits with error when no skill and not --all in JSON mode", async () => {
     vi.doMock("node:fs", () => ({
       existsSync: vi.fn(() => true),
@@ -122,6 +138,8 @@ describe("scanCommand", () => {
 
     const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0]).toMatchObject({ skill: "no-skill-md", error: "Missing SKILL.md" });
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 
   // === New tests: --strict, --verbose, scope-aware ===

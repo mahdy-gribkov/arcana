@@ -32,6 +32,8 @@ export async function validateCommand(
       console.log();
       /* v8 ignore stop */
     }
+    // A named skill that is not there is a not-found error; --all over an empty install is not.
+    if (skill && !opts.all) process.exitCode = 1;
     return;
   }
 

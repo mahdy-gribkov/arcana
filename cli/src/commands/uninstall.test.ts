@@ -180,6 +180,41 @@ describe("removeSymlinksFor", () => {
   });
 });
 
+describe("uninstall - declined confirmation", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it.each([[["one"]], [["one", "two"]]])("answering No for %j exits 1 and removes nothing", async (names) => {
+    const exitSpy = vi.spyOn(process, "exit").mockImplementation(((code: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const rm = vi.fn();
+    vi.doMock("node:fs", () => ({ existsSync: vi.fn(() => true), rmSync: rm }));
+    vi.doMock("@clack/prompts", () => ({
+      intro: vi.fn(),
+      cancel: vi.fn(),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      log: { info: vi.fn(), warn: vi.fn() },
+    }));
+    vi.doMock("../utils/prompt.js", () => ({ confirm: vi.fn(async () => false) }));
+    vi.doMock("../utils/fs.js", () => ({
+      getSkillDir: (n: string) => `/fake/skills/${n}`,
+      listSymlinks: () => [],
+      readSkillMeta: () => null,
+    }));
+    vi.doMock("../utils/help.js", () => ({ renderBanner: () => "" }));
+    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
+
+    const { uninstallCommand } = await import("./uninstall.js");
+    await expect(uninstallCommand(names, {})).rejects.toThrow("exit 1");
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(rm).not.toHaveBeenCalled();
+  });
+});
+
 describe("uninstall - index regeneration", () => {
   it("uninstall.ts source imports regenerateIndex for post-uninstall cleanup", async () => {
     // Use importActual to bypass the fs mock and read the real source file
