@@ -31,6 +31,7 @@ export const COMMANDS: CommandDef[] = [
         flags: "-t, --tool <name>",
         description: "Target tool (claude, cursor, codex, gemini, antigravity, windsurf, aider, all)",
       },
+      { flags: "-y, --yes", description: "Accept the defaults: detected tools, curate now, no MCP server" },
     ],
     module: "./commands/init.js",
     handler: "initCommand",
