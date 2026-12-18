@@ -623,12 +623,5 @@ describe("install-core", () => {
       expect(result.success).toBe(true);
       expect(result.conflictWarnings).toBeDefined();
     });
-
-    it("install-core.ts source imports regenerateIndex for post-install", async () => {
-      const { readFileSync } = await import("node:fs");
-      const source = readFileSync(new URL("./install-core.ts", import.meta.url), "utf-8");
-      expect(source).toContain("regenerateIndex");
-      expect(source).toContain('import("../commands/index.js")');
-    });
   });
 });

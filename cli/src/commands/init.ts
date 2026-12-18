@@ -40,9 +40,8 @@ function claudeTemplate(proj: ProjectContext): string {
 
 ## Skills
 Read .arcana/active.md: the skills curated for this project by \`arcana curate\`.
-Full index at ~/.agents/skills/_index.md (\`arcana index\`).
 Run \`arcana curate\` to refresh after project changes.
-Run \`arcana load <skill>\` for additional skills on demand.
+Every installed skill is in ~/.agents/skills/<name>/SKILL.md; read one when its task comes up.
 
 ## Coding Preferences
 - Follow existing patterns in the codebase
@@ -84,8 +83,8 @@ Type: ${proj.type} | Language: ${proj.lang}
 
 ## Skills
 Read .arcana/active.md: the skills curated for this project by \`arcana curate\`.
-Full index at ~/.agents/skills/_index.md (\`arcana index\`).
-Run \`arcana curate\` to refresh. Run \`arcana load <skill>\` for on-demand loading.
+Run \`arcana curate\` to refresh after project changes.
+Every installed skill is in ~/.agents/skills/<name>/SKILL.md; read one when its task comes up.
 
 ## Guidelines
 - Follow existing patterns in the codebase

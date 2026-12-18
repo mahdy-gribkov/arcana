@@ -425,29 +425,6 @@ export const COMMANDS: CommandDef[] = [
     module: "./commands/completions.js",
     handler: "completionsCommand",
   },
-
-  // ── Progressive Disclosure ──────────────────────────────────
-  {
-    command: "index",
-    description: "Generate skill metadata index for on-demand loading",
-    group: "Context",
-    options: [{ flags: "-j, --json", description: "Output as JSON" }],
-    examples: ["arcana index", "arcana index --json"],
-    module: "./commands/index.js",
-    handler: "indexCommand",
-  },
-  {
-    command: "load [skills...]",
-    description: "Load full skill content on demand",
-    group: "Context",
-    options: [
-      { flags: "--append", description: "Write loaded skills to _loaded.md aggregate file" },
-      { flags: "-j, --json", description: "Output as JSON" },
-    ],
-    examples: ["arcana load go-dev", "arcana load go-dev ts-dev", "arcana load go-dev --append"],
-    module: "./commands/load.js",
-    handler: "loadCommand",
-  },
 ];
 
 // ── Derived views: help, completions and the menu's reference all read COMMANDS ──

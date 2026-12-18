@@ -65,13 +65,7 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
 
   const symlinksRemoved = removeSymlinksFor(skillName);
 
-  // Regenerate skill index and active curation
-  try {
-    const { regenerateIndex } = await import("./index.js");
-    regenerateIndex();
-  } catch {
-    /* best-effort */
-  }
+  // Refresh this project's active curation
   try {
     const { regenerateActive } = await import("./curate.js");
     regenerateActive();
@@ -127,13 +121,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     totalSymlinks += removeSymlinksFor(skillName);
   }
 
-  // Regenerate skill index and active curation
-  try {
-    const { regenerateIndex } = await import("./index.js");
-    regenerateIndex();
-  } catch {
-    /* best-effort */
-  }
+  // Refresh this project's active curation
   try {
     const { regenerateActive } = await import("./curate.js");
     regenerateActive();

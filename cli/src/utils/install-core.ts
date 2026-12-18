@@ -146,13 +146,7 @@ export async function installOneCore(
   });
   updateLockEntry(skillName, version, provider.name, files);
 
-  // Auto-regenerate skill index and active curation
-  try {
-    const { regenerateIndex } = await import("../commands/index.js");
-    regenerateIndex();
-  } catch {
-    /* non-critical, index regeneration is best-effort */
-  }
+  // Refresh this project's active curation
   try {
     const { regenerateActive } = await import("../commands/curate.js");
     regenerateActive();

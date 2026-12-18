@@ -16,9 +16,6 @@ export const CLAUDE_AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots"
 // Skill size warnings
 export const LARGE_SKILL_KB_THRESHOLD = 50;
 
-// Progressive disclosure
-export const INDEX_FILENAME = "_index.md";
-export const LOADED_FILENAME = "_loaded.md";
 /** Per-project folder for Arcana's generated output (see utils/active.ts). */
 export const PROJECT_OUTPUT_DIR = ".arcana";
 export const ACTIVE_FILENAME = "active.md";
