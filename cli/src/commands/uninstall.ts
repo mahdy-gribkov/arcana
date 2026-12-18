@@ -1,7 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
-import { resolve, sep } from "node:path";
 import * as p from "@clack/prompts";
-import { getSkillDir, listSymlinks, readSkillMeta } from "../utils/fs.js";
+import { getSkillDir, isInside, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
 import { confirm, spinner } from "../utils/prompt.js";
@@ -139,18 +138,17 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
 }
 /* v8 ignore stop */
 
+/** Remove the links in ~/.claude/skills that point at this skill's folder (relative targets included). */
 export function removeSymlinksFor(skillName: string): number {
   let removed = 0;
-  const expectedTarget = resolve(getSkillDir(skillName));
+  const skillDir = getSkillDir(skillName);
   for (const link of listSymlinks()) {
+    if (!isInside(link.target, skillDir)) continue;
     try {
-      const normalizedTarget = resolve(link.target);
-      if (normalizedTarget === expectedTarget || normalizedTarget.startsWith(expectedTarget + sep)) {
-        rmSync(link.fullPath);
-        removed++;
-      }
+      rmSync(link.fullPath);
+      removed++;
     } catch {
-      // best-effort
+      /* the link stays and is reported as broken by doctor; clean --yes removes it later */
     }
   }
   return removed;

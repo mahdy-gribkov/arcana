@@ -37,7 +37,8 @@ describe("uninstallCommand - JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
-    vi.doMock("../utils/fs.js", () => ({
+    vi.doMock("../utils/fs.js", async () => ({
+      isInside: (await vi.importActual<typeof import("../utils/fs.js")>("../utils/fs.js")).isInside,
       getSkillDir: mockGetSkillDir,
       listSymlinks: mockListSymlinks,
       readSkillMeta: mockReadSkillMeta,
@@ -128,7 +129,8 @@ describe("removeSymlinksFor", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
-    vi.doMock("../utils/fs.js", () => ({
+    vi.doMock("../utils/fs.js", async () => ({
+      isInside: (await vi.importActual<typeof import("../utils/fs.js")>("../utils/fs.js")).isInside,
       getSkillDir: mockGetSkillDir,
       listSymlinks: mockListSymlinks,
       readSkillMeta: vi.fn(),
@@ -148,6 +150,7 @@ describe("removeSymlinksFor", () => {
     mockListSymlinks.mockReturnValue([
       { name: "link1", fullPath: "/some/path/link1", target: skillDir },
       { name: "link2", fullPath: "/some/path/link2", target: "/fake/skills/other-skill" },
+      { name: "link3", fullPath: "/some/path/link3", target: "/fake/skills/test-skill-two" },
     ]);
 
     const { removeSymlinksFor } = await import("./uninstall.js");
@@ -179,7 +182,8 @@ describe("uninstall - declined confirmation", () => {
       log: { info: vi.fn(), warn: vi.fn() },
     }));
     vi.doMock("../utils/prompt.js", () => ({ confirm: vi.fn(() => Promise.resolve(false)) }));
-    vi.doMock("../utils/fs.js", () => ({
+    vi.doMock("../utils/fs.js", async () => ({
+      isInside: (await vi.importActual<typeof import("../utils/fs.js")>("../utils/fs.js")).isInside,
       getSkillDir: (n: string) => `/fake/skills/${n}`,
       listSymlinks: () => [],
       readSkillMeta: () => null,

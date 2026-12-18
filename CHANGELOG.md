@@ -26,8 +26,8 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
 - **Node.js `^22.21.0 || >=24.5.0`** (was `>=22.12.0`). These are the first releases with built-in proxy support in
   `http.Agent` (https://nodejs.org/docs/latest-v22.x/api/http.html#built-in-proxy-support); below them
   `HTTPS_PROXY` was ignored and requests went direct. `arcana doctor` checks the same range.
-- **`arcana clean` covers Arcana's own data only:** broken skill links and `~/.arcana/cache`, previewed until you pass
-  `--yes`. `--claude-data`, `--trim`, `--aggressive` and `--keep-days` are removed; Claude Code's transcripts and
+- **`arcana clean` covers Arcana's own data only:** broken links in `~/.claude/skills` that point into Arcana's install
+  folder, and `~/.arcana/cache`, previewed until you pass `--yes`. Other links are listed, never deleted. `--claude-data`, `--trim`, `--aggressive` and `--keep-days` are removed; Claude Code's transcripts and
   session logs belong to Claude Code. `arcana doctor` drops the four checks whose only fix was `clean --claude-data`.
 - **`arcana init`** asks one question (curate now; `--yes` accepts it) and no longer offers an MCP server install or a
   global PreCompact hook in `~/.claude/settings.json`. Without a terminal and without `--yes` it exits 2 and writes
@@ -104,6 +104,9 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
 - Prompts crashed (exit 13, cursor hidden) without a terminal; they now fail fast with exit 2 and the flag to pass.
 - Spinner frames and cursor codes no longer appear in piped or CI output, and Ctrl+C writes its newline to stderr.
 - `arcana update <name>` with nothing installed exits 1 instead of reporting success.
+- `arcana clean --yes` and `doctor --fix` deleted working relative links in `~/.claude/skills` (the target was resolved
+  against the current folder, not the link's) and links other tools made. A link's target is now resolved from its own
+  folder, and only a broken link into Arcana's install folder is removed. `uninstall` finds relative links too.
 - `arcana diff` no longer reports Arcana's `.arcana-meta.json` as a change.
 - Skills from `anthropics/skills` bundle entries list and install instead of being rejected.
 - `arcana doctor` tells a missing git identity apart from missing git, and `doctor --fix` keeps an invalid config as

@@ -24,6 +24,7 @@ function gitReturns(child: typeof import("node:child_process"), name: string, em
 vi.mock("../utils/fs.js", () => ({
   getInstallDir: vi.fn(() => "/tmp/test-home/.agents/skills"),
   listSymlinks: vi.fn(() => []),
+  removableSymlinks: vi.fn(() => []),
 }));
 
 vi.mock("../utils/ui.js", async (importOriginal) => ({
@@ -123,8 +124,8 @@ describe("doctor", () => {
 
     it("should warn with broken symlinks", async () => {
       mockFsUtils.listSymlinks.mockReturnValue([
-        { name: "skill1", fullPath: "/tmp/skill1", target: "/nonexistent", broken: true },
-        { name: "skill2", fullPath: "/tmp/skill2", target: "/valid", broken: false },
+        { name: "skill1", fullPath: "/tmp/skill1", target: "/nonexistent", broken: true, intoInstallDir: true },
+        { name: "skill2", fullPath: "/tmp/skill2", target: "/valid", broken: false, intoInstallDir: false },
       ]);
 
       const { runDoctorChecks } = await import("./doctor.js");
@@ -134,6 +135,18 @@ describe("doctor", () => {
       expect(symlinkCheck?.status).toBe("warn");
       expect(symlinkCheck?.message).toBe("1/2 broken symlinks");
       expect(symlinkCheck?.fix).toBe("Run: arcana clean --yes");
+    });
+
+    it("never offers clean for a broken link that Arcana did not make", async () => {
+      mockFsUtils.listSymlinks.mockReturnValue([
+        { name: "theirs", fullPath: "/tmp/theirs", target: "/elsewhere", broken: true, intoInstallDir: false },
+      ]);
+
+      const { runDoctorChecks } = await import("./doctor.js");
+      const symlinkCheck = runDoctorChecks().find((c) => c.name === "Symlinks");
+
+      expect(symlinkCheck?.status).toBe("warn");
+      expect(symlinkCheck?.fix).toBe("Not made by Arcana, remove by hand if unused: theirs");
     });
 
     it("should pass git config check when git returns name and email", async () => {

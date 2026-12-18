@@ -5,21 +5,16 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 let tempHome: string;
-let symlinks: { name: string; fullPath: string; broken: boolean }[] = [];
 
 vi.mock("node:os", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:os")>();
   return { ...actual, homedir: () => tempHome };
 });
 
-vi.mock("../utils/fs.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../utils/fs.js")>();
-  return { ...actual, listSymlinks: () => symlinks };
-});
-
 beforeEach(() => {
   tempHome = mkdtempSync(join(tmpdir(), "arcana-clean-test-"));
-  symlinks = [];
+  // config.ts computes the default installDir from homedir() at import, so each test loads it fresh
+  vi.resetModules();
 });
 
 afterEach(() => {
@@ -72,20 +67,24 @@ describe("cleanCommand", () => {
     expect(existsSync(join(cacheDir, "a.json"))).toBe(false);
   });
 
-  it("removes broken skill links with --yes and reports one that cannot be removed", async () => {
-    const dir = join(tempHome, ".claude", "skills");
-    mkdirSync(dir, { recursive: true });
-    const link = join(dir, "gone");
-    symlinkSync(join(tempHome, "missing"), link);
-    symlinks = [
-      { name: "gone", fullPath: link, broken: true },
-      { name: "ok", fullPath: join(dir, "ok"), broken: false },
-      { name: "locked", fullPath: join(dir, "not-there", "locked"), broken: true },
-    ];
+  it("removes only broken links into Arcana's install dir; keeps relative and foreign links", async () => {
+    const linkDir = join(tempHome, ".claude", "skills");
+    const installDir = join(tempHome, ".agents", "skills");
+    mkdirSync(join(installDir, "live"), { recursive: true });
+    writeFileSync(join(installDir, "live", "SKILL.md"), "ok");
+    mkdirSync(linkDir, { recursive: true });
+    // A working relative link: resolved against the link's folder, not process.cwd()
+    symlinkSync("../../.agents/skills/live", join(linkDir, "live"));
+    // A broken link into the install dir: a skill Arcana removed
+    symlinkSync("../../.agents/skills/gone", join(linkDir, "gone"));
+    // A broken link somewhere else: not Arcana's, left alone
+    symlinkSync(join(tempHome, "elsewhere", "missing"), join(linkDir, "foreign"));
+
     const out = await run({ yes: true });
     expect(out.removedSymlinks).toEqual(["gone"]);
-    expect(out.failedSymlinks).toEqual(["locked"]);
-    expect(() => lstatSync(link)).toThrow();
+    expect(lstatSync(join(linkDir, "live")).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(linkDir, "foreign")).isSymbolicLink()).toBe(true);
+    expect(() => lstatSync(join(linkDir, "gone"))).toThrow();
   });
 
   it("never touches Claude Code data, even with --yes", async () => {

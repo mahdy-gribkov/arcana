@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ui, printJson } from "../utils/ui.js";
-import { listSymlinks } from "../utils/fs.js";
+import { listSymlinks, removableSymlinks } from "../utils/fs.js";
 import { arcanaPath } from "../utils/paths.js";
 
 interface CleanResult {
@@ -14,8 +14,9 @@ interface CleanResult {
 }
 
 /**
- * Plan, and with --yes run, a cleanup of Arcana's own data: broken skill symlinks in ~/.claude/skills
- * and ~/.arcana/cache. Nothing is deleted without --yes.
+ * Plan, and with --yes run, a cleanup of Arcana's own data: broken links in ~/.claude/skills that point
+ * into Arcana's install dir, and ~/.arcana/cache. Other links are reported, never deleted. Nothing is
+ * deleted without --yes.
  */
 export function cleanCommand(opts: { yes?: boolean; dryRun?: boolean; json?: boolean }): void {
   const dryRun = opts.dryRun === true || opts.yes !== true;
@@ -34,7 +35,7 @@ export function cleanCommand(opts: { yes?: boolean; dryRun?: boolean; json?: boo
   const failedSymlinks: string[] = [];
   /* v8 ignore next */
   if (!opts.json) console.log(ui.bold("  Symlinks"));
-  for (const link of listSymlinks().filter((s) => s.broken)) {
+  for (const link of removableSymlinks()) {
     if (!dryRun) {
       try {
         rmSync(link.fullPath);
@@ -55,6 +56,10 @@ export function cleanCommand(opts: { yes?: boolean; dryRun?: boolean; json?: boo
   }
   /* v8 ignore next */
   if (result.removedSymlinks.length === 0 && !opts.json) console.log(ui.dim("    No broken symlinks"));
+  for (const link of listSymlinks().filter((s) => s.broken && !s.intoInstallDir)) {
+    /* v8 ignore next */
+    if (!opts.json) console.log(`  ${ui.dim("  Left alone (not made by Arcana):")} ${link.name}`);
+  }
 
   // 2. Arcana disk cache
   /* v8 ignore next */

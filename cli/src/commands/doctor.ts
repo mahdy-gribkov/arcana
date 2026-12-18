@@ -13,7 +13,7 @@ import { join } from "node:path";
 import semver from "semver";
 import { spawnSync } from "node:child_process";
 import { ui, glyph, suggest, printJson, countSkills } from "../utils/ui.js";
-import { getInstallDir, listSymlinks } from "../utils/fs.js";
+import { getInstallDir, listSymlinks, removableSymlinks } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
 import { configPath, resetConfigToDefaults } from "../utils/config.js";
@@ -38,15 +38,16 @@ function autoFix(check: DoctorCheck): boolean {
         return false;
       }
       case "Symlinks": {
-        const broken = listSymlinks().filter((s) => s.broken);
-        for (const s of broken) {
+        let removed = 0;
+        for (const s of removableSymlinks()) {
           try {
             rmSync(s.fullPath);
+            removed++;
           } catch {
-            /* skip */
+            /* not fixed: the check stays a warning and the next doctor run reports the link again */
           }
         }
-        return broken.length > 0;
+        return removed > 0;
       }
       case "Arcana config": {
         resetConfigToDefaults();
@@ -91,13 +92,16 @@ function checkBrokenSymlinks(): DoctorCheck {
   if (symlinks.length === 0) {
     return { name: "Symlinks", status: "pass", message: "No symlink directory" };
   }
-  const broken = symlinks.filter((s) => s.broken).length;
-  if (broken > 0) {
+  const broken = symlinks.filter((s) => s.broken);
+  if (broken.length > 0) {
+    const others = broken.filter((s) => !s.intoInstallDir).map((s) => s.name);
     return {
       name: "Symlinks",
       status: "warn",
-      message: `${broken}/${symlinks.length} broken symlinks`,
-      ...arcanaFix("clean", "--yes"),
+      message: `${broken.length}/${symlinks.length} broken symlinks`,
+      ...(others.length === 0
+        ? arcanaFix("clean", "--yes")
+        : { fix: `Not made by Arcana, remove by hand if unused: ${others.join(", ")}` }),
     };
   }
   return { name: "Symlinks", status: "pass", message: `${symlinks.length} symlinks ok` };

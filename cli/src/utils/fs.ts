@@ -129,26 +129,54 @@ export function writeSkillMeta(skillName: string, meta: SkillMeta): void {
 interface SymlinkInfo {
   name: string;
   fullPath: string;
+  /** The link target resolved to an absolute path (a relative target is relative to the link's own folder). */
   target: string;
+  /** Following the link reaches nothing. */
   broken: boolean;
+  /** The target lies inside Arcana's install dir, so the link points at a skill Arcana manages. */
+  intoInstallDir: boolean;
 }
 
+/** True when `path` is `dir` or lies under it. */
+export function isInside(path: string, dir: string): boolean {
+  const root = resolve(dir);
+  const target = resolve(path);
+  return target === root || target.startsWith(root + sep);
+}
+
+/** Every symlink in ~/.claude/skills, with its target resolved the way the OS resolves it. */
 export function listSymlinks(): SymlinkInfo[] {
   const symlinkDir = claudePath("skills");
   if (!existsSync(symlinkDir)) return [];
 
+  const installDir = getInstallDir();
   const results: SymlinkInfo[] = [];
   for (const entry of readdirSync(symlinkDir)) {
     const fullPath = join(symlinkDir, entry);
     try {
       const stat = lstatSync(fullPath);
       if (stat.isSymbolicLink()) {
-        const target = readlinkSync(fullPath);
-        results.push({ name: entry, fullPath, target, broken: !existsSync(target) });
+        const target = resolve(symlinkDir, readlinkSync(fullPath));
+        results.push({
+          name: entry,
+          fullPath,
+          target,
+          broken: !existsSync(fullPath),
+          intoInstallDir: isInside(target, installDir),
+        });
       }
     } catch {
       /* skip unreadable */
     }
   }
   return results;
+}
+
+/**
+ * The symlinks clean and doctor --fix may delete: broken, and pointing into Arcana's install dir (a skill
+ * Arcana installed and then removed). Arcana creates no symlinks, so any other link belongs to the user or
+ * another tool and is only reported.
+ */
+export function removableSymlinks(): SymlinkInfo[] {
+  return listSymlinks().filter((s) => s.broken && s.intoInstallDir);
 }
