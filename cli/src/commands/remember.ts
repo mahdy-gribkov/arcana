@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { addMemory, searchMemories, listMemories, removeMemory } from "../utils/memory.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph } from "../utils/ui.js";
 
 export async function rememberCommand(content: string[], opts: { tag?: string[]; json?: boolean }): Promise<void> {
   const text = content.join(" ").trim();
@@ -22,9 +22,8 @@ export async function rememberCommand(content: string[], opts: { tag?: string[];
   }
 
   /* v8 ignore start */
-  banner();
   console.log(ui.bold("  Remember\n"));
-  console.log(`  ${ui.success("[OK]")} Saved: "${text}"`);
+  console.log(`  ${glyph.ok} Saved: "${text}"`);
   console.log(ui.dim(`       ID: ${memory.id} | Tags: ${memory.tags.join(", ")} | Project: ${memory.project}`));
   console.log();
   /* v8 ignore stop */
@@ -43,13 +42,12 @@ export async function recallCommand(
     }
 
     /* v8 ignore start */
-    banner();
     console.log(ui.bold("  Recall\n"));
     if (memories.length === 0) {
       console.log(ui.dim('  No memories stored. Use: arcana remember "your fact"'));
     } else {
       for (const m of memories) {
-        console.log(`  ${ui.success(m.id)} ${m.content}`);
+        console.log(`  ${ui.accent(m.id)} ${m.content}`);
         console.log(
           ui.dim(`       Tags: ${m.tags.join(", ")} | Project: ${m.project ?? "global"} | ${m.created.slice(0, 10)}`),
         );
@@ -81,13 +79,12 @@ export async function recallCommand(
   }
 
   /* v8 ignore start */
-  banner();
   console.log(ui.bold("  Recall\n"));
   if (results.length === 0) {
     console.log(ui.dim(`  No memories matching "${q}"`));
   } else {
     for (const m of results) {
-      console.log(`  ${ui.success(m.id)} ${m.content}`);
+      console.log(`  ${ui.accent(m.id)} ${m.content}`);
       console.log(
         ui.dim(`       Tags: ${m.tags.join(", ")} | Project: ${m.project ?? "global"} | ${m.created.slice(0, 10)}`),
       );
@@ -118,12 +115,11 @@ export async function forgetCommand(id: string, opts: { json?: boolean }): Promi
   }
 
   /* v8 ignore start */
-  banner();
   console.log(ui.bold("  Forget\n"));
   if (removed) {
-    console.log(`  ${ui.success("[OK]")} Memory ${id} removed`);
+    console.log(`  ${glyph.ok} Memory ${id} removed`);
   } else {
-    console.log(`  ${ui.warn("[!!]")} Memory ${id} not found`);
+    console.log(`  ${glyph.warn} Memory ${id} not found`);
   }
   console.log();
   /* v8 ignore stop */

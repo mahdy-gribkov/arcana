@@ -1,103 +1,56 @@
 import { existsSync, writeFileSync } from "node:fs";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
-import { ui, BRAND_HEX, BRAND_LABEL_HEX } from "./ui.js";
-import { getGroupedCommands } from "../command-defs.js";
+import { ui, bannerLines } from "./ui.js";
+import { COMMANDS, COMMAND_GROUPS, type CommandDef } from "../command-defs.js";
 import { OFFICIAL_REPO_SLUG, SPORESEC_TALK_URL } from "../constants.js";
 import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
-/* v8 ignore start */
-const noColor = !!(process.env.NO_COLOR || process.env.TERM === "dumb");
-
-function shade(hex: string, text: string): string {
-  if (noColor) return text;
-  return chalk.hex(hex)(text);
-}
-
-// SporeSec design system v2 lime ramp, light to deep (lime-450, lime-400, lime-500, lime-800).
-const BANNER_HEXES = ["#C6EE74", "#B5E655", "#B5E655", "#9FD13F", "#9FD13F", "#5E8F12"];
-
-// The SporeSec wordmark comes first; the tool name is a small label under it (one banner for every SporeSec CLI).
-const BANNER_LINES = [
-  "███████╗██████╗  ██████╗ ██████╗ ███████╗███████╗███████╗ ██████╗",
-  "██╔════╝██╔══██╗██╔═══██╗██╔══██╗██╔════╝██╔════╝██╔════╝██╔════╝",
-  "███████╗██████╔╝██║   ██║██████╔╝█████╗  ███████╗█████╗  ██║     ",
-  "╚════██║██╔═══╝ ██║   ██║██╔══██╗██╔══╝  ╚════██║██╔══╝  ██║     ",
-  "███████║██║     ╚██████╔╝██║  ██║███████╗███████║███████╗╚██████╗",
-  "╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝ ╚═════╝",
-];
-
-export const TOOL_LABEL = "arcana";
-
-export function renderBanner(): string {
-  const art = BANNER_LINES.map((line, i) => `  ${shade(BANNER_HEXES[i]!, line)}`);
-  const label = noColor ? TOOL_LABEL : chalk.hex(BRAND_LABEL_HEX).bold(TOOL_LABEL);
-  return [...art, `  ${label}`].join("\n");
-}
-/* v8 ignore stop */
-
-// Help groups: subset of registry for --help display (keeps output scannable)
-const HELP_GROUPS: Record<string, string[]> = {
-  "GETTING STARTED": ["init", "doctor"],
-  SKILLS: ["list", "search", "install", "update", "uninstall", "recommend"],
-  "CONTEXT INTELLIGENCE": ["curate", "compress", "remember", "recall", "mcp"],
-  SECURITY: ["scan", "verify", "lock"],
-  CONFIGURATION: ["config", "providers", "clean"],
-};
-
-const EXAMPLES = [
-  "$ arcana install --all && arcana curate",
-  '$ arcana remember "always use pnpm"',
-  "$ arcana compress --json git status",
-  "$ arcana init",
+const ROOT_EXAMPLES = [
+  "arcana install ts-dev testing",
+  "arcana curate --budget 40",
+  "arcana compress --json git status",
+  'arcana remember "always use pnpm"',
 ];
 
 function padRight(str: string, width: number): string {
   return str + " ".repeat(Math.max(0, width - str.length));
 }
 
-/* v8 ignore start */
-export function buildCustomHelp(version: string): string {
-  const lines: string[] = [];
+/** Root help, rendered from COMMANDS: every command, grouped by its `group`, columns sized to the longest usage. */
+export function buildCustomHelp(version: string, withBanner: boolean): string {
+  const lines: string[] = withBanner ? bannerLines(version) : [""];
+  const usage = "arcana <command> [options]";
+  const width = Math.max(usage.length, ...COMMANDS.map((c) => c.command.length)) + 3;
 
-  lines.push("");
-  lines.push(renderBanner());
-  lines.push("");
-  lines.push(`  ${ui.bold("Context intelligence for AI coding agents.")}${" ".repeat(11)}${ui.dim(`v${version}`)}`);
-  lines.push("");
-  lines.push(`  ${ui.dim("USAGE")}`);
-  lines.push("    arcana <command> [options]");
+  lines.push(`  ${ui.bold("Usage:")}`);
+  lines.push(`    ${padRight(usage, width)}${ui.dim("Run a command")}`);
+  lines.push(`    ${padRight("arcana", width)}${ui.dim("Open the interactive menu (in a terminal)")}`);
 
-  const allCommands = getGroupedCommands();
-  const allFlat = Object.values(allCommands).flat();
-  for (const [group, names] of Object.entries(HELP_GROUPS)) {
+  for (const group of COMMAND_GROUPS) {
+    const defs: CommandDef[] = COMMANDS.filter((c) => c.group === group);
+    if (defs.length === 0) continue;
     lines.push("");
-    lines.push(`  ${ui.dim(group)}`);
-    for (const name of names) {
-      const entry = allFlat.find((c) => c.name === name);
-      if (!entry) continue;
-      lines.push(`    ${ui.cyan(padRight(entry.usage, 22))}${ui.dim(entry.description)}`);
+    lines.push(`  ${ui.bold(`${group}:`)}`);
+    for (const def of defs) {
+      lines.push(`    ${ui.accent(padRight(def.command, width))}${def.description}`);
     }
   }
 
   lines.push("");
-  lines.push(`  ${ui.dim("EXAMPLES")}`);
-  for (const ex of EXAMPLES) {
-    lines.push(`    ${ui.cyan(ex)}`);
-  }
+  lines.push(`  ${ui.bold("Examples:")}`);
+  for (const ex of ROOT_EXAMPLES) lines.push(`    ${ex}`);
 
   lines.push("");
-  lines.push(`  ${ui.dim("LEARN MORE")}`);
-  lines.push(`    arcana <command> --help          ${ui.dim("Show help for a command")}`);
+  lines.push(`  ${ui.bold("Learn more:")}`);
+  lines.push(`    ${padRight("arcana <command> --help", width)}${ui.dim("Options and examples for one command")}`);
+  lines.push(`    ${padRight("arcana --version", width)}${ui.dim(`Print the version (${version})`)}`);
   lines.push(`    ${ui.dim(`https://github.com/${OFFICIAL_REPO_SLUG}`)}`);
   lines.push("");
-  lines.push(`  ${ui.dim("Built by SporeSec: AI agents and integrations for businesses.")}`);
-  lines.push(`  ${ui.dim("Want an agent set up for your team? Talk to us:")} ${SPORESEC_TALK_URL}`);
+  lines.push(`  ${ui.dim(`Built by SporeSec. Want an agent set up for your team? ${SPORESEC_TALK_URL}`)}`);
   lines.push("");
 
   return lines.join("\n");
 }
-/* v8 ignore stop */
 
 const firstRunFlag = (): string => arcanaPath(".initialized");
 
@@ -110,15 +63,9 @@ export function markInitialized(): void {
   writeFileSync(firstRunFlag(), new Date().toISOString(), { encoding: "utf-8", mode: 0o600 });
 }
 
-/* v8 ignore start */
-export function showWelcome(version: string): void {
-  console.log();
-  console.log(renderBanner());
-  console.log();
-  p.intro(chalk.hex(BRAND_HEX).bold(`sporesec ${TOOL_LABEL} v${version}`));
-  p.log.step(chalk.bold("Welcome! Arcana by SporeSec is a skill manager for AI coding agents."));
-  p.log.info("Skills extend your agent (Claude, Cursor, Codex, etc.) with expert knowledge.");
-  p.log.info("They install on-demand and only load when relevant, not all at once.");
-  console.log();
+/** First-run lines, printed under the banner (never a second banner). */
+export function showWelcome(): void {
+  p.log.step(ui.bold("Welcome. Arcana installs skills for AI coding agents and keeps each project's context lean."));
+  p.log.info("Skills extend your agent (Claude, Cursor, Codex and others) with focused, tested knowledge.");
+  p.log.info("Agents read a skill's description first and load the body only when the task needs it.");
 }
-/* v8 ignore stop */

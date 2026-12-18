@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { ArcanaConfig, ProviderConfig } from "../types.js";
-import { ui } from "./ui.js";
+import { printWarning } from "./ui.js";
 import { atomicWriteSync } from "./atomic.js";
 import { OFFICIAL_REPO_SLUG, RETIRED_REPO_SLUGS } from "../constants.js";
 import { arcanaPath, defaultInstallDir, ensureArcanaDir } from "./paths.js";
@@ -81,7 +81,7 @@ export function loadConfig(): ArcanaConfig {
         providers: (loaded.providers ?? DEFAULT_CONFIG.providers).map(withCurrentRepoSlug),
       });
     } catch {
-      console.error(ui.warn("  Warning: Config file is corrupted, using defaults"));
+      printWarning("config file is corrupted; using defaults", `arcana config reset`);
       config = applyEnvOverrides(cloneConfig(DEFAULT_CONFIG));
     }
   }
@@ -100,7 +100,7 @@ function applyEnvOverrides(base: ArcanaConfig): ArcanaConfig {
   const envInstallDir = process.env.ARCANA_INSTALL_DIR;
   if (envInstallDir) {
     if (!isAbsolute(envInstallDir)) {
-      console.error(ui.warn("  Warning: ARCANA_INSTALL_DIR must be an absolute path. Ignoring."));
+      printWarning("ARCANA_INSTALL_DIR is not an absolute path; ignored");
     } else {
       config.installDir = envInstallDir;
     }
@@ -109,9 +109,9 @@ function applyEnvOverrides(base: ArcanaConfig): ArcanaConfig {
   if (envProvider) {
     const trimmed = envProvider.trim();
     if (trimmed.length === 0) {
-      console.error(ui.warn("  Warning: ARCANA_DEFAULT_PROVIDER is empty. Ignoring."));
+      printWarning("ARCANA_DEFAULT_PROVIDER is empty; ignored");
     } else if (!SLUG_RE.test(trimmed) && !config.providers.some((p) => p.name === trimmed)) {
-      console.error(ui.warn(`  Warning: ARCANA_DEFAULT_PROVIDER "${trimmed}" is not a valid slug. Ignoring.`));
+      printWarning(`ARCANA_DEFAULT_PROVIDER "${trimmed}" is not a valid slug; ignored`);
     } else {
       config.defaultProvider = trimmed;
     }

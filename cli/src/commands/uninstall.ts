@@ -1,12 +1,11 @@
 import { existsSync, rmSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { getSkillDir, listSymlinks, readSkillMeta } from "../utils/fs.js";
-import { renderBanner } from "../utils/help.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
 import { confirm } from "../utils/prompt.js";
+import { ui } from "../utils/ui.js";
 
 export async function uninstallCommand(
   skillNames: string[],
@@ -17,11 +16,10 @@ export async function uninstallCommand(
   }
 
   /* v8 ignore start */
-  console.log(renderBanner());
   console.log();
 
   if (skillNames.length === 0) {
-    p.intro(chalk.bold("Uninstall skill"));
+    p.intro(ui.bold("Uninstall skill"));
     p.cancel("Specify one or more skill names");
     process.exit(1);
   }
@@ -45,7 +43,7 @@ export async function uninstallCommand(
 
 /* v8 ignore start */
 async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean): Promise<void> {
-  p.intro(chalk.bold("Uninstall skill"));
+  p.intro(ui.bold("Uninstall skill"));
 
   const skillDir = getSkillDir(skillName);
 
@@ -54,7 +52,7 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
     process.exit(1);
   }
 
-  if (!(await confirm(`Uninstall ${chalk.bold(skillName)}?`, { yes: skipConfirm, hint: "Pass --yes to confirm." }))) {
+  if (!(await confirm(`Uninstall ${ui.bold(skillName)}?`, { yes: skipConfirm, hint: "Pass --yes to confirm." }))) {
     p.cancel("Cancelled.");
     process.exit(0);
   }
@@ -81,19 +79,19 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
     /* best-effort */
   }
 
-  spin.stop(`Removed ${chalk.bold(skillName)}`);
+  spin.stop(`Removed ${ui.bold(skillName)}`);
 
   if (symlinksRemoved > 0) {
     p.log.info(`Removed ${symlinksRemoved} symlink${symlinksRemoved > 1 ? "s" : ""}`);
   }
 
-  p.outro(`Next: ${chalk.cyan("arcana list --installed")}`);
+  p.outro(`Next: ${ui.accent("arcana list --installed")}`);
 }
 /* v8 ignore stop */
 
 /* v8 ignore start */
 async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: boolean): Promise<void> {
-  p.intro(chalk.bold(`Uninstall ${skillNames.length} skills`));
+  p.intro(ui.bold(`Uninstall ${skillNames.length} skills`));
 
   const missing: string[] = [];
   for (const name of skillNames) {
@@ -123,7 +121,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
 
   for (let i = 0; i < toRemove.length; i++) {
     const skillName = toRemove[i]!;
-    spin.start(`Removing ${chalk.bold(skillName)} (${i + 1}/${toRemove.length})...`);
+    spin.start(`Removing ${ui.bold(skillName)} (${i + 1}/${toRemove.length})...`);
     backupSkill(skillName);
     rmSync(getSkillDir(skillName), { recursive: true, force: true });
     totalSymlinks += removeSymlinksFor(skillName);
@@ -149,7 +147,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     p.log.info(`Removed ${totalSymlinks} symlink${totalSymlinks > 1 ? "s" : ""}`);
   }
 
-  p.outro(`Next: ${chalk.cyan("arcana list --installed")}`);
+  p.outro(`Next: ${ui.accent("arcana list --installed")}`);
 }
 /* v8 ignore stop */
 

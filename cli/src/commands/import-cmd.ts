@@ -4,6 +4,7 @@ import { installSkill, writeSkillMeta } from "../utils/fs.js";
 import { loadConfig } from "../utils/config.js";
 import { updateLockEntry } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
+import { printError } from "../utils/ui.js";
 
 interface ManifestSkill {
   name: string;
@@ -45,8 +46,7 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
     if (opts.json) {
       console.log(JSON.stringify({ error: `File not found: ${file}` }));
     } else {
-      /* v8 ignore next */
-      console.error(`Error: File not found: ${file}`);
+      printError(`file not found: ${file}`, "arcana export > arcana-skills.json writes a manifest");
     }
     process.exit(1);
   }
@@ -60,7 +60,7 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
     if (opts.json) {
       console.log(JSON.stringify({ error: msg }));
     } else {
-      console.error(`Error: ${msg}`);
+      printError(msg);
     }
     process.exit(1);
   }

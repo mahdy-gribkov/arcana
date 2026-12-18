@@ -6,7 +6,7 @@ import type { SkillFile } from "../types.js";
 import { getInstallDir, installSkill, readSkillMeta, writeSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider, getProviders } from "../registry.js";
-import { ui, banner, spinner, noopSpinner } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, printError } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
 import { validateSlug } from "../utils/validate.js";
 import { updateLockEntry } from "../utils/integrity.js";
@@ -40,15 +40,12 @@ export async function updateCommand(
   skills: string[],
   opts: { all?: boolean; provider?: string; dryRun?: boolean; json?: boolean },
 ): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   if (skills.length === 0 && !opts.all) {
     if (opts.json) {
       console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
     } else {
       /* v8 ignore start */
-      console.log(ui.error("  Specify a skill name or use --all"));
+      printError("specify a skill name or use --all", "arcana update --help");
       console.log(ui.dim("  Usage: arcana update <skill> [skill2 ...]"));
       console.log(ui.dim("         arcana update --all"));
       console.log();
@@ -102,7 +99,7 @@ async function updateOne(
       );
     } else {
       /* v8 ignore start */
-      console.log(ui.error(`  ${err instanceof Error ? err.message : "Invalid skill name"}`));
+      printError(`${err instanceof Error ? err.message : "Invalid skill name"}`);
       console.log();
       /* v8 ignore stop */
     }
@@ -115,7 +112,7 @@ async function updateOne(
       console.log(JSON.stringify({ updated: [], upToDate: [], failed: [skillName], error: "Not installed" }));
     } else {
       /* v8 ignore start */
-      console.log(ui.error(`  Skill "${skillName}" is not installed.`));
+      printError(`Skill "${skillName}" is not installed`);
       console.log();
       /* v8 ignore stop */
     }
@@ -233,7 +230,7 @@ async function updateBatch(
           );
         } else {
           /* v8 ignore start */
-          console.log(ui.error(`  ${err instanceof Error ? err.message : "Invalid skill name"}`));
+          printError(`${err instanceof Error ? err.message : "Invalid skill name"}`);
           console.log();
           /* v8 ignore stop */
         }

@@ -1,15 +1,9 @@
-import { ui, banner, spinner, noopSpinner, printErrorWithHint } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, printErrorWithHint, printError } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { getProviders } from "../registry.js";
 import { validateSlug } from "../utils/validate.js";
 
 export async function infoCommand(skillName: string, opts: { provider?: string; json?: boolean }): Promise<void> {
-  /* v8 ignore start */
-  if (!opts.json) {
-    banner();
-  }
-  /* v8 ignore stop */
-
   try {
     validateSlug(skillName, "skill name");
   } catch (err) {
@@ -18,7 +12,7 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
       process.exit(1);
     }
     /* v8 ignore start */
-    console.log(ui.error(`  ${err instanceof Error ? err.message : "Invalid skill name"}`));
+    printError(`${err instanceof Error ? err.message : "Invalid skill name"}`);
     console.log();
     process.exit(1);
     /* v8 ignore stop */
@@ -96,7 +90,7 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
           console.log(ui.dim(`  Repo:   ${skill.repo}`));
         }
         console.log();
-        console.log(ui.dim(`  Install: `) + ui.cyan(`arcana install ${skill.name}`));
+        console.log(ui.dim(`  Install: `) + ui.accent(`arcana install ${skill.name}`));
         console.log();
         return;
         /* v8 ignore stop */

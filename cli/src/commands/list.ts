@@ -1,4 +1,4 @@
-import { ui, banner, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProviders } from "../registry.js";
@@ -12,9 +12,6 @@ export async function listCommand(opts: {
   installed?: boolean;
   json?: boolean;
 }): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   if (opts.installed) {
     listInstalled(opts.json);
     return;

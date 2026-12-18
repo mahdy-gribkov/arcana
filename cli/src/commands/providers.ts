@@ -1,12 +1,9 @@
-import { ui, banner, table, noopSpinner, spinner } from "../utils/ui.js";
+import { ui, table, noopSpinner, spinner, printError } from "../utils/ui.js";
 import { loadConfig, addProvider, removeProvider } from "../utils/config.js";
 import { httpGet } from "../utils/http.js";
 import { parseProviderSlug, clearProviderCache } from "../registry.js";
 
 export async function providersCommand(opts: { add?: string; remove?: string; json?: boolean }): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   if (opts.add) {
     const { owner, repo } = parseProviderSlug(opts.add);
     const name = `${owner}/${repo}`;
@@ -54,7 +51,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
         process.exit(1);
       }
       /* v8 ignore start */
-      console.log(ui.error("  Cannot remove the default provider."));
+      printError("Cannot remove the default provider");
       console.log();
       process.exit(1);
       /* v8 ignore stop */
@@ -69,7 +66,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     if (removed) {
       console.log(ui.success(`  Removed provider: ${opts.remove}`));
     } else {
-      console.log(ui.error(`  Provider "${opts.remove}" not found.`));
+      printError(`Provider "${opts.remove}" not found`);
     }
     console.log();
     return;
@@ -98,7 +95,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
   console.log();
 
   const rows = config.providers.map((p) => [
-    p.name === config.defaultProvider ? ui.brand(p.name) + ui.dim(" (default)") : ui.bold(p.name),
+    p.name === config.defaultProvider ? ui.accent(p.name) + ui.dim(" (default)") : ui.bold(p.name),
     ui.dim(p.type),
     ui.dim(p.url),
     p.enabled ? ui.success("enabled") : ui.dim("disabled"),

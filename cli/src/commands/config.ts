@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { configPath, loadConfig, saveConfig } from "../utils/config.js";
-import { ui, banner, table } from "../utils/ui.js";
+import { ui, table, printWarning, printError } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
 
 const VALID_KEYS = ["defaultProvider", "installDir"] as const;
@@ -11,12 +11,6 @@ export async function configCommand(
   value: string | undefined,
   opts?: { json?: boolean },
 ): Promise<void> {
-  /* v8 ignore start */
-  if (!opts?.json) {
-    banner();
-  }
-  /* v8 ignore stop */
-
   // arcana config list (or no args)
   if (!action || action === "list") {
     const config = loadConfig();
@@ -55,7 +49,7 @@ export async function configCommand(
   if (action === "path") {
     /* v8 ignore start */
     if (value && !opts?.json) {
-      console.log(ui.warn(`  'path' does not take a value (ignoring "${value}")`));
+      printWarning(`'path' does not take a value (ignoring "${value}")`);
     }
     /* v8 ignore stop */
     const configFile = configPath();
@@ -90,7 +84,7 @@ export async function configCommand(
           process.exit(1);
         }
         /* v8 ignore start */
-        console.log(ui.error(`  Failed to reset config: ${err instanceof Error ? err.message : "unknown error"}`));
+        printError(`Failed to reset config: ${err instanceof Error ? err.message : "unknown error"}`);
         console.log();
         process.exit(1);
         /* v8 ignore stop */
@@ -115,7 +109,7 @@ export async function configCommand(
       process.exit(1);
     }
     /* v8 ignore start */
-    console.log(ui.error(`  Unknown config key: ${action}`));
+    printError(`Unknown config key: ${action}`);
     console.log(ui.dim(`  Valid keys: ${VALID_KEYS.join(", ")}`));
     console.log();
     process.exit(1);
@@ -142,13 +136,13 @@ export async function configCommand(
   /* v8 ignore start */
   if (key === "installDir") {
     if (value === "") {
-      console.log(ui.error("  installDir cannot be empty"));
+      printError("installDir cannot be empty");
       console.log();
       process.exit(1);
     }
     const { isAbsolute } = await import("node:path");
     if (!isAbsolute(value)) {
-      console.log(ui.warn(`  Warning: "${value}" is not an absolute path`));
+      printWarning(`"${value}" is not an absolute path`);
     }
   }
   if (key === "defaultProvider") {

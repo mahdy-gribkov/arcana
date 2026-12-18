@@ -1,7 +1,7 @@
 import * as p from "@clack/prompts";
 import { listInstalledSkills } from "../utils/installed.js";
 import { clearProviderCache } from "../registry.js";
-import { BRAND } from "../utils/ui.js";
+import { ui } from "../utils/ui.js";
 import { skillTokenEstimate } from "../utils/tokens.js";
 
 export function cancelAndExit(): never {
@@ -42,7 +42,7 @@ export function buildMenuOptions(installedCount: number, _availableCount: number
   if (isNew) {
     options.push({
       value: "setup",
-      label: BRAND("Get Started"),
+      label: ui.accent("Get Started"),
       hint: "detect project, install recommended skills",
     });
   } else {

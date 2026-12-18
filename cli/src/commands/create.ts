@@ -1,12 +1,11 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { getSkillDir } from "../utils/fs.js";
 import { atomicWriteSync } from "../utils/atomic.js";
-import { renderBanner } from "../utils/help.js";
 import { SKILL_NAME_REGEX } from "../constants.js";
 import { text } from "../utils/prompt.js";
+import { ui } from "../utils/ui.js";
 
 function generateSkillMd(name: string, description: string): string {
   return `---
@@ -48,9 +47,8 @@ See \`references/\` for detailed documentation.
 
 /* v8 ignore start */
 export async function createCommand(name: string, opts: { description?: string } = {}): Promise<void> {
-  console.log(renderBanner());
   console.log();
-  p.intro(chalk.bold("Create a new skill"));
+  p.intro(ui.bold("Create a new skill"));
 
   if (!SKILL_NAME_REGEX.test(name)) {
     p.cancel("Invalid skill name. Use lowercase letters, numbers, and hyphens. Must start with a letter.");
@@ -63,7 +61,7 @@ export async function createCommand(name: string, opts: { description?: string }
     process.exit(1);
   }
 
-  p.log.info(`Skill name: ${chalk.cyan(name)}`);
+  p.log.info(`Skill name: ${ui.accent(name)}`);
 
   const description = await text("Description (80-1024 chars)", {
     value: opts.description,
@@ -106,9 +104,9 @@ export async function createCommand(name: string, opts: { description?: string }
     process.exit(1);
   }
 
-  p.log.success(`Created skill: ${chalk.bold(name)}`);
+  p.log.success(`Created skill: ${ui.bold(name)}`);
   p.log.info(`Location: ${skillDir}`);
   p.log.info("Edit SKILL.md to add your skill instructions.");
-  p.outro(`Next: ${chalk.cyan("arcana validate " + name)}`);
+  p.outro(`Next: ${ui.accent("arcana validate " + name)}`);
 }
 /* v8 ignore stop */

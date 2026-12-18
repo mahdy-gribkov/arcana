@@ -4,7 +4,7 @@ import { getInstallDir } from "../utils/fs.js";
 import { readSkillContent } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { LOADED_FILENAME } from "../constants.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printError } from "../utils/ui.js";
 
 export async function loadCommand(skillNames: string[], opts: { json?: boolean; append?: boolean }): Promise<void> {
   if (skillNames.length === 0) {
@@ -48,15 +48,13 @@ export async function loadCommand(skillNames: string[], opts: { json?: boolean; 
     const loadedPath = join(installDir, LOADED_FILENAME);
     const content = loadedParts.join("\n\n---\n\n");
     atomicWriteSync(loadedPath, content, 0o644);
-
-    banner();
     console.log(ui.bold("  Load Skills\n"));
 
     for (const r of results) {
       if (r.error) {
-        console.log(`  ${ui.warn("[!!]")} ${r.name}: ${r.error}`);
+        console.log(`  ${glyph.warn} ${r.name}: ${r.error}`);
       } else {
-        console.log(`  ${ui.success("[OK]")} ${r.name} (${r.files} files, ${(r.bytes / 1024).toFixed(1)} KB)`);
+        console.log(`  ${glyph.ok} ${r.name} (${r.files} files, ${(r.bytes / 1024).toFixed(1)} KB)`);
       }
     }
     console.log();
@@ -66,7 +64,7 @@ export async function loadCommand(skillNames: string[], opts: { json?: boolean; 
     // Print to stdout for piping
     for (const r of results) {
       if (r.error) {
-        console.error(`Error: ${r.error}`);
+        printError(r.error);
         continue;
       }
     }

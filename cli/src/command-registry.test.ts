@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getCommandNames, getGroupedCommands, findClosestCommand, getCliReference } from "./command-defs.js";
+import { COMMANDS, COMMAND_GROUPS, getCommandNames, getCliReference } from "./command-defs.js";
 
 describe("command-defs", () => {
   describe("getCommandNames", () => {
@@ -20,47 +20,10 @@ describe("command-defs", () => {
     });
   });
 
-  describe("getGroupedCommands", () => {
-    it("returns groups with entries", () => {
-      const groups = getGroupedCommands();
-      expect(Object.keys(groups).length).toBeGreaterThanOrEqual(5);
-      expect(groups["SKILLS"]).toBeDefined();
-      expect(groups["SKILLS"]!.length).toBeGreaterThan(3);
-    });
-
-    it("every entry has required fields", () => {
-      const groups = getGroupedCommands();
-      for (const entries of Object.values(groups)) {
-        for (const entry of entries) {
-          expect(entry.name).toBeTruthy();
-          expect(entry.usage).toBeTruthy();
-          expect(entry.description).toBeTruthy();
-          expect(entry.group).toBeTruthy();
-        }
-      }
-    });
-  });
-
-  describe("findClosestCommand", () => {
-    it("finds exact prefix matches", () => {
-      expect(findClosestCommand("ini")).toBe("init");
-      expect(findClosestCommand("sea")).toBe("search");
-      expect(findClosestCommand("doc")).toBe("doctor");
-    });
-
-    it("returns exact command name when input matches", () => {
-      expect(findClosestCommand("install")).toBe("install");
-      expect(findClosestCommand("search")).toBe("search");
-    });
-
-    it("returns undefined for no match", () => {
-      expect(findClosestCommand("zzz")).toBeUndefined();
-      expect(findClosestCommand("xyz")).toBeUndefined();
-    });
-
-    it("is case-insensitive", () => {
-      expect(findClosestCommand("SEA")).toBe("search");
-      expect(findClosestCommand("Doc")).toBe("doctor");
+  describe("groups", () => {
+    it("every command belongs to a listed group and every group has commands", () => {
+      for (const def of COMMANDS) expect(COMMAND_GROUPS).toContain(def.group);
+      for (const group of COMMAND_GROUPS) expect(COMMANDS.some((c) => c.group === group)).toBe(true);
     });
   });
 

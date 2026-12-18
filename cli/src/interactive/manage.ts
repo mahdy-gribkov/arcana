@@ -1,5 +1,4 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import semver from "semver";
 import { isSkillInstalled, readSkillMeta, installSkill, writeSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
@@ -47,7 +46,7 @@ export async function manageInstalled(allSkills: SkillInfo[], providerName: stri
       message: `Your skills > Select category`,
       options: [
         ...options,
-        { value: "__update", label: chalk.cyan("Check for updates") },
+        { value: "__update", label: ui.accent("Check for updates") },
         { value: "__bulk_uninstall", label: "Uninstall multiple..." },
         { value: "__back", label: "Back" },
       ],
@@ -176,7 +175,7 @@ async function updateAll(providerName: string): Promise<void> {
 
   p.log.step(`${updates.length} update${updates.length !== 1 ? "s" : ""} available:`);
   for (const u of updates) {
-    p.log.info(`  ${chalk.bold(u.name)}: v${u.from} -> v${u.to}`);
+    p.log.info(`  ${ui.bold(u.name)}: v${u.from} -> v${u.to}`);
   }
 
   const ok = await p.confirm({ message: "Apply updates?" });
@@ -188,7 +187,7 @@ async function updateAll(providerName: string): Promise<void> {
   let updated = 0;
   for (const u of updates) {
     try {
-      spin.message(`Updating ${chalk.bold(u.name)}...`);
+      spin.message(`Updating ${ui.bold(u.name)}...`);
       const files = await provider.fetch(u.name);
       installSkill(u.name, files);
       const remote = remoteMap.get(u.name)!;

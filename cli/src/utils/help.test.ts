@@ -1,107 +1,56 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { buildCustomHelp, renderBanner } from "./help.js";
-
-describe("renderBanner", () => {
-  it("draws the SporeSec wordmark in block characters", () => {
-    const banner = renderBanner();
-    expect(banner).toContain("█████");
-    expect(banner).toContain("╔══");
-  });
-
-  it("puts the wordmark first and the arcana tool label last", () => {
-    const stripped = renderBanner().replace(/\x1b\[[0-9;]*m/g, "");
-    const lines = stripped.split("\n").filter((l) => l.trim().length > 0);
-    expect(lines.length).toBe(7);
-    expect(lines.slice(0, 6).every((l) => l.includes("█") || l.includes("╚"))).toBe(true);
-    expect(lines[6]!.trim()).toBe("arcana");
-  });
-
-  it("fits an 80-column terminal", () => {
-    const stripped = renderBanner().replace(/\x1b\[[0-9;]*m/g, "");
-    for (const line of stripped.split("\n")) {
-      expect(line.length).toBeLessThanOrEqual(80);
-    }
-  });
-});
+import { buildCustomHelp, showWelcome } from "./help.js";
+import { COMMANDS, COMMAND_GROUPS } from "../command-defs.js";
 
 describe("buildCustomHelp", () => {
-  it("contains all section headers", () => {
-    const help = buildCustomHelp("2.1.1");
-    expect(help).toContain("GETTING STARTED");
-    expect(help).toContain("SKILLS");
-    expect(help).toContain("CONTEXT INTELLIGENCE");
-    expect(help).toContain("SECURITY");
-    expect(help).toContain("CONFIGURATION");
-    expect(help).toContain("EXAMPLES");
-    expect(help).toContain("LEARN MORE");
+  it("lists every registered command under its group, none hidden", () => {
+    const help = buildCustomHelp("1.0.0", false);
+    for (const def of COMMANDS) expect(help).toContain(`    ${def.command} `);
+    for (const group of COMMAND_GROUPS) expect(help).toContain(`  ${group}:`);
   });
 
-  it("contains USAGE section", () => {
-    const help = buildCustomHelp("2.1.1");
-    expect(help).toContain("USAGE");
-    expect(help).toContain("arcana <command> [options]");
+  it("leaves at least two spaces between the longest usage and its description", () => {
+    const help = buildCustomHelp("1.0.0", false);
+    const longest = COMMANDS.reduce((a, b) => (b.command.length > a.command.length ? b : a));
+    expect(help).toMatch(new RegExp(`${longest.command.replace(/[[\].]/g, "\\$&")}\\s{2,}${longest.description}`));
   });
 
-  it("contains tagline", () => {
-    const help = buildCustomHelp("2.1.1");
-    expect(help).toContain("Context intelligence for AI coding agents");
+  it("has the banner, tagline and version only when asked (a TTY)", () => {
+    const tty = buildCustomHelp("3.5.7", true);
+    expect(tty).toContain("sporesec  arcana 3.5.7");
+    expect(tty).toContain("Context intelligence for AI coding agents");
+    const piped = buildCustomHelp("3.5.7", false);
+    expect(piped).not.toContain("sporesec  arcana");
+    expect(piped).toContain("Usage:");
   });
 
-  it("contains core commands", () => {
-    const help = buildCustomHelp("1.0.0");
-    const commands = [
-      "init",
-      "doctor",
-      "list",
-      "search",
-      "install",
-      "update",
-      "uninstall",
-      "recommend",
-      "curate",
-      "compress",
-      "remember",
-      "recall",
-      "mcp",
-      "scan",
-      "verify",
-      "lock",
-      "config",
-      "providers",
-      "clean",
-    ];
-    for (const cmd of commands) {
-      expect(help).toContain(cmd);
-    }
-  });
-
-  it("contains version string", () => {
-    const help = buildCustomHelp("3.5.7");
-    expect(help).toContain("v3.5.7");
-  });
-
-  it("contains examples with actual commands", () => {
-    const help = buildCustomHelp("1.0.0");
-    expect(help).toContain("arcana install --all");
-    expect(help).toContain("arcana curate");
+  it("examples use real skills", () => {
+    const help = buildCustomHelp("1.0.0", false);
+    expect(help).toContain("arcana install ts-dev testing");
     expect(help).toContain("arcana compress --json git status");
   });
 
-  it("contains GitHub URL", () => {
-    const help = buildCustomHelp("1.0.0");
+  it("ends with the repo, then a SporeSec note that invites a talk", () => {
+    const help = buildCustomHelp("1.0.0", false);
     expect(help).toContain("github.com/mahdy-gribkov/arcana");
-  });
-
-  it("ends with a SporeSec note that invites a talk", () => {
-    const help = buildCustomHelp("1.0.0");
     expect(help).toContain("Built by SporeSec");
-    expect(help).toContain("https://sporesec.com/en/book");
     expect(help.indexOf("sporesec.com/en/book")).toBeGreaterThan(help.indexOf("github.com/mahdy-gribkov/arcana"));
   });
 
-  it("contains ASCII banner", () => {
-    const help = buildCustomHelp("1.0.0");
-    expect(help).toContain("█████");
+  it("fits an 80-column terminal except long descriptions", () => {
+    const help = buildCustomHelp("1.0.0", true);
+    expect(help.split("\n").filter((l) => l.length > 120)).toEqual([]);
+  });
+});
+
+describe("showWelcome", () => {
+  it("prints welcome lines, not a second banner", () => {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, "write").mockImplementation((s) => (out.push(String(s)), true));
+    showWelcome();
+    spy.mockRestore();
+    expect(out.join("")).toContain("Welcome");
+    expect(out.join("")).not.toContain("sporesec  arcana");
   });
 });
 
@@ -128,17 +77,6 @@ describe("isFirstRun and markInitialized", () => {
       const actual = await vi.importActual("node:path");
       return actual;
     });
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, { hex: () => (s: string) => s }),
-    }));
-    vi.doMock("./ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, cyan: (s: string) => s },
-      BRAND_HEX: "#B5E655",
-      BRAND_LABEL_HEX: "#DCCFF8",
-    }));
-    vi.doMock("../command-defs.js", () => ({
-      getGroupedCommands: vi.fn(() => ({})),
-    }));
   });
 
   afterEach(() => {

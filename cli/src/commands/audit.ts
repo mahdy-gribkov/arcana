@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
 import { listSkillDirs } from "../utils/installed.js";
 import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printError } from "../utils/ui.js";
 import { SKILL_MAX_LINES } from "../constants.js";
 import { rateScore, toPercent, type QualityRating } from "../utils/score-scale.js";
 
@@ -131,9 +131,6 @@ export async function auditCommand(
   skill: string | undefined,
   opts: { all?: boolean; json?: boolean; source?: string },
 ): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   const baseDir = opts.source ? resolve(opts.source) : getInstallDir();
   if (!existsSync(baseDir)) {
     if (opts.json) {
@@ -157,7 +154,7 @@ export async function auditCommand(
       console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
     } else {
       /* v8 ignore start */
-      console.log(ui.error("  Specify a skill name or use --all"));
+      printError("specify a skill name or use --all", "arcana audit --help");
       console.log(ui.dim("  Usage: arcana audit <skill>"));
       console.log(ui.dim("         arcana audit --all [--json]"));
       console.log();
@@ -191,7 +188,7 @@ export async function auditCommand(
       r.rating === "PERFECT"
         ? ui.success
         : r.rating === "STRONG"
-          ? ui.cyan
+          ? ui.accent
           : r.rating === "ADEQUATE"
             ? ui.warn
             : ui.error;
@@ -201,7 +198,7 @@ export async function auditCommand(
     for (const check of r.checks) {
       if (!check.passed) {
         const detail = check.detail ? ` ${ui.dim(`(${check.detail})`)}` : "";
-        console.log(`    ${ui.error("x")} ${check.name}${detail}`);
+        console.log(`    ${glyph.fail} ${check.name}${detail}`);
       }
     }
   }
@@ -209,7 +206,7 @@ export async function auditCommand(
   console.log();
   const parts: string[] = [];
   if (counts.PERFECT > 0) parts.push(ui.success(`${counts.PERFECT} perfect`));
-  if (counts.STRONG > 0) parts.push(ui.cyan(`${counts.STRONG} strong`));
+  if (counts.STRONG > 0) parts.push(ui.accent(`${counts.STRONG} strong`));
   if (counts.ADEQUATE > 0) parts.push(ui.warn(`${counts.ADEQUATE} adequate`));
   if (counts.WEAK > 0) parts.push(ui.error(`${counts.WEAK} weak`));
   console.log(`  ${parts.join(ui.dim(" | "))}`);

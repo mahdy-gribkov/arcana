@@ -1,5 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
-import { ui, banner, table, getErrorHint, printErrorWithHint, suggest, errorAndExit, noopSpinner } from "./ui.js";
+import {
+  ui,
+  bannerLines,
+  table,
+  getErrorHint,
+  printErrorWithHint,
+  suggest,
+  errorAndExit,
+  noopSpinner,
+  resolveColorLevel,
+  useAsciiGlyphs,
+  createPalette,
+  glyphSet,
+  printSuccess,
+  printInfo,
+  printWarning,
+  printError,
+  spinner,
+  TAGLINE,
+} from "./ui.js";
 
 describe("ui formatting", () => {
   it("brand returns non-empty string", () => {
@@ -26,19 +45,104 @@ describe("ui formatting", () => {
     expect(ui.bold("strong").length).toBeGreaterThan(0);
   });
 
-  it("cyan returns non-empty string", () => {
-    expect(ui.cyan("colored").length).toBeGreaterThan(0);
+  it("accent returns non-empty string", () => {
+    expect(ui.accent("colored").length).toBeGreaterThan(0);
   });
 });
 
-describe("banner", () => {
-  it("prints banner text", () => {
-    const logs: string[] = [];
-    const orig = console.log;
-    console.log = (...args: unknown[]) => logs.push(args.join(" "));
-    banner();
-    console.log = orig;
-    expect(logs.some((l) => l.includes("arcana"))).toBe(true);
+describe("bannerLines", () => {
+  it("is two lines: mark, sporesec, arcana, version; then the one tagline", () => {
+    const lines = bannerLines("5.2.0").filter((l) => l.trim());
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/sporesec {2}arcana 5\.2\.0$/);
+    expect(lines[1]!.trim()).toBe(TAGLINE);
+  });
+});
+
+describe("resolveColorLevel (the one color switch)", () => {
+  it("NO_COLOR wins over everything", () => {
+    expect(resolveColorLevel({ NO_COLOR: "1", FORCE_COLOR: "3" }, true, 3)).toBe(0);
+  });
+  it("empty NO_COLOR is ignored (no-color.org)", () => {
+    expect(resolveColorLevel({ NO_COLOR: "" }, true, 2)).toBe(2);
+  });
+  it("FORCE_COLOR keeps chalk's reading even when piped or dumb", () => {
+    expect(resolveColorLevel({ FORCE_COLOR: "1", TERM: "dumb" }, false, 1)).toBe(1);
+  });
+  it("TERM=dumb and a non-TTY stream turn color off", () => {
+    expect(resolveColorLevel({ TERM: "dumb" }, true, 3)).toBe(0);
+    expect(resolveColorLevel({}, false, 3)).toBe(0);
+  });
+  it("otherwise the detected level", () => {
+    expect(resolveColorLevel({ TERM: "xterm-256color" }, true, 2)).toBe(2);
+  });
+});
+
+describe("useAsciiGlyphs", () => {
+  it("legacy Windows console and the Linux VT get ASCII", () => {
+    expect(useAsciiGlyphs({}, "win32")).toBe(true);
+    expect(useAsciiGlyphs({ WT_SESSION: "x" }, "win32")).toBe(false);
+    expect(useAsciiGlyphs({ TERM: "linux" }, "linux")).toBe(true);
+    expect(useAsciiGlyphs({ TERM: "xterm" }, "darwin")).toBe(false);
+  });
+  it("glyphSet maps both sets", () => {
+    expect(glyphSet(true)).toMatchObject({ ok: "ok", fail: "x", info: "-" });
+    expect(glyphSet(false)).toMatchObject({ ok: "\u2713", fail: "\u2717", info: "\u00b7" });
+  });
+});
+
+describe("createPalette", () => {
+  it("level 0 adds no escape codes", () => {
+    const p = createPalette(0);
+    for (const paint of Object.values(p)) expect(paint("x")).toBe("x");
+  });
+  it("truecolor uses the design-system hex, 256 the index, 16 the ANSI name", () => {
+    expect(createPalette(3).brand("x")).toContain("38;2;181;230;85");
+    expect(createPalette(2).brand("x")).toContain("38;5;149");
+    expect(createPalette(1).brand("x")).toContain("\x1b[32m");
+    expect(createPalette(1).error("x")).toContain("\x1b[31m");
+    expect(createPalette(2).accent("x")).toContain("38;5;189");
+  });
+  it("success words are ANSI green at every level, never lime text", () => {
+    expect(createPalette(3).success("x")).toContain("\x1b[32m");
+  });
+});
+
+describe("message lines", () => {
+  let out: string[];
+  let err: string[];
+  beforeEach(() => {
+    out = [];
+    err = [];
+    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => void out.push(a.join(" ")));
+    vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void err.push(a.join(" ")));
+  });
+  afterAll(() => vi.restoreAllMocks());
+
+  it("success and info go to stdout with their glyph", () => {
+    printSuccess("Installed 3 skills");
+    printInfo("checking");
+    expect(out[0]).toMatch(/^ {2}\S+ Installed 3 skills$/);
+    expect(out[1]).toMatch(/^ {2}\S+ checking$/);
+  });
+
+  it("warning and error go to stderr with lowercase labels and a hint line", () => {
+    printWarning("go-dev is 14 KB over the budget", "arcana curate --budget 50");
+    printError('skill "go-dvv" not found', "did you mean go-dev?");
+    printError("no hint");
+    expect(err).toContain("  ! warning: go-dev is 14 KB over the budget");
+    expect(err).toContain("    hint: arcana curate --budget 50");
+    expect(err.some((l) => /error: skill "go-dvv" not found$/.test(l))).toBe(true);
+    expect(err).toContain("    hint: did you mean go-dev?");
+    expect(out).toEqual([]);
+  });
+});
+
+describe("spinner", () => {
+  it("returns an ora spinner with brand-painted frames", () => {
+    const s = spinner("working");
+    expect(s.text).toBe("working");
+    expect(s.spinner.frames.length).toBeGreaterThan(0);
   });
 });
 
@@ -149,18 +253,18 @@ describe("printErrorWithHint", () => {
 
   it("prints hint for network error", () => {
     printErrorWithHint(new Error("connect ECONNREFUSED"));
-    expect(errorLogs.some((l) => l.includes("internet connection"))).toBe(true);
-    expect(errorLogs.some((l) => l.includes("Try again"))).toBe(true);
+    expect(errorLogs.some((l) => l.includes("hint: check your internet connection"))).toBe(true);
   });
 
   it("prints retry advice for transient HTTP errors", () => {
-    printErrorWithHint(new Error("Server returned 503"));
-    expect(errorLogs.some((l) => l.includes("Try again"))).toBe(true);
+    printErrorWithHint(new Error("Server returned 503"), true);
+    expect(errorLogs.some((l) => l.includes("error: Server returned 503"))).toBe(true);
+    expect(errorLogs.some((l) => l.includes("try again in a moment"))).toBe(true);
   });
 
   it("does not print retry for non-transient errors", () => {
     printErrorWithHint(new Error("permission denied"));
-    expect(errorLogs.every((l) => !l.includes("Try again"))).toBe(true);
+    expect(errorLogs).toEqual([]);
   });
 
   it("handles non-Error gracefully", () => {
@@ -180,6 +284,15 @@ describe("suggest", () => {
 
   afterAll(() => {
     console.log = orig;
+  });
+
+  it("prints a muted next step on a TTY", () => {
+    const origTTY = process.stdout.isTTY;
+    Object.defineProperty(process.stdout, "isTTY", { value: true, writable: true });
+    suggest("arcana list");
+    Object.defineProperty(process.stdout, "isTTY", { value: origTTY, writable: true });
+    expect(logs[0]).toContain("next:");
+    expect(logs[0]).toContain("arcana list");
   });
 
   it("does nothing when not TTY", () => {

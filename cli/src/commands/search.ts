@@ -1,4 +1,4 @@
-import { ui, banner, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProviders } from "../registry.js";
 import { detectProjectContext } from "../utils/project-context.js";
@@ -8,9 +8,6 @@ export async function searchCommand(
   query: string,
   opts: { provider?: string; cache?: boolean; json?: boolean; tag?: string; smart?: boolean },
 ): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   const providers = getProviders(opts.provider);
 
   if (opts.cache === false) {

@@ -1,5 +1,4 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { ui } from "../utils/ui.js";
@@ -51,7 +50,7 @@ async function searchResultsPicker(
   while (true) {
     const options = results.map((skill) => ({
       value: skill.name,
-      label: `${skill.name}${isSkillInstalled(skill.name) ? chalk.green(" \u2713") : ""}`,
+      label: `${skill.name}${isSkillInstalled(skill.name) ? ui.success(" \u2713") : ""}`,
       hint: truncate(skill.description, 50),
     }));
 

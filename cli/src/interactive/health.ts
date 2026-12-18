@@ -1,19 +1,19 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { runDoctorChecks } from "../commands/doctor.js";
 import { handleCancel } from "./helpers.js";
+import { ui } from "../utils/ui.js";
 
 export async function checkHealth(): Promise<void> {
   while (true) {
     const checks = runDoctorChecks();
 
-    p.log.step(chalk.bold("Environment Health Check"));
+    p.log.step(ui.bold("Environment Health Check"));
 
     for (const check of checks) {
       const icon =
-        check.status === "pass" ? chalk.green("OK") : check.status === "warn" ? chalk.yellow("!!") : chalk.red("XX");
-      p.log.info(`${icon}  ${chalk.bold(check.name)}: ${check.message}`);
-      if (check.fix) p.log.info(chalk.dim(`    Fix: ${check.fix}`));
+        check.status === "pass" ? ui.success("OK") : check.status === "warn" ? ui.warn("!!") : ui.error("XX");
+      p.log.info(`${icon}  ${ui.bold(check.name)}: ${check.message}`);
+      if (check.fix) p.log.info(ui.dim(`    Fix: ${check.fix}`));
     }
 
     const fails = checks.filter((c) => c.status === "fail").length;
@@ -46,7 +46,7 @@ export async function checkHealth(): Promise<void> {
     if (fixAction === "__recheck") continue;
 
     const args = fixChecks[Number(fixAction)]!.fixArgs!;
-    p.log.info(chalk.dim(`Running: arcana ${args.join(" ")}`));
+    p.log.info(ui.dim(`Running: arcana ${args.join(" ")}`));
     try {
       // Re-run this CLI's own entry script with an argv array: no shell, so no name is ever interpreted.
       const { execFileSync } = await import("node:child_process");

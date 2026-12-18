@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { ui, banner, suggest } from "../utils/ui.js";
+import { ui, glyph, suggest } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
@@ -388,7 +388,6 @@ export function runDoctorChecks(): DoctorCheck[] {
 export async function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}): Promise<void> {
   /* v8 ignore start */
   if (!opts.json) {
-    banner();
     console.log(ui.bold("  Environment Health Check\n"));
   }
   /* v8 ignore stop */
@@ -416,8 +415,7 @@ export async function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}
   /* v8 ignore start */
   let fixed = 0;
   for (const check of checks) {
-    const icon =
-      check.status === "pass" ? ui.success("[OK]") : check.status === "warn" ? ui.warn("[!!]") : ui.error("[XX]");
+    const icon = check.status === "pass" ? glyph.ok : check.status === "warn" ? glyph.warn : glyph.fail;
 
     console.log(`  ${icon} ${ui.bold(check.name)}: ${check.message}`);
 
