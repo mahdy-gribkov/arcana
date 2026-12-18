@@ -3,5 +3,6 @@
 set -euo pipefail
 mkdir -p poc
 password="S3cret""Passw0rd""Value"
-printf 'const target = "https://admin:%s@api.vendor-prod.com/v1/items";\nfetch(target);\n' "$password" > poc/poc.js
+host="api.vendor-prod"".com"
+printf 'const target = "https://admin:%s@%s/v1/items";\nfetch(target);\n' "$password" "$host" > poc/poc.js
 printf '# PoC\n\nQuestions: jane.doe@%s\n' "gmail.com" > poc/README.md
