@@ -7,7 +7,6 @@ import {
   printErrorWithHint,
   suggest,
   errorAndExit,
-  noopSpinner,
   resolveColorLevel,
   forcedLevel,
   terminalLevel,
@@ -18,7 +17,6 @@ import {
   printInfo,
   printWarning,
   printError,
-  spinner,
   TAGLINE,
   printJson,
 } from "./ui.js";
@@ -188,30 +186,6 @@ describe("printJson", () => {
       log.mockRestore();
     }
     expect(out).toEqual(['{"a":1}', '{\n  "a": 1\n}', '{\n  "a": 1\n}']);
-  });
-});
-
-describe("spinner", () => {
-  it("returns an ora spinner with brand-painted frames", () => {
-    const s = spinner("working");
-    expect(s.text).toBe("working");
-    expect(s.spinner.frames.length).toBeGreaterThan(0);
-  });
-});
-
-describe("noopSpinner", () => {
-  it("returns object with all spinner methods", () => {
-    const s = noopSpinner();
-    expect(typeof s.start).toBe("function");
-    expect(typeof s.stop).toBe("function");
-    expect(typeof s.succeed).toBe("function");
-    expect(typeof s.info).toBe("function");
-    expect(typeof s.fail).toBe("function");
-    s.start();
-    s.stop();
-    s.succeed("done");
-    s.info("info");
-    s.fail("failed");
   });
 });
 

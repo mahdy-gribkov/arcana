@@ -1,5 +1,6 @@
 import * as p from "@clack/prompts";
 import { CliError } from "./errors.js";
+import { ui } from "./ui.js";
 
 /**
  * The one place commands ask the user something. Without a terminal on both stdin and stdout a
@@ -47,23 +48,39 @@ export async function text(
   return p.isCancel(answer) ? null : answer;
 }
 
-/** The part of a progress spinner commands use. */
+/** Progress for one step. `stop` ends it with a result line (none: the line is cleared), `fail` with an error line. */
 export interface Progress {
   start(msg: string): void;
   message(msg: string): void;
-  stop(msg: string): void;
+  stop(msg?: string): void;
+  fail(msg: string): void;
 }
 
+const silent: Progress = { start: () => {}, message: () => {}, stop: () => {}, fail: () => {} };
+
 /**
- * Progress for a step. On a terminal it is the animated @clack/prompts spinner. When stdout is a pipe
- * or a file there is no animation (frames and cursor codes would land in the log): only the final
- * message of each step is written, as one line.
+ * The one progress spinner. On a terminal it is the animated @clack/prompts spinner with lime frames.
+ * When stdout is a pipe or a file there is no animation (frames and cursor codes would land in the log):
+ * only the final line of each step is written, a failure on stderr. `quiet` (--json) writes nothing, so
+ * stdout stays one JSON document.
  */
-export function spinner(): Progress {
-  if (process.stdout.isTTY) return p.spinner();
+export function spinner(opts: { quiet?: boolean } = {}): Progress {
+  if (opts.quiet) return silent;
+  if (process.stdout.isTTY) {
+    const s = p.spinner({ styleFrame: ui.brand });
+    return {
+      start: (msg) => s.start(msg),
+      message: (msg) => s.message(msg),
+      stop: (msg) => (msg === undefined ? s.clear() : s.stop(msg)),
+      fail: (msg) => s.error(msg),
+    };
+  }
   return {
     start: () => {},
     message: () => {},
-    stop: (msg) => p.log.step(msg),
+    stop: (msg) => {
+      if (msg !== undefined) p.log.step(msg);
+    },
+    fail: (msg) => p.log.error(msg, { output: process.stderr }),
   };
 }

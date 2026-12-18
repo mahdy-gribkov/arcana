@@ -6,6 +6,7 @@ import { backupSkill } from "../utils/backup.js";
 import type { SkillInfo } from "../types.js";
 import { removeSymlinksFor } from "../commands/uninstall.js";
 import { ui } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
 import { getProvider } from "../registry.js";
 import { handleCancel } from "./helpers.js";
 import { getCategoryFor, getRelatedSkills } from "./categories.js";
@@ -13,7 +14,7 @@ import { skillTokenEstimate } from "../utils/tokens.js";
 
 async function doInstall(skillName: string, providerName: string): Promise<boolean> {
   const provider = getProvider(providerName);
-  const s = p.spinner();
+  const s = spinner();
   s.start(`Installing ${ui.bold(skillName)}...`);
   try {
     const result = await installOneCore(skillName, provider, {});

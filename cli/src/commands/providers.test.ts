@@ -22,16 +22,11 @@ describe("providers command", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn(), succeed: vi.fn() })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        fail: vi.fn(),
-        succeed: vi.fn(),
-        info: vi.fn(),
-        message: vi.fn(),
-      })),
       table: vi.fn(),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({

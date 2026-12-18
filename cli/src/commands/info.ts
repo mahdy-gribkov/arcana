@@ -1,4 +1,5 @@
-import { ui, spinner, noopSpinner, printErrorWithHint, printError, printJson } from "../utils/ui.js";
+import { spinner } from "../utils/prompt.js";
+import { ui, printErrorWithHint, printError, printJson } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { getProviders } from "../registry.js";
 import { validateSlug } from "../utils/validate.js";
@@ -20,8 +21,8 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
 
   const providers = getProviders(opts.provider);
   /* v8 ignore next */
-  const s = opts.json ? noopSpinner() : spinner(`Looking up ${ui.bold(skillName)}...`);
-  s.start();
+  const s = spinner({ quiet: opts.json });
+  s.start(`Looking up ${ui.bold(skillName)}...`);
 
   try {
     for (const provider of providers) {

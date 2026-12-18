@@ -31,22 +31,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({
@@ -100,8 +88,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), succeed: vi.fn(), fail: vi.fn(), info: vi.fn() })),
-      noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), succeed: vi.fn(), fail: vi.fn(), info: vi.fn() })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({
@@ -196,22 +186,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -249,22 +227,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -304,22 +270,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -368,22 +322,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -435,22 +377,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -496,22 +426,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
@@ -558,22 +476,10 @@ describe("updateCommand", () => {
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../utils/ui.js")>()),
-      spinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
-      noopSpinner: vi.fn(() => ({
-        start: vi.fn(),
-        stop: vi.fn(),
-        succeed: vi.fn(),
-        fail: vi.fn(),
-        info: vi.fn(),
-        set text(_: string) {},
-      })),
+    }));
+    vi.doMock("../utils/prompt.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/prompt.js")>()),
+      spinner: vi.fn(() => ({ start: vi.fn(), message: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
     }));
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/skills"),
