@@ -3,6 +3,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { COMMANDS } from "./command-defs.js";
+import { loadCatalog } from "./mcp/catalog.js";
+import { registerTools } from "./mcp/tools.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 
 // Regression: the README advertised 74 skills and commands that do not exist (hook, snapshot,
 // trim, benchmark, profile, team) long after the code changed.
@@ -34,6 +37,19 @@ describe("README matches the code", () => {
     const shown = invokedCommands(readme);
     expect(shown.length).toBeGreaterThan(5);
     expect(shown.filter((name) => !commandNames.has(name))).toEqual([]);
+  });
+
+  it("lists every registered command, so a command added to the CLI is documented", () => {
+    const listed = new Set([...readme.matchAll(/`([a-z][a-z-]*)(?: \[[^\]`]*\])?`/g)].map((m) => m[1]!));
+    expect([...commandNames].filter((name) => !listed.has(name))).toEqual([]);
+  });
+
+  it("names exactly the tools the MCP server registers", async () => {
+    const registered: string[] = [];
+    const server = { registerTool: (name: string) => registered.push(name) } as unknown as McpServer;
+    registerTools(server, await loadCatalog(join(ROOT, "skills")), () => {});
+    const documented = [...readme.matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]!).filter((n) => n.includes("_"));
+    expect(documented.sort()).toEqual(registered.sort());
   });
 
   it("reads commands from code only, so prose like 'arcana skills' is not a command", () => {

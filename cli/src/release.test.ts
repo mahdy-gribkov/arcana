@@ -59,4 +59,19 @@ describe("release versions", () => {
     expect(citation["cff-version"]).toBe("1.2.0");
     expect(citation.version).toBe(cli.version);
   });
+
+  // The README's per-client setup lines all pin the package; a release that bumps package.json but not
+  // the README would install the previous server for every reader.
+  it("README pins every client to this version, in the Cursor deeplink too, and states engines.node", () => {
+    const readme = text("../../README.md");
+    const pins = [...readme.matchAll(/@sporesec\/arcana@([^\s"'`]+)/g)].map((m) => m[1]);
+    expect(pins.length).toBeGreaterThanOrEqual(8);
+    expect(pins.filter((v) => v !== cli.version)).toEqual([]);
+    const npxConfig = { command: "npx", args: NPX_ARGS };
+    const config = /cursor-deeplink\/mcp\/install\?name=arcana&config=([A-Za-z0-9+/=]+)/.exec(readme)?.[1];
+    expect(JSON.parse(Buffer.from(config ?? "", "base64").toString("utf-8"))).toEqual(npxConfig);
+    expect(readme).toContain(`code --add-mcp '${JSON.stringify({ name: "arcana", type: "stdio", ...npxConfig })}'`);
+    expect([...readme.matchAll(/--ref (v\S+)/g)].map((m) => m[1])).toEqual([`v${cli.version}`]);
+    expect(readme).toContain(`\`${cli.engines.node}\``);
+  });
 });
