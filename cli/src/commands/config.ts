@@ -3,9 +3,30 @@ import { isAbsolute } from "node:path";
 import { configPath, loadConfig, resetConfigToDefaults, saveConfig } from "../utils/config.js";
 import { ui, table, printWarning, printError, printJson, printSuccess } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
+import type { ArcanaConfig } from "../types.js";
 
-const VALID_KEYS = ["defaultProvider", "installDir"] as const;
+/** The keys `arcana config <key> [value]` reads and writes; providers has its own command. */
+const VALID_KEYS = ["defaultProvider", "installDir"] as const satisfies readonly (keyof ArcanaConfig)[];
 type ConfigKey = (typeof VALID_KEYS)[number];
+
+function isConfigKey(key: string): key is ConfigKey {
+  return VALID_KEYS.some((k) => k === key);
+}
+
+type ParsedValue = { ok: true; value: string } | { ok: false; error: string; hint?: string };
+
+/** Parse boundary for a value typed on the command line, one parser per key. */
+const PARSE_VALUE: Record<ConfigKey, (value: string, config: ArcanaConfig) => ParsedValue> = {
+  installDir: (value) => {
+    if (value === "") return { ok: false, error: "installDir cannot be empty" };
+    if (!isAbsolute(value)) return { ok: false, error: `installDir must be an absolute path, got "${value}"` };
+    return { ok: true, value };
+  },
+  defaultProvider: (value, config) =>
+    config.providers.some((p) => p.name === value)
+      ? { ok: true, value }
+      : { ok: false, error: `provider '${value}' is not configured`, hint: "arcana providers --add owner/repo" },
+};
 
 export function configCommand(action: string | undefined, value: string | undefined, opts?: { json?: boolean }): void {
   // arcana config list (or no args)
@@ -90,7 +111,7 @@ export function configCommand(action: string | undefined, value: string | undefi
   }
 
   // arcana config <key> [value]
-  if (!VALID_KEYS.includes(action as ConfigKey)) {
+  if (!isConfigKey(action)) {
     if (opts?.json) {
       printJson({ error: `Unknown config key: ${action}`, validKeys: [...VALID_KEYS] });
       process.exit(1);
@@ -104,7 +125,7 @@ export function configCommand(action: string | undefined, value: string | undefi
   }
 
   const config = loadConfig();
-  const key = action as ConfigKey;
+  const key = action;
 
   if (value === undefined) {
     // Get value
@@ -120,33 +141,20 @@ export function configCommand(action: string | undefined, value: string | undefi
   }
 
   // Set value
-  /* v8 ignore start */
-  if (key === "installDir") {
-    if (value === "") {
-      printError("installDir cannot be empty");
-      process.exit(1);
-    }
-    if (!isAbsolute(value)) {
-      printError(`installDir must be an absolute path, got "${value}"`);
-      process.exit(1);
-    }
+  const parsed = PARSE_VALUE[key](value, config);
+  if (!parsed.ok) {
+    if (opts?.json) printJson({ action: "set", key, error: parsed.error });
+    else printError(parsed.error, parsed.hint);
+    process.exit(1);
   }
-  if (key === "defaultProvider") {
-    const providerNames = config.providers.map((p) => p.name);
-    if (!providerNames.includes(value)) {
-      printError(`provider '${value}' is not configured`, "arcana providers --add owner/repo");
-      process.exit(1);
-    }
-  }
-  /* v8 ignore stop */
-  (config as unknown as Record<string, unknown>)[key] = value;
+  config[key] = parsed.value;
   saveConfig(config);
   if (opts?.json) {
-    printJson({ action: "set", key, value });
+    printJson({ action: "set", key, value: parsed.value });
     return;
   }
   /* v8 ignore start */
-  console.log(ui.success(`  Set ${key} = ${value}`));
+  console.log(ui.success(`  Set ${key} = ${parsed.value}`));
   console.log();
   /* v8 ignore stop */
 }

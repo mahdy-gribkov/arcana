@@ -201,4 +201,22 @@ describe("config command", () => {
     expect(consoleLogSpy).not.toHaveBeenCalled();
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
+
+  it("sets an absolute installDir through its parser", () => {
+    configCommand("installDir", "/new/dir", { json: true });
+    expect(mockSaveConfig).toHaveBeenCalledWith(expect.objectContaining({ installDir: "/new/dir" }));
+    expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ action: "set", key: "installDir", value: "/new/dir" }));
+  });
+
+  it("rejects an empty installDir with JSON on stdout under --json, and saves nothing", () => {
+    processExitSpy.mockImplementation(((code: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+
+    expect(() => configCommand("installDir", "", { json: true })).toThrow("exit 1");
+    expect(consoleLogSpy).toHaveBeenCalledWith(
+      JSON.stringify({ action: "set", key: "installDir", error: "installDir cannot be empty" }),
+    );
+    expect(mockSaveConfig).not.toHaveBeenCalled();
+  });
 });
