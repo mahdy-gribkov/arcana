@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.sporesec/arcana",
+  "title": "Arcana",
+  "description": "22 tested agent skills for TypeScript, Go, Python, testing, security and web work.",
+  "repository": {
+    "url": "https://github.com/mahdy-gribkov/arcana",
+    "source": "github"
+  },
+  "websiteUrl": "https://sporesec.com/en/tools#arcana",
+  "version": "6.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@sporesec/arcana",
+      "version": "6.0.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "mcp" }]
+    }
+  ]
+}

@@ -18,16 +18,19 @@ for req in ../skills/*/scripts/requirements.txt; do ../.venv/bin/python -m pip i
 source ../.venv/bin/activate  # check-skills.sh runs the python3 on PATH
 pnpm install --frozen-lockfile
 pnpm run ci
-npm pack --dry-run            # the tarball lists dist, README.md, LICENSE and NOTICE
+npm pack --dry-run            # the tarball lists dist, skills, README.md, LICENSE and NOTICE
 ```
 
-The tests already fail when the README skill count or command names, the marketplace versions or the CITATION.cff
-version disagree with the code.
+The tests already fail when the README skill count or command names, or any version in step 1, disagree with the
+code.
 
 ## Steps
 
-1. Bump `cli/package.json` `version`, `.claude-plugin/marketplace.json` `metadata.version`, every entry `version` and
-   `CITATION.cff` `version` to the same value. Claude Code uses the entry version as its update signal.
+1. Bump `cli/package.json` `version` and, to the same value: `.claude-plugin/marketplace.json` `metadata.version`
+   and every entry `version`; `.claude-plugin/plugin.json` `version` and the `@sporesec/arcana@X.Y.Z` pin in its
+   `mcpServers`; `gemini-extension.json` `version` and its pin; `server.json` `version` and `packages[].version`;
+   `mcpb/manifest.json` `version`; `CITATION.cff` `version`. Claude Code uses the entry version as its update signal.
+   `cli/src/release.test.ts` fails on any drift.
 2. Add the `CHANGELOG.md` entry and set `CITATION.cff` `date-released`. The release date is the day the tag is
    pushed.
 3. `pnpm run ci` in `cli/`.
@@ -47,8 +50,8 @@ npm releases come only from the publish workflow, authenticated by npm trusted p
 trusts `mahdy-gribkov/arcana`, workflow `publish.yml`, and no npm token exists in the repository. A local
 `npm publish` skips the gates and the provenance attestation.
 
-`prepack` copies `README.md`, `LICENSE` and `NOTICE` from the repository root into `cli/`, so the npm page and the
-tarball carry the root files; the copies are git-ignored.
+`prepack` (`cli/scripts/prepack.mjs`) copies `README.md`, `LICENSE` and `NOTICE` from the repository root into
+`cli/`, and `skills/` without `evals/` into `cli/skills/`, which `arcana mcp` serves; the copies are git-ignored.
 
 ## After a release
 

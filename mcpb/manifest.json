@@ -1,0 +1,35 @@
+{
+  "manifest_version": "0.3",
+  "name": "arcana",
+  "display_name": "Arcana",
+  "version": "6.0.0",
+  "description": "22 tested agent skills for TypeScript, Go, Python, testing, security and web work, served read-only over MCP.",
+  "author": {
+    "name": "Mahdy Lorens Gribkov (SporeSec)",
+    "email": "mahdyg@sporesec.com",
+    "url": "https://sporesec.com/en"
+  },
+  "homepage": "https://sporesec.com/en/tools#arcana",
+  "repository": { "type": "git", "url": "https://github.com/mahdy-gribkov/arcana" },
+  "license": "Apache-2.0",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js", "mcp"]
+    }
+  },
+  "tools": [
+    { "name": "list_skills", "description": "List the bundled skills, optionally by tag." },
+    { "name": "search_skills", "description": "Search skills by name, tag and description." },
+    { "name": "get_skill", "description": "Return one skill's instructions and its file list." },
+    { "name": "get_skill_file", "description": "Return one reference, rule or script of a skill." },
+    { "name": "recommend_skills", "description": "Rank skills for a task and project within a token budget." }
+  ],
+  "keywords": ["agent-skills", "mcp", "typescript", "go", "testing", "security"],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=22.12.0" }
+  }
+}

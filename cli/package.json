@@ -1,7 +1,8 @@
 {
   "name": "@sporesec/arcana",
-  "version": "5.2.0",
-  "description": "Context intelligence for AI coding agents: 22 focused, tested skills, budget-aware curation, output compression, cross-session memory and MCP management across 7 agent tools.",
+  "version": "6.0.0",
+  "description": "Tested agent skills over MCP, plugin and CLI: 22 focused skills for TypeScript, Go, Python, testing, security and web work, served read-only to any MCP client, with budget-aware recommendations.",
+  "mcpName": "com.sporesec/arcana",
   "bin": {
     "arcana": "dist/index.js"
   },
@@ -34,6 +35,8 @@
     "antigravity",
     "ai-agents",
     "mcp",
+    "model-context-protocol",
+    "mcp-server",
     "cli",
     "context-engineering",
     "token-optimization",
