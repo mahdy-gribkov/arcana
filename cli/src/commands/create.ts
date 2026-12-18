@@ -6,6 +6,7 @@ import { getSkillDir } from "../utils/fs.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { renderBanner } from "../utils/help.js";
 import { SKILL_NAME_REGEX } from "../constants.js";
+import { text } from "../utils/prompt.js";
 
 function generateSkillMd(name: string, description: string): string {
   return `---
@@ -46,7 +47,7 @@ See \`references/\` for detailed documentation.
 }
 
 /* v8 ignore start */
-export async function createCommand(name: string): Promise<void> {
+export async function createCommand(name: string, opts: { description?: string } = {}): Promise<void> {
   console.log(renderBanner());
   console.log();
   p.intro(chalk.bold("Create a new skill"));
@@ -64,22 +65,23 @@ export async function createCommand(name: string): Promise<void> {
 
   p.log.info(`Skill name: ${chalk.cyan(name)}`);
 
-  const description = await p.text({
-    message: "Description (80-1024 chars)",
+  const description = await text("Description (80-1024 chars)", {
+    value: opts.description,
     placeholder: "A skill that helps with...",
     validate: (val) => {
-      if (!val || !val.trim()) return "Description is required";
-      if (val.length < 10) return "Too short (minimum 10 chars)";
+      if (!val.trim()) return "Description is required";
+      if (val.trim().length < 10) return "Too short (minimum 10 chars)";
       return undefined;
     },
+    hint: 'Pass --description "<text>".',
   });
 
-  if (p.isCancel(description)) {
+  if (description === null) {
     p.cancel("Cancelled.");
     process.exit(0);
   }
 
-  const desc = (description as string).trim();
+  const desc = description.trim();
 
   if (desc.length < 80) {
     p.log.warn(`Description is short (${desc.length} chars). Recommend 80+ for discoverability.`);

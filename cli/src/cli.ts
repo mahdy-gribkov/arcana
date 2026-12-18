@@ -52,7 +52,8 @@ export function createCli(): Command {
     }
     const { isFirstRun, showWelcome, markInitialized, buildCustomHelp } = await import("./utils/help.js");
 
-    if (!process.stdout.isTTY) {
+    const { isInteractive } = await import("./utils/prompt.js");
+    if (!isInteractive()) {
       console.log(buildCustomHelp(pkg.version));
       return;
     }
