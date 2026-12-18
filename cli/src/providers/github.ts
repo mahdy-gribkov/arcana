@@ -1,11 +1,12 @@
 import path from "node:path";
 import { Provider } from "./base.js";
-import type { SkillInfo, SkillFile, MarketplaceData } from "../types.js";
+import type { SkillInfo, SkillFile } from "../types.js";
 import { httpGet } from "../utils/http.js";
 import { validateSlug } from "../utils/validate.js";
 import { parallelMap } from "../utils/parallel.js";
 import { readCache, writeCache, clearCacheFile } from "../utils/cache.js";
-import { OFFICIAL_REPO_SLUG } from "../constants.js";
+import { OFFICIAL_REPO_SLUG, SKILL_NAME_REGEX } from "../constants.js";
+import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 
 function levenshtein(a: string, b: string): number {
   const m = a.length;
@@ -29,6 +30,67 @@ interface GitHubTreeItem {
 }
 
 export { validateSlug } from "../utils/validate.js";
+
+/** One skill read from a marketplace entry; description is undefined until read from its SKILL.md. */
+interface MarketplaceEntry {
+  name: string;
+  description: string | undefined;
+  version: string;
+  tags?: string[];
+  conflicts?: string[];
+  companions?: string[];
+  author?: string;
+  bundle?: { name: string; description: string };
+}
+
+const BUNDLE_SKILL_PATH = /^\.\/skills\/([^/]+)\/?$/;
+
+function stringArray(v: unknown): string[] | undefined {
+  return Array.isArray(v) && v.every((x) => typeof x === "string") ? v : undefined;
+}
+
+/**
+ * Parse one marketplace.json plugin entry into the skills it serves, or null when it is malformed.
+ * Two shapes: a single skill (Arcana: name, description, tags, metadata.arcana) and a bundle
+ * (anthropics/skills: `skills: ["./skills/<name>", ...]`). version is optional in the Claude Code
+ * marketplace format, so a missing one falls back to metadata.version, then "0.0.0".
+ */
+function parseEntry(plugin: unknown, releaseVersion: string | undefined): MarketplaceEntry[] | null {
+  if (plugin === null || typeof plugin !== "object") return null;
+  const p = plugin as Record<string, unknown>;
+  if (typeof p.name !== "string" || typeof p.description !== "string") return null;
+  if (p.version !== undefined && typeof p.version !== "string") return null;
+  const version = (p.version as string | undefined) ?? releaseVersion ?? "0.0.0";
+  const author = (p.author as { name?: unknown } | undefined)?.name;
+  const authorName = typeof author === "string" ? author : undefined;
+
+  if (p.skills !== undefined) {
+    const paths = stringArray(p.skills);
+    if (!paths) return null;
+    const names = paths.map((path) => BUNDLE_SKILL_PATH.exec(path)?.[1]);
+    if (names.length === 0 || names.some((n) => n === undefined || !SKILL_NAME_REGEX.test(n))) return null;
+    return names.map((name) => ({
+      name: name!,
+      description: undefined,
+      version,
+      author: authorName,
+      bundle: { name: p.name as string, description: p.description as string },
+    }));
+  }
+
+  const arcana = (p.metadata as { arcana?: { conflicts?: unknown; companions?: unknown } } | undefined)?.arcana;
+  return [
+    {
+      name: p.name,
+      description: p.description,
+      version,
+      tags: stringArray(p.tags),
+      conflicts: stringArray(arcana?.conflicts),
+      companions: stringArray(arcana?.companions),
+      author: authorName,
+    },
+  ];
+}
 
 export class GitHubProvider extends Provider {
   readonly name: string;
@@ -74,46 +136,72 @@ export class GitHubProvider extends Provider {
       return this.cache;
     }
 
-    const url = `https://raw.githubusercontent.com/${this.owner}/${this.repo}/${this.branch}/.claude-plugin/marketplace.json`;
-    const { body: raw } = await httpGet(url);
-    const data = this.parseJSON<MarketplaceData>(raw, `${this.name}/marketplace.json`);
+    const base = `https://raw.githubusercontent.com/${this.owner}/${this.repo}/${this.branch}`;
+    const { body: raw } = await httpGet(`${base}/.claude-plugin/marketplace.json`);
+    const data = this.parseJSON<{ plugins?: unknown; metadata?: { version?: unknown } }>(
+      raw,
+      `${this.name}/marketplace.json`,
+    );
 
     if (!data.plugins || !Array.isArray(data.plugins)) {
       throw new Error(`Invalid marketplace.json in ${this.name}: missing plugins array`);
     }
 
-    const isOfficial = `${this.owner}/${this.repo}` === OFFICIAL_REPO_SLUG;
-    this.cache = data.plugins
-      .filter((p) => {
-        if (typeof p.name !== "string" || typeof p.description !== "string" || typeof p.version !== "string") {
-          return false;
+    const releaseVersion = typeof data.metadata?.version === "string" ? data.metadata.version : undefined;
+    const entries: MarketplaceEntry[] = [];
+    let skipped = 0;
+    for (const plugin of data.plugins as unknown[]) {
+      const parsed = parseEntry(plugin, releaseVersion);
+      if (parsed) entries.push(...parsed);
+      else skipped++;
+    }
+
+    // A bundle entry lists skill folders without their descriptions: read each SKILL.md frontmatter.
+    const described = await parallelMap(
+      entries,
+      async (e) => {
+        if (e.description !== undefined) return e;
+        try {
+          const { body } = await httpGet(`${base}/skills/${e.name}/SKILL.md`);
+          const fm = extractFrontmatter(body);
+          return { ...e, description: (fm && parseFrontmatter(fm.raw)?.description) || e.bundle!.description };
+        } catch {
+          // The skill stays listed; install fetches the files and reports a real failure there.
+          return { ...e, description: e.bundle!.description };
         }
-        return true;
-      })
-      .map((p) => ({
-        name: p.name,
-        description: p.description,
-        version: p.version,
+      },
+      6,
+    );
+
+    const isOfficial = `${this.owner}/${this.repo}` === OFFICIAL_REPO_SLUG;
+    const seen = new Set<string>();
+    this.cache = [];
+    for (const e of described) {
+      if (seen.has(e.name)) continue;
+      seen.add(e.name);
+      this.cache.push({
+        name: e.name,
+        description: e.description!,
+        version: e.version,
         source: this.name,
         repo: `https://github.com/${this.owner}/${this.repo}`,
-        tags: p.tags,
-        conflicts: p.metadata?.arcana?.conflicts,
-        companions: p.metadata?.arcana?.companions,
+        tags: e.tags,
+        conflicts: e.conflicts,
+        companions: e.companions,
         // Trust comes from where the skill is served, never from a flag the manifest sets on itself.
         verified: isOfficial,
-        author: p.author?.name,
-      }));
+        author: e.author,
+      });
+    }
 
-    // Warn about malformed entries
-    const skipped = data.plugins.length - this.cache.length;
     if (skipped > 0) {
       console.error(
         `Warning: ${skipped} malformed ${skipped === 1 ? "entry" : "entries"} in ${this.name}/marketplace.json skipped`,
       );
     }
 
-    // Write to disk cache
-    writeCache(this.cacheKey, this.cache);
+    // An empty list is never cached: a format this version cannot read must not hide skills for a day.
+    if (this.cache.length > 0) writeCache(this.cacheKey, this.cache);
 
     return this.cache;
   }

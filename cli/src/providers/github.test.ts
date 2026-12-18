@@ -212,7 +212,7 @@ describe("GitHubProvider", () => {
       { name: "good-skill", description: "Valid", version: "1.0.0" },
       { name: 123, description: "Invalid name type", version: "1.0.0" }, // name not string
       { name: "no-desc", version: "1.0.0" }, // missing description
-      { name: "no-version", description: "Missing version" }, // missing version
+      { name: "bad-version", description: "Version not a string", version: 5 },
     ];
 
     httpGetMock.mockResolvedValueOnce({
@@ -228,6 +228,87 @@ describe("GitHubProvider", () => {
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("3 malformed entries"));
 
     consoleSpy.mockRestore();
+  });
+
+  it("reads a bundle entry (anthropics/skills shape): one skill per path, description from its SKILL.md", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    httpGetMock.mockImplementation(async (url: string) => {
+      if (url.endsWith("marketplace.json")) {
+        return {
+          body: JSON.stringify({
+            metadata: { version: "1.0.0" },
+            plugins: [
+              {
+                name: "document-skills",
+                description: "Document suite",
+                source: "./",
+                strict: false,
+                skills: ["./skills/xlsx", "./skills/pdf"],
+              },
+              { name: "pdf-again", description: "Dup", source: "./", skills: ["./skills/pdf"] },
+            ],
+          }),
+          statusCode: 200,
+        };
+      }
+      if (url.endsWith("/skills/xlsx/SKILL.md")) {
+        return { body: '---\nname: xlsx\ndescription: "Spreadsheets"\n---\nbody', statusCode: 200 };
+      }
+      throw new Error("404");
+    });
+
+    const provider = new GitHubProvider("anthropics", "skills");
+    const skills = await provider.list();
+
+    expect(skills.map((s) => [s.name, s.description, s.version])).toEqual([
+      ["xlsx", "Spreadsheets", "1.0.0"],
+      ["pdf", "Document suite", "1.0.0"],
+    ]);
+    expect(consoleSpy).not.toHaveBeenCalled();
+    expect(writeCacheMock).toHaveBeenCalledWith("anthropics-skills", skills);
+    consoleSpy.mockRestore();
+  });
+
+  it("rejects a bundle entry with a path outside skills/ or an invalid name", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    httpGetMock.mockResolvedValueOnce({
+      body: JSON.stringify({
+        plugins: [
+          { name: "a", description: "x", skills: ["./plugins/thing"] },
+          { name: "b", description: "x", skills: ["./skills/../etc"] },
+          { name: "c", description: "x", skills: "./skills/c" },
+        ],
+      }),
+      statusCode: 200,
+    });
+
+    const provider = new GitHubProvider("owner", "repo");
+    expect(await provider.list()).toEqual([]);
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("3 malformed entries"));
+    consoleSpy.mockRestore();
+  });
+
+  it("never caches an empty list, so an unreadable format does not hide skills for a day", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    httpGetMock.mockResolvedValueOnce({
+      body: JSON.stringify({ plugins: [{ name: 1 }] }),
+      statusCode: 200,
+    });
+
+    const provider = new GitHubProvider("owner", "repo");
+    await provider.list();
+    expect(writeCacheMock).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it("falls back to metadata.version for an entry without version", async () => {
+    httpGetMock.mockResolvedValueOnce({
+      body: JSON.stringify({ metadata: { version: "2.0.0" }, plugins: [{ name: "x", description: "d" }] }),
+      statusCode: 200,
+    });
+
+    const provider = new GitHubProvider("owner", "repo");
+    expect((await provider.list())[0]!.version).toBe("2.0.0");
   });
 
   it("warns with singular form for 1 malformed entry", async () => {
