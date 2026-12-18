@@ -38,29 +38,31 @@ export interface InstallOneOpts {
   expectedHash?: string;
 }
 
-/** Scan fetched files for security threats. Returns true if install should proceed. */
+/** A file an agent runs rather than reads: its findings count at least as high. */
+const SCRIPT_FILE = /(?:^|\/)scripts\/|\.(?:sh|bash|zsh|py|js|mjs|cjs|ts|ps1|rb|pl)$/;
+
+/**
+ * Scan every fetched file for security threats: SKILL.md, the references it tells the agent to read and the
+ * scripts it tells the agent to run. A medium finding in a script counts as high. Returns proceed: false on a
+ * CRITICAL finding unless force.
+ */
 export function preInstallScan(
   _skillName: string,
   files: SkillFile[],
   force?: boolean,
 ): { proceed: boolean; critical: string[]; high: string[] } {
-  const skillMd = files.find((f) => f.path.endsWith("SKILL.md"));
-  if (!skillMd) return { proceed: true, critical: [], high: [] };
-
-  const issues = scanSkillContent(skillMd.content);
-  if (issues.length === 0) return { proceed: true, critical: [], high: [] };
-
-  const critical = issues
-    .filter((i) => i.level === "critical")
-    .map((i) => `${i.category}: ${i.detail} (line ${i.line})`);
-  const high = issues.filter((i) => i.level === "high").map((i) => `${i.category}: ${i.detail} (line ${i.line})`);
-
-  if (critical.length > 0 && !force) {
-    return { proceed: false, critical, high };
+  const critical: string[] = [];
+  const high: string[] = [];
+  for (const file of files) {
+    const script = SCRIPT_FILE.test(file.path);
+    for (const i of scanSkillContent(file.content)) {
+      const finding = `${file.path}:${i.line} ${i.category}: ${i.detail}`;
+      if (i.level === "critical") critical.push(finding);
+      else if (i.level === "high" || script) high.push(finding);
+    }
   }
-  // When force is true with critical findings, proceed but return the findings
-  // so the caller can prompt for confirmation
-  return { proceed: true, critical, high };
+  // When force is true with critical findings, proceed but return the findings so the caller can ask
+  return { proceed: critical.length === 0 || Boolean(force), critical, high };
 }
 
 /** Check for conflicts with existing project context. Returns warnings/blocks. */

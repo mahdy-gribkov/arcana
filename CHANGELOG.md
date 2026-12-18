@@ -85,6 +85,8 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
   this machine (`arcana providers`), checked for all entries before the first fetch; before this, any `owner/repo` in a
   downloaded lockfile was fetched from GitHub and installed. Each skill is installed only when its files match the
   lockfile's `hash`.
+- The install scan reads every file of a skill, not only `SKILL.md`: references the agent is told to read and scripts
+  it is told to run. A finding names its file and line; a medium finding in a script counts as high.
 - `install --force` on a skill with a critical scan finding needs a terminal on stdin and stdout and asks (default No).
   A piped or CI run never installs it.
 - Arcana writes its own data owner-only: 0600 files, 0700 directories.

@@ -47,8 +47,9 @@ Not in scope: a skill giving wrong but harmless advice (open a bug), and issues 
   `get_skill_file` serves only files listed at start, refuses `..`, absolute paths, backslashes, NUL and symlinks,
   and refuses a file whose size or SHA-256 changed since start.
 
-- `arcana install` scans each skill's `SKILL.md` and refuses one with critical findings. `--force` overrides that
-  only after a yes at a terminal; a piped or CI run never installs it.
+- `arcana install`, `update`, `import` and the menu scan every file of a skill (`SKILL.md`, references and scripts)
+  and refuse one with critical findings. `--force` overrides that only after a yes at a terminal; a piped or CI run
+  never installs it.
 - `arcana import` refuses a lockfile whose entries name a provider that is not configured on this machine, before it
   fetches anything, and installs a skill only when its files match the lockfile's SHA-256.
 - `arcana scan --all` looks for path leaks, injection, secrets and `eval` patterns in installed skills.
