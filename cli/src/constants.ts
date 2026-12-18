@@ -2,6 +2,8 @@
 export const AGENT_LOG_MAX_AGE_DAYS = 7;
 export const MAIN_LOG_MAX_AGE_DAYS = 30;
 export const STALE_PROJECT_DAYS = 90;
+/** Claude Code scratch folders under ~/.claude that `clean --claude-data` purges and `doctor` sizes. */
+export const CLAUDE_AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
 export const PRUNE_DEFAULT_DAYS = 14;
 export const PRUNE_SIZE_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10 MB
 export const PRUNE_KEEP_NEWEST = 3;

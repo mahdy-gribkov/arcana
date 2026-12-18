@@ -119,7 +119,7 @@ describe("doctor", () => {
 
       expect(symlinkCheck?.status).toBe("warn");
       expect(symlinkCheck?.message).toBe("1/2 broken symlinks");
-      expect(symlinkCheck?.fix).toBe("Run: arcana clean");
+      expect(symlinkCheck?.fix).toBe("Run: arcana clean --yes");
     });
 
     it("should pass git config check when git returns name and email", async () => {
@@ -345,7 +345,7 @@ describe("doctor", () => {
       expect(sessionCheck?.status).toBe("warn");
       expect(sessionCheck?.message).toContain("session files >50 MB");
       expect(sessionCheck?.message).toContain("proj-a");
-      expect(sessionCheck?.fix).toBe("Run: arcana clean --aggressive");
+      expect(sessionCheck?.fix).toBe("Run: arcana clean --claude-data --aggressive");
     });
 
     it("should sort bloated sessions by size, largest first", async () => {

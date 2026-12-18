@@ -19,7 +19,7 @@ import type { DoctorCheck } from "../types.js";
 import { arcanaHome, claudePath } from "../utils/paths.js";
 import { configPath } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
-import { LARGE_SKILL_KB_THRESHOLD } from "../constants.js";
+import { LARGE_SKILL_KB_THRESHOLD, CLAUDE_AUXILIARY_DIRS } from "../constants.js";
 
 /** Auto-fix a doctor check. Returns true if fixed. */
 function autoFix(check: DoctorCheck): boolean {
@@ -97,7 +97,7 @@ function checkBrokenSymlinks(): DoctorCheck {
       name: "Symlinks",
       status: "warn",
       message: `${broken}/${symlinks.length} broken symlinks`,
-      fix: "Run: arcana clean",
+      fix: "Run: arcana clean --yes",
     };
   }
   return { name: "Symlinks", status: "pass", message: `${symlinks.length} symlinks ok` };
@@ -166,7 +166,7 @@ function checkDiskUsage(): DoctorCheck {
     return {
       name: "Disk usage",
       status: "warn",
-      message: `${mb} MB across ${dirCount} projects (threshold: ${DISK_USAGE_THRESHOLD_MB} MB). Try: arcana clean`,
+      message: `${mb} MB across ${dirCount} projects (threshold: ${DISK_USAGE_THRESHOLD_MB} MB). Preview: arcana clean --claude-data`,
     };
   }
   return { name: "Disk usage", status: "pass", message: `${mb} MB across ${dirCount} projects` };
@@ -289,7 +289,7 @@ function checkOrphanedProjects(): DoctorCheck {
     name: "Orphaned projects",
     status: "warn",
     message: `${orphans.length} orphaned project dirs (${totalMB} MB). Source code no longer exists.`,
-    fix: "Run: arcana clean",
+    fix: "Run: arcana clean --claude-data",
   };
 }
 
@@ -324,17 +324,16 @@ function checkSessionBloat(): DoctorCheck {
     name: "Session bloat",
     status: "warn",
     message: `${bloated.length} session files >50 MB (${totalMB} MB total). Largest: ${top.project} (${top.sizeMB.toFixed(0)} MB)`,
-    fix: "Run: arcana clean --aggressive",
+    fix: "Run: arcana clean --claude-data --aggressive",
   };
 }
 
 function checkAuxiliaryBloat(): DoctorCheck {
   const claudeDir = claudePath();
-  const dirs = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
   let totalMB = 0;
   const bloated: string[] = [];
 
-  for (const dirName of dirs) {
+  for (const dirName of CLAUDE_AUXILIARY_DIRS) {
     const dir = join(claudeDir, dirName);
     if (!existsSync(dir)) continue;
     const sizeMB = getDirSize(dir) / (1024 * 1024);
@@ -350,7 +349,7 @@ function checkAuxiliaryBloat(): DoctorCheck {
     name: "Auxiliary data",
     status: "warn",
     message: `${totalMB.toFixed(0)} MB in temp directories${bloated.length > 0 ? `. Bloated: ${bloated.join(", ")}` : ""}`,
-    fix: "Run: arcana clean",
+    fix: "Run: arcana clean --claude-data",
   };
 }
 
