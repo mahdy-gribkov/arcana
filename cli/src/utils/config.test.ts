@@ -34,12 +34,8 @@ vi.mock("./atomic.js", () => ({
     mockFs.writeFileSync(path, content);
   },
 }));
-vi.mock("./ui.js", () => ({
-  ui: {
-    warn: (s: string) => s,
-    bold: (s: string) => s,
-    dim: (s: string) => s,
-  },
+vi.mock("./ui.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./ui.js")>()),
 }));
 
 beforeEach(async () => {

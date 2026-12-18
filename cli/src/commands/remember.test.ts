@@ -8,14 +8,8 @@ const mockMemory = vi.hoisted(() => ({
 }));
 
 vi.mock("../utils/memory.js", () => mockMemory);
-vi.mock("../utils/ui.js", () => ({
-  ui: {
-    bold: (s: string) => s,
-    dim: (s: string) => s,
-    success: (s: string) => s,
-    warn: (s: string) => s,
-  },
-  banner: () => {},
+vi.mock("../utils/ui.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/ui.js")>()),
 }));
 
 import { rememberCommand, recallCommand, forgetCommand } from "./remember.js";

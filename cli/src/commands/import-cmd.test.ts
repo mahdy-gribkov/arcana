@@ -134,7 +134,7 @@ describe("importCommand", () => {
 
     await expect(importCommand("missing.json", {})).rejects.toThrow("process.exit");
     expect(processExitSpy).toHaveBeenCalledWith(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("File not found"));
+    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("file not found"));
   });
 
   it("invalid manifest format exits with error", async () => {

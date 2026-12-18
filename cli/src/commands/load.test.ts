@@ -60,14 +60,8 @@ describe("loadCommand", () => {
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => testInstallDir),
     }));
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        bold: (s: string) => s,
-        dim: (s: string) => s,
-        success: (s: string) => s,
-        warn: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
     }));
     vi.doMock("../utils/atomic.js", () => ({
       atomicWriteSync: vi.fn((path: string, content: string) => {
@@ -181,7 +175,7 @@ describe("loadCommand", () => {
     await loadCommand(["ok-skill"], { append: true });
 
     const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
-    expect(output).toContain("[OK]");
+    expect(output).toContain("\u2713");
     expect(output).toContain("ok-skill");
   });
 
@@ -193,8 +187,8 @@ describe("loadCommand", () => {
     await loadCommand(["real-skill", "fake-skill"], { append: true });
 
     const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
-    expect(output).toContain("[OK]");
-    expect(output).toContain("[!!]");
+    expect(output).toContain("\u2713");
+    expect(output).toContain("!");
     expect(output).toContain("fake-skill");
     expect(output).toContain("not found");
   });

@@ -18,15 +18,6 @@ describe("installCommand JSON mode", () => {
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as never);
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -34,7 +25,8 @@ describe("installCommand JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -52,10 +44,6 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("../utils/validate.js", () => ({
@@ -115,15 +103,6 @@ describe("installCommand JSON mode", () => {
   it("JSON mode skips already-installed skill (not force)", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -131,7 +110,8 @@ describe("installCommand JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -149,10 +129,6 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("../utils/validate.js", () => ({
@@ -195,15 +171,6 @@ describe("installCommand JSON mode", () => {
   it("preInstallScan blocks on critical issues", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -211,7 +178,8 @@ describe("installCommand JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -229,10 +197,6 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("../utils/validate.js", () => ({
@@ -294,15 +258,6 @@ describe("installCommand JSON mode", () => {
   it("JSON mode --all: installOneCore failure records error message", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -310,7 +265,8 @@ describe("installCommand JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -335,10 +291,6 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({ defaultProvider: "fail-provider" })),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("../utils/validate.js", () => ({
@@ -386,15 +338,6 @@ describe("installCommand JSON mode", () => {
   it("JSON mode --all: already installed skill gets skipped", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -402,7 +345,8 @@ describe("installCommand JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -427,10 +371,6 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({ defaultProvider: "all-provider" })),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("../utils/validate.js", () => ({
@@ -466,15 +406,6 @@ describe("installCommand JSON mode", () => {
   it("JSON mode single-provider: catch block when validateSlug + installOneCore both fail (line 346)", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -482,7 +413,8 @@ describe("installCommand JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -500,10 +432,6 @@ describe("installCommand JSON mode", () => {
 
     vi.doMock("../utils/config.js", () => ({
       loadConfig: vi.fn(() => ({ defaultProvider: "test-provider" })),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     // Make validateSlug throw to hit the catch block at line 345-346

@@ -14,9 +14,8 @@ describe("search command", () => {
 
     mockProviders = [{ search: vi.fn(() => Promise.resolve([])), clearCache: vi.fn() }];
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       table: vi.fn(),
@@ -103,9 +102,8 @@ describe("search command", () => {
       { name: "plain-skill", description: "Plain skill", source: "arcana", tags: [] },
     ]);
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       table: vi.fn(),

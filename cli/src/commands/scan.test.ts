@@ -18,15 +18,8 @@ describe("scanCommand", () => {
       scanSkillContentFull: vi.fn(() => ({ issues: [], suppressed: [] })),
       formatScanResults: vi.fn(() => ""),
     }));
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        bold: (s: string) => s,
-        dim: (s: string) => s,
-        error: (s: string) => s,
-        success: (s: string) => s,
-        warn: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
     }));
   });
 

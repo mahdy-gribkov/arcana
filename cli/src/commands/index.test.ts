@@ -28,13 +28,8 @@ describe("indexCommand", () => {
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => testInstallDir),
     }));
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        bold: (s: string) => s,
-        dim: (s: string) => s,
-        success: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
     }));
     vi.doMock("../utils/atomic.js", () => ({
       atomicWriteSync: vi.fn((path: string, content: string) => {

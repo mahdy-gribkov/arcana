@@ -34,15 +34,6 @@ describe("createCommand", () => {
       atomicWriteSync: mockAtomicWriteSync,
     }));
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),
@@ -54,10 +45,6 @@ describe("createCommand", () => {
 
     vi.doMock("../utils/fs.js", () => ({
       getSkillDir: vi.fn((name: string) => `/fake/skills/${name}`),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     const mod = await import("./create.js");
@@ -133,15 +120,6 @@ describe("createCommand", () => {
 
     vi.doMock("../utils/atomic.js", () => ({ atomicWriteSync: vi.fn() }));
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),
@@ -153,10 +131,6 @@ describe("createCommand", () => {
 
     vi.doMock("../utils/fs.js", () => ({
       getSkillDir: vi.fn((name: string) => `/fake/skills/${name}`),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     const mod = await import("./create.js");

@@ -33,14 +33,8 @@ const mockFs = vi.hoisted(() => ({
 vi.mock("../utils/installed.js", () => mockInstalled);
 vi.mock("../utils/project-context.js", () => mockContext);
 vi.mock("../utils/fs.js", () => mockFs);
-vi.mock("../utils/ui.js", () => ({
-  ui: {
-    bold: (s: string) => s,
-    dim: (s: string) => s,
-    success: (s: string) => s,
-    warn: (s: string) => s,
-  },
-  banner: () => {},
+vi.mock("../utils/ui.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/ui.js")>()),
 }));
 vi.mock("../utils/atomic.js", () => ({
   atomicWriteSync: vi.fn(),

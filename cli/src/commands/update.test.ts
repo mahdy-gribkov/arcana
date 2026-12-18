@@ -29,14 +29,8 @@ describe("updateCommand", () => {
       search: vi.fn(async () => []),
     };
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        bold: (s: string) => s,
-        dim: (s: string) => s,
-        error: (s: string) => s,
-        success: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -104,9 +98,8 @@ describe("updateCommand", () => {
   it("returns empty result when install dir missing (JSON)", async () => {
     vi.resetModules();
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), succeed: vi.fn(), fail: vi.fn(), info: vi.fn() })),
       noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), succeed: vi.fn(), fail: vi.fn(), info: vi.fn() })),
     }));
@@ -201,9 +194,8 @@ describe("updateCommand", () => {
       search: vi.fn(async () => []),
     };
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -255,9 +247,8 @@ describe("updateCommand", () => {
   it("reports invalid slug error (JSON)", async () => {
     vi.resetModules();
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -311,9 +302,8 @@ describe("updateCommand", () => {
   it("reports skill not installed (JSON)", async () => {
     vi.resetModules();
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -376,9 +366,8 @@ describe("updateCommand", () => {
       search: vi.fn(async () => []),
     };
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -444,9 +433,8 @@ describe("updateCommand", () => {
       search: vi.fn(async () => []),
     };
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -506,9 +494,8 @@ describe("updateCommand", () => {
       search: vi.fn(async () => []),
     };
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
@@ -569,9 +556,8 @@ describe("updateCommand", () => {
       search: vi.fn(async () => []),
     };
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { bold: (s: string) => s, dim: (s: string) => s, error: (s: string) => s, success: (s: string) => s },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({
         start: vi.fn(),
         stop: vi.fn(),
