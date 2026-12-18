@@ -134,7 +134,7 @@ describe("verifyCommand", () => {
     verifyCommand(["my-skill"], { json: true });
 
     const out = parseJson(String(consoleLogSpy.mock.calls[0]![0]));
-    expect(out.summary.stale).toBe(1);
+    expect(out.summary?.stale).toBe(1);
     expect(out.hint).toContain("arcana lock");
   });
 
@@ -193,14 +193,14 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
 
     expect(output).toHaveProperty("results");
     expect(output).toHaveProperty("summary");
     expect(output.results).toHaveLength(3);
-    expect(output.results[0]).toEqual({ skill: "alpha", status: "ok" });
-    expect(output.results[1]).toEqual({ skill: "beta", status: "modified" });
-    expect(output.results[2]).toEqual({ skill: "gamma", status: "missing" });
+    expect(output.results?.[0]).toEqual({ skill: "alpha", status: "ok" });
+    expect(output.results?.[1]).toEqual({ skill: "beta", status: "modified" });
+    expect(output.results?.[2]).toEqual({ skill: "gamma", status: "missing" });
     expect(output.summary).toEqual({ total: 3, ok: 1, modified: 1, stale: 0, missing: 1 });
 
     // Should exit 1 because there's a modified skill
@@ -223,7 +223,7 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.error).toBe("Specify a skill name or use --all");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
@@ -279,7 +279,7 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.results).toHaveLength(0);
     expect(output.summary).toMatchObject({ total: 0, ok: 0, modified: 0, missing: 0 });
   });
@@ -303,9 +303,9 @@ describe("verifyCommand", () => {
     });
 
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.results).toHaveLength(1);
-    expect(output.results[0]).toEqual({ skill: "skill-a", status: "ok" });
+    expect(output.results?.[0]).toEqual({ skill: "skill-a", status: "ok" });
     expect(output.summary).toMatchObject({ total: 1, ok: 1, modified: 0, missing: 0 });
   });
   it("JSON mode rejects a skill that is not installed instead of reporting it", async () => {

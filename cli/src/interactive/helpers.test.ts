@@ -6,7 +6,9 @@ vi.mock("@clack/prompts", () => ({ cancel, isCancel: () => cancelled }));
 const clearProviderCache = vi.fn();
 vi.mock("../registry.js", () => ({ clearProviderCache }));
 
-const { handleCancel, truncate, buildMenuOptions } = await import("./helpers.js");
+const helpers = await import("./helpers.js");
+const handleCancel: typeof helpers.handleCancel = helpers.handleCancel;
+const { truncate, buildMenuOptions } = helpers;
 
 describe("interactive helpers", () => {
   beforeEach(() => {

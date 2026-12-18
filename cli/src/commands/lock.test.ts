@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi, type Mock, type MockIn
 import { parseJson } from "../testing/json.js";
 
 describe("lockCommand", () => {
-  let lockCommand: (opts: Record<string, unknown>) => Promise<void>;
+  let lockCommand: typeof import("./lock.js").lockCommand;
   let consoleLogSpy: MockInstance;
   let processExitSpy: MockInstance;
   let mockWriteLockfile: Mock;
@@ -91,7 +91,7 @@ describe("lockCommand", () => {
     processExitSpy.mockRestore();
   });
 
-  it("generate mode writes lockfile", async () => {
+  it("generate mode writes lockfile", () => {
     // installDir exists, has one skill dir with one file
     mockReaddirSync
       .mockReturnValueOnce(["my-skill"]) // installDir listing
@@ -100,7 +100,7 @@ describe("lockCommand", () => {
       .mockReturnValueOnce(makeDirStat()) // my-skill is a dir
       .mockReturnValueOnce(makeFileStat()); // SKILL.md is a file
 
-    await lockCommand({});
+    lockCommand({});
 
     expect(mockWriteLockfile).toHaveBeenCalledTimes(1);
     const entries = mockWriteLockfile.mock.calls[0]![0] as { skill: string; hash: string; version: string }[];
@@ -108,15 +108,15 @@ describe("lockCommand", () => {
     expect(entries[0]).toMatchObject({ skill: "my-skill", hash: "abc123", version: "1.0.0" });
   });
 
-  it("generate mode with empty install dir", async () => {
+  it("generate mode with empty install dir", () => {
     mockExistsSync.mockReturnValue(false);
 
-    await lockCommand({});
+    lockCommand({});
 
     expect(mockWriteLockfile).toHaveBeenCalledWith([]);
   });
 
-  it("generate mode JSON output", async () => {
+  it("generate mode JSON output", () => {
     mockReaddirSync
       .mockReturnValueOnce(["skill-a", "skill-b"])
       .mockReturnValueOnce(["SKILL.md"])
@@ -127,7 +127,7 @@ describe("lockCommand", () => {
       .mockReturnValueOnce(makeFileStat()) // skill-a/SKILL.md
       .mockReturnValueOnce(makeFileStat()); // skill-b/SKILL.md
 
-    await lockCommand({ json: true });
+    lockCommand({ json: true });
 
     expect(mockWriteLockfile).toHaveBeenCalledTimes(1);
     const output = consoleLogSpy.mock.calls.find((c: unknown[]) => {
@@ -139,12 +139,12 @@ describe("lockCommand", () => {
       }
     });
     expect(output).toBeDefined();
-    const parsed = parseJson(output[0]);
+    const parsed = parseJson(output?.[0]);
     expect(parsed).toMatchObject({ action: "generate", entries: 2 });
     expect(parsed.path).toBe("~/.arcana/arcana-lock.json");
   });
 
-  it("--ci mode with valid lockfile", async () => {
+  it("--ci mode with valid lockfile", () => {
     mockReadLockfile.mockReturnValue([
       { skill: "my-skill", version: "1.0.0", hash: "abc123", source: "test", installedAt: "2024-01-01" },
     ]);
@@ -155,12 +155,12 @@ describe("lockCommand", () => {
       .mockReturnValueOnce(makeDirStat()) // my-skill is a dir
       .mockReturnValueOnce(makeFileStat()); // SKILL.md is a file
 
-    await lockCommand({ ci: true });
+    lockCommand({ ci: true });
 
     expect(processExitSpy).not.toHaveBeenCalled();
   });
 
-  it("--ci mode with mismatched hash exits 1", async () => {
+  it("--ci mode with mismatched hash exits 1", () => {
     mockReadLockfile.mockReturnValue([
       { skill: "my-skill", version: "1.0.0", hash: "old-hash-different", source: "test", installedAt: "2024-01-01" },
     ]);
@@ -171,21 +171,21 @@ describe("lockCommand", () => {
       .mockReturnValueOnce(makeDirStat()) // my-skill is a dir
       .mockReturnValueOnce(makeFileStat()); // SKILL.md is a file
 
-    await lockCommand({ ci: true });
+    lockCommand({ ci: true });
 
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("--ci mode with missing lockfile exits 1", async () => {
+  it("--ci mode with missing lockfile exits 1", () => {
     mockReadLockfile.mockReturnValue([]);
     mockExistsSync.mockReturnValue(false);
 
-    await lockCommand({ ci: true });
+    lockCommand({ ci: true });
 
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("CI mode JSON with valid state", async () => {
+  it("CI mode JSON with valid state", () => {
     mockReadLockfile.mockReturnValue([
       { skill: "my-skill", version: "1.0.0", hash: "abc123", source: "test", installedAt: "2024-01-01" },
     ]);
@@ -196,22 +196,22 @@ describe("lockCommand", () => {
       .mockReturnValueOnce(makeDirStat()) // my-skill is a dir
       .mockReturnValueOnce(makeFileStat()); // SKILL.md is a file
 
-    await lockCommand({ ci: true, json: true });
+    lockCommand({ ci: true, json: true });
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
         const p = parseJson(c[0]);
-        return p.action === "ci";
+        return Object.is(p.action, "ci");
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output).toMatchObject({ action: "ci", valid: true, mismatches: [], missing: [], extra: [] });
   });
 
-  it("CI mode JSON with missing skills", async () => {
+  it("CI mode JSON with missing skills", () => {
     mockReadLockfile.mockReturnValue([
       { skill: "skill-a", version: "1.0.0", hash: "abc123", source: "test", installedAt: "2024-01-01" },
       { skill: "skill-b", version: "1.0.0", hash: "def456", source: "test", installedAt: "2024-01-01" },
@@ -219,25 +219,25 @@ describe("lockCommand", () => {
     // installDir exists but has no skill directories
     mockReaddirSync.mockReturnValueOnce([]);
 
-    await lockCommand({ ci: true, json: true });
+    lockCommand({ ci: true, json: true });
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
         const p = parseJson(c[0]);
-        return p.action === "ci";
+        return Object.is(p.action, "ci");
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.valid).toBe(false);
     expect(output.missing).toContain("skill-a");
     expect(output.missing).toContain("skill-b");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("CI mode JSON with extra skills", async () => {
+  it("CI mode JSON with extra skills", () => {
     mockReadLockfile.mockReturnValue([
       { skill: "skill-a", version: "1.0.0", hash: "abc123", source: "test", installedAt: "2024-01-01" },
     ]);
@@ -250,39 +250,39 @@ describe("lockCommand", () => {
       .mockReturnValueOnce(makeDirStat()) // skill-c is a dir
       .mockReturnValueOnce(makeFileStat()); // skill-a/SKILL.md is a file
 
-    await lockCommand({ ci: true, json: true });
+    lockCommand({ ci: true, json: true });
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
         const p = parseJson(c[0]);
-        return p.action === "ci";
+        return Object.is(p.action, "ci");
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.valid).toBe(false);
     expect(output.extra).toContain("skill-c");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("CI mode JSON with no lockfile file", async () => {
+  it("CI mode JSON with no lockfile file", () => {
     mockReadLockfile.mockReturnValue([]);
     mockExistsSync.mockReturnValue(false);
 
-    await lockCommand({ ci: true, json: true });
+    lockCommand({ ci: true, json: true });
 
     const jsonCall = consoleLogSpy.mock.calls.find((c: unknown[]) => {
       try {
         const p = parseJson(c[0]);
-        return p.action === "ci" || p.error;
+        return Object.is(p.action, "ci") || p.error;
       } catch {
         return false;
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.valid).toBe(false);
     expect(output.error).toBe("No lockfile found");
     expect(processExitSpy).toHaveBeenCalledWith(1);

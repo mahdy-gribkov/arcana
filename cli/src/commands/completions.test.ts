@@ -62,7 +62,7 @@ describe("completionsCommand", () => {
     completionsCommand("bash", { json: true });
 
     expect(consoleLogSpy).toHaveBeenCalledTimes(1);
-    const parsed = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const parsed = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(parsed).toHaveProperty("shell", "bash");
     expect(parsed).toHaveProperty("script");
     expect(parsed.script).toContain("-F _arcana_completions arcana");

@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach, type MockedObject } from "vitest";
 
 // Mock modules at top level
@@ -5,25 +6,24 @@ vi.mock("node:os", () => ({
   homedir: vi.fn(() => "/tmp/test-home"),
 }));
 
-vi.mock("node:fs", () => ({
-  existsSync: vi.fn(),
-  mkdirSync: vi.fn(),
-  readFileSync: vi.fn(),
-  statSync: vi.fn(),
-  unlinkSync: vi.fn(),
+const fsMock = vi.hoisted(() => ({
+  existsSync: vi.fn<(path: string) => boolean>(),
+  mkdirSync: vi.fn<(path: string, options?: { recursive?: boolean }) => void>(),
+  readFileSync: vi.fn<(path: string, encoding?: string) => string>(),
+  statSync: vi.fn<(path: string) => Partial<Stats>>(),
+  unlinkSync: vi.fn<(path: string) => void>(),
 }));
+vi.mock("node:fs", () => fsMock);
 
 vi.mock("./atomic.js", () => ({
   atomicWriteSync: vi.fn(),
 }));
 
 describe("cache", () => {
-  let mockFs: MockedObject<typeof import("node:fs")>;
   let mockAtomic: MockedObject<typeof import("./atomic.js")>;
 
   beforeEach(async () => {
     vi.resetModules();
-    mockFs = vi.mocked(await import("node:fs"));
     mockAtomic = vi.mocked(await import("./atomic.js"));
   });
 
@@ -34,11 +34,11 @@ describe("cache", () => {
 
   describe("readCache", () => {
     it("should return null when file does not exist", async () => {
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
       const { readCache } = await import("./cache.js");
       const result = readCache("test-key");
       expect(result).toBeNull();
-      expect(mockFs.existsSync).toHaveBeenCalledWith(expect.stringContaining("test-key.json"));
+      expect(fsMock.existsSync).toHaveBeenCalledWith(expect.stringContaining("test-key.json"));
     });
 
     it("should return null when cache is expired", async () => {
@@ -46,8 +46,8 @@ describe("cache", () => {
       const now = Date.now();
       vi.setSystemTime(now);
 
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.statSync.mockReturnValue({
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.statSync.mockReturnValue({
         mtimeMs: now - 2 * 60 * 60 * 1000, // 2 hours ago
       });
 
@@ -63,11 +63,11 @@ describe("cache", () => {
       vi.setSystemTime(now);
 
       const testData = { foo: "bar", count: 42 };
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.statSync.mockReturnValue({
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.statSync.mockReturnValue({
         mtimeMs: now - 30 * 60 * 1000, // 30 minutes ago
       });
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(testData));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(testData));
 
       const { readCache } = await import("./cache.js");
       const result = readCache("test-key", 60 * 60 * 1000); // 1 hour TTL
@@ -81,12 +81,12 @@ describe("cache", () => {
       vi.setSystemTime(now);
 
       const testData = { data: "test" };
-      mockFs.existsSync.mockReturnValue(true);
+      fsMock.existsSync.mockReturnValue(true);
       // 23 hours ago should still be valid with 24h TTL
-      mockFs.statSync.mockReturnValue({
+      fsMock.statSync.mockReturnValue({
         mtimeMs: now - 23 * 60 * 60 * 1000,
       });
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(testData));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(testData));
 
       const { readCache } = await import("./cache.js");
       const result = readCache("test-key");
@@ -99,12 +99,12 @@ describe("cache", () => {
       const now = Date.now();
       vi.setSystemTime(now);
 
-      mockFs.existsSync.mockReturnValue(true);
+      fsMock.existsSync.mockReturnValue(true);
       // 25 hours ago should be expired with 24h TTL
-      mockFs.statSync.mockReturnValue({
+      fsMock.statSync.mockReturnValue({
         mtimeMs: now - 25 * 60 * 60 * 1000,
       });
-      mockFs.readFileSync.mockReturnValue(JSON.stringify({ data: "stale" }));
+      fsMock.readFileSync.mockReturnValue(JSON.stringify({ data: "stale" }));
 
       const { readCache } = await import("./cache.js");
       const result = readCache("test-key");
@@ -118,8 +118,8 @@ describe("cache", () => {
     });
 
     it("should return null on read error", async () => {
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.statSync.mockImplementation(() => {
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.statSync.mockImplementation(() => {
         throw new Error("Read error");
       });
 
@@ -134,9 +134,9 @@ describe("cache", () => {
       const now = Date.now();
       vi.setSystemTime(now);
 
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.statSync.mockReturnValue({ mtimeMs: now - 1000 });
-      mockFs.readFileSync.mockReturnValue("not valid json");
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.statSync.mockReturnValue({ mtimeMs: now - 1000 });
+      fsMock.readFileSync.mockReturnValue("not valid json");
 
       const { readCache } = await import("./cache.js");
       const result = readCache("test-key");
@@ -155,9 +155,9 @@ describe("cache", () => {
         null: null,
         bool: true,
       };
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.statSync.mockReturnValue({ mtimeMs: now - 1000 });
-      mockFs.readFileSync.mockReturnValue(JSON.stringify(testData));
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.statSync.mockReturnValue({ mtimeMs: now - 1000 });
+      fsMock.readFileSync.mockReturnValue(JSON.stringify(testData));
 
       const { readCache } = await import("./cache.js");
       const result = readCache("test-key");
@@ -168,16 +168,16 @@ describe("cache", () => {
 
   describe("writeCache", () => {
     it("should create cache directory if not exists", async () => {
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
       const { writeCache } = await import("./cache.js");
 
       writeCache("test-key", { data: "test" });
 
-      expect(mockFs.mkdirSync).toHaveBeenCalledWith(expect.stringContaining("cache"), { recursive: true, mode: 0o700 });
+      expect(fsMock.mkdirSync).toHaveBeenCalledWith(expect.stringContaining("cache"), { recursive: true, mode: 0o700 });
     });
 
     it("should write JSON via atomicWriteSync", async () => {
-      mockFs.existsSync.mockReturnValue(true);
+      fsMock.existsSync.mockReturnValue(true);
       const testData = { foo: "bar", count: 42 };
 
       const { writeCache } = await import("./cache.js");
@@ -190,7 +190,7 @@ describe("cache", () => {
     });
 
     it("should handle complex data types", async () => {
-      mockFs.existsSync.mockReturnValue(true);
+      fsMock.existsSync.mockReturnValue(true);
       const testData = {
         array: [1, 2, 3],
         nested: { a: { b: { c: "deep" } } },
@@ -206,7 +206,7 @@ describe("cache", () => {
     });
 
     it("should not throw on write error", async () => {
-      mockFs.existsSync.mockReturnValue(true);
+      fsMock.existsSync.mockReturnValue(true);
       mockAtomic.atomicWriteSync.mockImplementation(() => {
         throw new Error("Disk full");
       });
@@ -216,8 +216,8 @@ describe("cache", () => {
     });
 
     it("should not throw on mkdir error", async () => {
-      mockFs.existsSync.mockReturnValue(false);
-      mockFs.mkdirSync.mockImplementation(() => {
+      fsMock.existsSync.mockReturnValue(false);
+      fsMock.mkdirSync.mockImplementation(() => {
         throw new Error("Permission denied");
       });
 
@@ -228,26 +228,26 @@ describe("cache", () => {
 
   describe("clearCacheFile", () => {
     it("should delete file if exists", async () => {
-      mockFs.existsSync.mockReturnValue(true);
+      fsMock.existsSync.mockReturnValue(true);
       const { clearCacheFile } = await import("./cache.js");
 
       clearCacheFile("test-key");
 
-      expect(mockFs.unlinkSync).toHaveBeenCalledWith(expect.stringContaining("test-key.json"));
+      expect(fsMock.unlinkSync).toHaveBeenCalledWith(expect.stringContaining("test-key.json"));
     });
 
     it("should do nothing if file does not exist", async () => {
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
       const { clearCacheFile } = await import("./cache.js");
 
       clearCacheFile("test-key");
 
-      expect(mockFs.unlinkSync).not.toHaveBeenCalled();
+      expect(fsMock.unlinkSync).not.toHaveBeenCalled();
     });
 
     it("should not throw on delete error", async () => {
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.unlinkSync.mockImplementation(() => {
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.unlinkSync.mockImplementation(() => {
         throw new Error("Permission denied");
       });
 

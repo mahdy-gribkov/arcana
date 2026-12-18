@@ -218,7 +218,7 @@ describe("importCommand", () => {
     expect(jsonCall).toBeDefined();
     const output = parseJson(jsonCall![0]);
     expect(output.failed).toContain("bad skill!");
-    expect(output.errors["bad skill!"]).toBe("Invalid skill name");
+    expect(output.errors?.["bad skill!"]).toBe("Invalid skill name");
   });
 
   it("--json: install failure (provider.fetch throws) appears in failed+errors", async () => {
@@ -245,7 +245,7 @@ describe("importCommand", () => {
     expect(jsonCall).toBeDefined();
     const output = parseJson(jsonCall![0]);
     expect(output.failed).toContain("fail-skill");
-    expect(output.errors["fail-skill"]).toBe("Network timeout");
+    expect(output.errors?.["fail-skill"]).toBe("Network timeout");
   });
 
   it("--json: skill already installed without --force appears in skipped", async () => {

@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock, type MockedObject } from "vitest";
 import { parseJson } from "../testing/json.js";
 
@@ -30,24 +31,23 @@ vi.mock("../utils/ui.js", async (importOriginal) => ({
   suggest: vi.fn(),
 }));
 
-vi.mock("node:fs", () => ({
-  existsSync: vi.fn(),
-  readdirSync: vi.fn(() => []),
-  readFileSync: vi.fn(),
-  statSync: vi.fn(),
-  openSync: vi.fn(),
-  readSync: vi.fn(),
-  closeSync: vi.fn(),
+const fsMock = vi.hoisted(() => ({
+  existsSync: vi.fn<(path: string) => boolean>(),
+  readdirSync: vi.fn<(path: string) => string[]>(() => []),
+  readFileSync: vi.fn<(path: string, encoding?: string) => string>(),
+  statSync: vi.fn<(path: string) => Partial<Stats>>(),
+  openSync: vi.fn<(path: string, flags: string) => number>(),
+  readSync: vi.fn<(fd: number, buffer: Buffer, offset: number, length: number, position: number) => number>(),
+  closeSync: vi.fn<(fd: number) => void>(),
 }));
+vi.mock("node:fs", () => fsMock);
 
 describe("doctor", () => {
-  let mockFs: MockedObject<typeof import("node:fs")>;
   let mockChildProcess: typeof import("node:child_process");
   let mockFsUtils: MockedObject<typeof import("../utils/fs.js")>;
 
   beforeEach(async () => {
     vi.resetModules();
-    mockFs = vi.mocked(await import("node:fs"));
     mockChildProcess = await import("node:child_process");
     (mockChildProcess.spawnSync as unknown as Mock).mockReturnValue({ status: 1, stdout: "" });
     mockFsUtils = vi.mocked(await import("../utils/fs.js"));
@@ -84,9 +84,9 @@ describe("doctor", () => {
     });
 
     it("should pass install dir check when dir exists with skills", async () => {
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockReturnValue(["skill1", "skill2"]);
-      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.readdirSync.mockReturnValue(["skill1", "skill2"]);
+      fsMock.statSync.mockReturnValue({ isDirectory: () => true });
 
       const { runDoctorChecks } = await import("./doctor.js");
       const checks = runDoctorChecks();
@@ -97,7 +97,7 @@ describe("doctor", () => {
     });
 
     it("should warn when install dir is missing", async () => {
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
 
       const { runDoctorChecks } = await import("./doctor.js");
       const checks = runDoctorChecks();
@@ -173,7 +173,7 @@ describe("doctor", () => {
     });
 
     it("should pass arcana config check with no config file", async () => {
-      mockFs.existsSync.mockImplementation((path: string) => {
+      fsMock.existsSync.mockImplementation((path: string) => {
         if (path.includes("config.json")) return false;
         return true;
       });
@@ -187,11 +187,11 @@ describe("doctor", () => {
     });
 
     it("should fail arcana config check with invalid JSON", async () => {
-      mockFs.existsSync.mockImplementation((path: string) => {
+      fsMock.existsSync.mockImplementation((path: string) => {
         if (path.includes("config.json")) return true;
         return false;
       });
-      mockFs.readFileSync.mockReturnValue("not valid json");
+      fsMock.readFileSync.mockReturnValue("not valid json");
 
       const { runDoctorChecks } = await import("./doctor.js");
       const checks = runDoctorChecks();
@@ -203,11 +203,11 @@ describe("doctor", () => {
     });
 
     it("should pass skill validity check when all skills valid", async () => {
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockReturnValue(["skill1", "skill2"]);
-      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
-      mockFs.openSync.mockReturnValue(3);
-      mockFs.readSync.mockImplementation((_fd: number, buf: Buffer) => {
+      fsMock.existsSync.mockReturnValue(true);
+      fsMock.readdirSync.mockReturnValue(["skill1", "skill2"]);
+      fsMock.statSync.mockReturnValue({ isDirectory: () => true });
+      fsMock.openSync.mockReturnValue(3);
+      fsMock.readSync.mockImplementation((_fd: number, buf: Buffer) => {
         buf.write("---\n", 0);
         return 4;
       });
@@ -221,12 +221,12 @@ describe("doctor", () => {
     });
 
     it("should warn when skills have missing SKILL.md", async () => {
-      mockFs.existsSync.mockImplementation((path: string) => {
+      fsMock.existsSync.mockImplementation((path: string) => {
         if (path.includes("SKILL.md")) return false;
         return true;
       });
-      mockFs.readdirSync.mockReturnValue(["skill1"]);
-      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
+      fsMock.readdirSync.mockReturnValue(["skill1"]);
+      fsMock.statSync.mockReturnValue({ isDirectory: () => true });
 
       const { runDoctorChecks } = await import("./doctor.js");
       const checks = runDoctorChecks();
@@ -238,9 +238,9 @@ describe("doctor", () => {
     });
 
     it("never turns a folder name with shell characters into a runnable fix", async () => {
-      mockFs.existsSync.mockImplementation((path: string) => !path.includes("SKILL.md"));
-      mockFs.readdirSync.mockReturnValue(["x;touch pwned"]);
-      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
+      fsMock.existsSync.mockImplementation((path: string) => !path.includes("SKILL.md"));
+      fsMock.readdirSync.mockReturnValue(["x;touch pwned"]);
+      fsMock.statSync.mockReturnValue({ isDirectory: () => true });
 
       const { runDoctorChecks } = await import("./doctor.js");
       const validityCheck = runDoctorChecks().find((c) => c.name === "Skill health");
@@ -257,7 +257,7 @@ describe("doctor", () => {
         output.push(msg);
       });
 
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
       gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
@@ -266,14 +266,14 @@ describe("doctor", () => {
       const jsonOutput = parseJson(output.join("\n"));
       expect(jsonOutput).toHaveProperty("checks");
       expect(Array.isArray(jsonOutput.checks)).toBe(true);
-      expect(jsonOutput.checks.length).toBeGreaterThan(0);
-      expect(jsonOutput.checks[0]).toHaveProperty("name");
-      expect(jsonOutput.checks[0]).toHaveProperty("status");
-      expect(jsonOutput.checks[0]).toHaveProperty("message");
+      expect(jsonOutput.checks?.length).toBeGreaterThan(0);
+      expect(jsonOutput.checks?.[0]).toHaveProperty("name");
+      expect(jsonOutput.checks?.[0]).toHaveProperty("status");
+      expect(jsonOutput.checks?.[0]).toHaveProperty("message");
     });
 
     it("should not throw in human mode", async () => {
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
       gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
@@ -281,7 +281,7 @@ describe("doctor", () => {
     });
 
     it("never prints the banner (only bare arcana and --help do)", async () => {
-      mockFs.existsSync.mockReturnValue(false);
+      fsMock.existsSync.mockReturnValue(false);
       gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const log = vi.spyOn(console, "log").mockImplementation(() => {});

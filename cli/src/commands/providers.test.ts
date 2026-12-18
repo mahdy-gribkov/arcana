@@ -62,17 +62,17 @@ describe("providers command", () => {
     const { providersCommand } = await import("./providers.js");
     await providersCommand({ json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.providers).toHaveLength(2);
-    expect(output.providers[0]).toMatchObject({ name: "arcana", default: true });
-    expect(output.providers[1]).toMatchObject({ name: "custom/repo", default: false });
+    expect(output.providers?.[0]).toMatchObject({ name: "arcana", default: true });
+    expect(output.providers?.[1]).toMatchObject({ name: "custom/repo", default: false });
   });
 
   it("remove default provider 'arcana' fails", async () => {
     const { providersCommand } = await import("./providers.js");
     await expect(providersCommand({ json: true, remove: "arcana" })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.error).toContain("Cannot remove");
   });
 
@@ -81,7 +81,7 @@ describe("providers command", () => {
     await providersCommand({ json: true, remove: "custom" });
 
     expect(mockRemoveProvider).toHaveBeenCalledWith("custom");
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toMatchObject({ action: "remove", provider: "custom", success: true });
   });
 
@@ -91,7 +91,7 @@ describe("providers command", () => {
 
     expect(mockHttpGet).toHaveBeenCalled();
     expect(mockAddProvider).toHaveBeenCalled();
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toMatchObject({ action: "add", success: true });
   });
 
@@ -108,7 +108,7 @@ describe("providers command", () => {
 
     expect(mockHttpGet).toHaveBeenCalledTimes(2);
     expect(mockAddProvider).toHaveBeenCalled();
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toMatchObject({ action: "add", provider: "user/repo", success: true });
   });
 
@@ -128,7 +128,7 @@ describe("providers command", () => {
       }
     });
     expect(jsonCall).toBeDefined();
-    const output = parseJson(jsonCall[0]);
+    const output = parseJson(jsonCall?.[0]);
     expect(output.error).toContain("Could not find marketplace.json");
   });
 
@@ -139,7 +139,7 @@ describe("providers command", () => {
     await providersCommand({ json: true, remove: "nonexistent" });
 
     expect(mockRemoveProvider).toHaveBeenCalledWith("nonexistent");
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toMatchObject({ action: "remove", provider: "nonexistent", success: false });
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;

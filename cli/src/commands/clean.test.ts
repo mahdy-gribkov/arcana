@@ -67,7 +67,7 @@ describe("cleanCommand", () => {
   it("deletes Arcana's cache with --yes", async () => {
     const cacheDir = writeCache("a.json", "b.json");
     const out = await run({ yes: true });
-    expect(out.removedCacheFiles.sort()).toEqual(["a.json", "b.json"]);
+    expect(out.removedCacheFiles?.toSorted()).toEqual(["a.json", "b.json"]);
     expect(out.actions).toBe(2);
     expect(existsSync(join(cacheDir, "a.json"))).toBe(false);
   });

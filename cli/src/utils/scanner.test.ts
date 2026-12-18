@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { scanSkillContent, scanSkillContentFull, hasCriticalIssues, formatScanResults } from "./scanner.js";
+import {
+  scanSkillContent,
+  scanSkillContentFull,
+  hasCriticalIssues,
+  formatScanResults,
+  type ScanIssue,
+} from "./scanner.js";
 import { glyph } from "./ui.js";
 
 describe("scanSkillContent", () => {
@@ -624,7 +630,7 @@ describe("scanSkillContentFull", () => {
     const result = scanSkillContentFull(content);
     // Suppressed should be sorted: critical first, then high
     for (let i = 1; i < result.suppressed.length; i++) {
-      const order = { critical: 0, high: 1, medium: 2 } as Record<string, number>;
+      const order: Record<ScanIssue["level"], number> = { critical: 0, high: 1, medium: 2 };
       expect(order[result.suppressed[i]!.level]).toBeGreaterThanOrEqual(order[result.suppressed[i - 1]!.level]);
     }
   });

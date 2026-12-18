@@ -52,9 +52,9 @@ describe("checkConflicts", () => {
     const result = checkConflicts("eslint-flat", skill, "Flat config linter", context);
 
     expect(result).toHaveLength(1);
-    expect(result[0].type).toBe("skill-conflict");
-    expect(result[0].severity).toBe("block");
-    expect(result[0].message).toContain("eslint-legacy");
+    expect(result[0]?.type).toBe("skill-conflict");
+    expect(result[0]?.severity).toBe("block");
+    expect(result[0]?.message).toContain("eslint-legacy");
   });
 
   it("detects rule overlap with warn severity", () => {

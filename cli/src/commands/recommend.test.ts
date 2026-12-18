@@ -89,8 +89,8 @@ describe("recommendCommand", () => {
     });
     expect(output).toBeDefined();
     const parsed = parseJson(output![0]);
-    expect(parsed.project.type).toBe("Node.js");
-    expect(parsed.recommended.length).toBeGreaterThan(0);
+    expect(parsed.project?.type).toBe("Node.js");
+    expect(parsed.recommended?.length).toBeGreaterThan(0);
   });
 
   it("marks installed skills as skipped", async () => {
@@ -130,7 +130,7 @@ describe("recommendCommand", () => {
     });
     const parsed = parseJson(output![0]);
     expect(parsed.conflicts).toHaveLength(1);
-    expect(parsed.conflicts[0].skill).toBe("skill-b");
+    expect(parsed.conflicts?.[0]?.skill).toBe("skill-b");
   });
 
   it("exits with error when no skills available (JSON)", async () => {

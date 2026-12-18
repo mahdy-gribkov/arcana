@@ -67,7 +67,7 @@ describe("uninstallCommand - JSON mode", () => {
     const { uninstallCommand } = await import("./uninstall.js");
     await expect(uninstallCommand(["nonexistent"], { json: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toMatchObject({ uninstalled: "nonexistent", success: false, error: "Not installed" });
   });
 
@@ -80,7 +80,7 @@ describe("uninstallCommand - JSON mode", () => {
     await uninstallCommand(["test-skill"], { json: true });
 
     expect(mockRmSync).toHaveBeenCalled();
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toMatchObject({ uninstalled: "test-skill", success: true, version: "1.0.0" });
     expect(processExitSpy).not.toHaveBeenCalled();
   });
@@ -94,10 +94,10 @@ describe("uninstallCommand - JSON mode", () => {
     const { uninstallCommand } = await import("./uninstall.js");
     await expect(uninstallCommand(["skill-one", "skill-two"], { json: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.results).toHaveLength(2);
-    expect(output.results[0]).toMatchObject({ name: "skill-one", success: true });
-    expect(output.results[1]).toMatchObject({ name: "skill-two", success: false, error: "Not installed" });
+    expect(output.results?.[0]).toMatchObject({ name: "skill-one", success: true });
+    expect(output.results?.[1]).toMatchObject({ name: "skill-two", success: false, error: "Not installed" });
   });
 });
 

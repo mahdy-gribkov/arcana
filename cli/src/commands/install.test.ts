@@ -252,7 +252,7 @@ describe("installCommand JSON mode", () => {
 
     const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.errors).toBeDefined();
-    expect(output.errors[0]).toContain("Network down");
+    expect(output.errors?.[0]).toContain("Network down");
     expect(output.installed).toEqual([]);
   });
 
@@ -335,7 +335,7 @@ describe("installCommand JSON mode", () => {
     const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.failed).toContain("bad-skill");
     expect(output.failedErrors).toBeDefined();
-    expect(output.failedErrors["bad-skill"]).toBe("Install failed");
+    expect(output.failedErrors?.["bad-skill"]).toBe("Install failed");
   });
 
   it("JSON mode --all: already installed skill gets skipped", async () => {

@@ -36,7 +36,7 @@ describe("resetConfigToDefaults (doctor --fix on an invalid config)", () => {
 
     expect(readFileSync(join(home, "config.json.bak"), "utf-8")).toBe("{ not json");
     const written = parseJson(readFileSync(join(home, "config.json"), "utf-8"));
-    expect(written.providers.map((p: { name: string }) => p.name)).toEqual(["arcana", "anthropics"]);
+    expect(written.providers?.map((p) => p.name)).toEqual(["arcana", "anthropics"]);
     expect(statSync(join(home, "config.json")).mode & 0o777).toBe(0o600);
     expect(loadConfig().providers).toHaveLength(2);
     expect(readdirSync(home).filter((f) => f.endsWith(".tmp"))).toEqual([]);

@@ -362,8 +362,8 @@ describe("auditCommand", () => {
 
     const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.results).toBeDefined();
-    expect(output.results.length).toBe(2);
-    const names = output.results.map((r: { skill: string }) => r.skill);
+    expect(output.results?.length).toBe(2);
+    const names = output.results?.map((r) => r.skill);
     expect(names).toContain("skill-one");
     expect(names).toContain("skill-two");
   });
@@ -383,10 +383,10 @@ describe("auditCommand", () => {
 
     const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
     expect(output.results).toBeDefined();
-    expect(output.results.length).toBe(1);
-    expect(output.results[0].skill).toBe("my-skill");
-    expect(output.results[0].rating).toBeDefined();
-    expect(output.results[0].score).toBeGreaterThanOrEqual(0);
+    expect(output.results?.length).toBe(1);
+    expect(output.results?.[0]?.skill).toBe("my-skill");
+    expect(output.results?.[0]?.rating).toBeDefined();
+    expect(output.results?.[0]?.score).toBeGreaterThanOrEqual(0);
   });
 
   it("JSON mode no skill and no --all outputs error and exits", async () => {
@@ -421,11 +421,11 @@ describe("auditCommand", () => {
     auditCommand("nonexistent-skill", { json: true, source: base });
 
     const output = parseJson(consoleLogSpy.mock.calls[0]![0]);
-    expect(output.results.length).toBe(1);
-    expect(output.results[0].rating).toBe("WEAK");
-    expect(output.results[0].score).toBe(0);
-    expect(output.results[0].checks[0].name).toBe("Exists");
-    expect(output.results[0].checks[0].passed).toBe(false);
+    expect(output.results?.length).toBe(1);
+    expect(output.results?.[0]?.rating).toBe("WEAK");
+    expect(output.results?.[0]?.score).toBe(0);
+    expect(output.results?.[0]?.checks?.[0]?.name).toBe("Exists");
+    expect(output.results?.[0]?.checks?.[0]?.passed).toBe(false);
     expect(process.exitCode).toBe(1);
     process.exitCode = undefined;
   });

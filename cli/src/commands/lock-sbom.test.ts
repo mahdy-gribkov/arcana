@@ -82,11 +82,11 @@ describe("lock --sbom", () => {
     expect(doc.documentNamespace).toMatch(
       /^https:\/\/github\.com\/mahdy-gribkov\/arcana\/sbom\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
     );
-    expect(doc.creationInfo.created).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-    expect(doc.creationInfo.creators).toEqual([`Tool: arcana-${pkg.version}`]);
+    expect(doc.creationInfo?.created).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect(doc.creationInfo?.creators).toEqual([`Tool: arcana-${pkg.version}`]);
 
     // Element ids: SPDX syntax, unique, and the document describes every package.
-    const ids: string[] = doc.packages.map((p: { SPDXID: string }) => p.SPDXID);
+    const ids = doc.packages?.map((p) => p.SPDXID) ?? [];
     for (const id of ids) expect(id).toMatch(SPDX_ID);
     expect(new Set([doc.SPDXID, ...ids]).size).toBe(ids.length + 1);
     expect(doc.relationships).toEqual(
@@ -94,13 +94,8 @@ describe("lock --sbom", () => {
     );
 
     // A folder whose name is not a valid skill name is not listed.
-    expect(doc.packages.map((p: { name: string }) => p.name)).toEqual([
-      "local-only",
-      "my-skill",
-      "old-skill",
-      "third-party",
-    ]);
-    const [local, official, renamed, slug] = doc.packages;
+    expect(doc.packages?.map((p) => p.name)).toEqual(["local-only", "my-skill", "old-skill", "third-party"]);
+    const [local, official, renamed, slug] = doc.packages ?? [];
     expect(official).toMatchObject({
       name: "my-skill",
       versionInfo: "1.0.0",

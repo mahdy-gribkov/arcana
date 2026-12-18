@@ -49,7 +49,7 @@ describe("list command", () => {
     const { listCommand } = await import("./list.js");
     await listCommand({ installed: true, json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output).toEqual({ skills: [] });
   });
 
@@ -67,31 +67,31 @@ describe("list command", () => {
     const { listCommand } = await import("./list.js");
     await listCommand({ installed: true, json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.skills).toHaveLength(1);
-    expect(output.skills[0]).toMatchObject({ name: "skill-a", version: "1.0.0", source: "github" });
+    expect(output.skills?.[0]).toMatchObject({ name: "skill-a", version: "1.0.0", source: "github" });
   });
 
   it("provider list in JSON mode returns skills array", async () => {
-    mockProviders[0].list.mockResolvedValue([
+    mockProviders[0]?.list.mockResolvedValue([
       { name: "skill-x", version: "2.0.0", description: "Test skill X", source: "marketplace" },
     ]);
 
     const { listCommand } = await import("./list.js");
     await listCommand({ json: true });
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.skills).toHaveLength(1);
-    expect(output.skills[0]).toMatchObject({ name: "skill-x", version: "2.0.0", installed: false });
+    expect(output.skills?.[0]).toMatchObject({ name: "skill-x", version: "2.0.0", installed: false });
   });
 
   it("provider error in JSON mode returns error and exits", async () => {
-    mockProviders[0].list.mockRejectedValue(new Error("Network failure"));
+    mockProviders[0]?.list.mockRejectedValue(new Error("Network failure"));
 
     const { listCommand } = await import("./list.js");
     await expect(listCommand({ json: true })).rejects.toThrow("process.exit");
 
-    const output = parseJson(consoleLogSpy.mock.calls[0][0]);
+    const output = parseJson(consoleLogSpy.mock.calls[0]?.[0]);
     expect(output.error).toBe("Network failure");
   });
 
@@ -99,6 +99,6 @@ describe("list command", () => {
     const { listCommand } = await import("./list.js");
     await listCommand({ json: true, cache: false });
 
-    expect(mockProviders[0].clearCache).toHaveBeenCalled();
+    expect(mockProviders[0]?.clearCache).toHaveBeenCalled();
   });
 });

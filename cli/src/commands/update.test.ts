@@ -161,7 +161,7 @@ describe("updateCommand", () => {
     expect(parsed.dryRun).toBe(true);
     expect(parsed.wouldUpdate).toBeInstanceOf(Array);
     // skill-a has remote 2.0.0 vs local 1.0.0
-    expect(parsed.wouldUpdate.some((u: { name: string }) => u.name === "skill-a")).toBe(true);
+    expect(parsed.wouldUpdate?.some((u) => Object.is(u.name, "skill-a"))).toBe(true);
   });
 
   it("updates a single skill (JSON)", async () => {
