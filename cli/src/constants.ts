@@ -4,13 +4,9 @@ export const MAIN_LOG_MAX_AGE_DAYS = 30;
 export const STALE_PROJECT_DAYS = 90;
 /** Claude Code scratch folders under ~/.claude that `clean --claude-data` purges and `doctor` sizes. */
 export const CLAUDE_AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
-export const PRUNE_DEFAULT_DAYS = 14;
-export const PRUNE_SIZE_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10 MB
-export const PRUNE_KEEP_NEWEST = 3;
 
 // Skill size warnings
 export const LARGE_SKILL_KB_THRESHOLD = 50;
-export const CONTEXT_WINDOW_TOKENS = 200_000;
 
 // Progressive disclosure
 export const INDEX_FILENAME = "_index.md";
@@ -50,15 +46,6 @@ export const RETIRED_REPO_SLUGS: readonly string[] = ["medy-gribkov/arcana"];
 export const SKILL_NAME_REGEX = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Agent Skills spec limit for SKILL.md; detail beyond it belongs in references/. */
 export const SKILL_MAX_LINES = 500;
-export const JACCARD_THRESHOLD = 0.5;
 
 // Cache
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-// Diagnostics thresholds
-export const MEMORY_MAX_LINES = 200;
-export const AGENT_BLOAT_PERCENT = 70;
-export const DISK_WARN_BYTES = 1 * 1024 * 1024 * 1024; // 1 GB
-
-// Display
-export const DESCRIPTION_TRUNCATION = 50;

@@ -4,7 +4,7 @@ import { atomicWriteSync } from "./atomic.js";
 import { randomBytes } from "node:crypto";
 import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
-export interface Memory {
+interface Memory {
   id: string;
   content: string;
   tags: string[];

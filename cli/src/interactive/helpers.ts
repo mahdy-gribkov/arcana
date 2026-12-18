@@ -4,7 +4,7 @@ import { clearProviderCache } from "../registry.js";
 import { ui } from "../utils/ui.js";
 import { skillTokenEstimate } from "../utils/tokens.js";
 
-export function cancelAndExit(): never {
+function cancelAndExit(): never {
   clearProviderCache();
   p.cancel("Goodbye.");
   process.exit(0);

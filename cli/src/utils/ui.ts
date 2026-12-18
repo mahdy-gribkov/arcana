@@ -4,7 +4,7 @@ import ora, { type Ora } from "ora";
 /** The one tagline: README, banner.svg, the root help and package.json `description` start with it. */
 export const TAGLINE = "Context intelligence for AI coding agents";
 
-export type ColorLevel = 0 | 1 | 2 | 3;
+type ColorLevel = 0 | 1 | 2 | 3;
 
 /**
  * The one color switch (L-brand-terminal.md "Color detection"), first match wins:
@@ -37,7 +37,7 @@ const ERROR: Tone = { hex: "#E7A9C4", ansi256: 218, basic: "red" };
 
 type Paint = (text: string) => string;
 
-export interface Palette {
+interface Palette {
   /** Lime: the banner mark, spinner frames, the success glyph. Never the only copy of a word. */
   brand: Paint;
   /** Lilac: the tool label, a skill or command name. */

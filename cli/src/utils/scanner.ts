@@ -385,7 +385,7 @@ function buildBadScopeSet(lines: string[]): Set<number> {
 // Scanner
 // ---------------------------------------------------------------------------
 
-export interface ScanOptions {
+interface ScanOptions {
   /** When true, scan all lines including BAD/DON'T blocks (no scope filtering). */
   strict?: boolean;
 }
@@ -396,7 +396,7 @@ export interface ScanOptions {
  * By default, findings inside BAD/DON'T example blocks are suppressed.
  * Use strict mode to scan everything.
  */
-export interface ScanResult {
+interface ScanResult {
   issues: ScanIssue[];
   suppressed: ScanIssue[];
 }

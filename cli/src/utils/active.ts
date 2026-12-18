@@ -14,9 +14,6 @@ export function activeFilePath(projectDir: string): string {
   return join(projectDir, PROJECT_OUTPUT_DIR, ACTIVE_FILENAME);
 }
 
-/** The path as config files reference it, relative to the project root. */
-export const ACTIVE_FILE_REF = `${PROJECT_OUTPUT_DIR}/${ACTIVE_FILENAME}`;
-
 /** Write the project's active file from a curation result. Returns its path. */
 export function writeActiveFile(projectDir: string, result: CurationResult): string {
   const parts: string[] = [

@@ -2,7 +2,7 @@ import https from "node:https";
 
 const agent = new https.Agent({ keepAlive: true, maxSockets: 10 });
 
-export interface HttpResponse {
+interface HttpResponse {
   body: string;
   statusCode: number;
   headers: Record<string, string | string[] | undefined>;

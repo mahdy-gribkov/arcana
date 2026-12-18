@@ -1,5 +1,5 @@
 // Re-export compression engine and load all rules
-export { compress, compressionStats, registerRule } from "./engine.js";
+export { compress, compressionStats } from "./engine.js";
 
 // Load built-in rules (side-effect imports).
 // Static imports register every rule when this module loads.

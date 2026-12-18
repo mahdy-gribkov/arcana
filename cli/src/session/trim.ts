@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { ensureArcanaDir } from "../utils/paths.js";
 
-export interface TrimResult {
+interface TrimResult {
   originalLines: number;
   trimmedLines: number;
   originalBytes: number;

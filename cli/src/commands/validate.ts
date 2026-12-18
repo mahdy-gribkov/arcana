@@ -7,6 +7,7 @@ import { atomicWriteSync } from "../utils/atomic.js";
 import { ui, glyph, printError, printJson } from "../utils/ui.js";
 import { scanSkillContent } from "../utils/scanner.js";
 import type { ValidationResult } from "../types.js";
+import type { CrossValidationIssue } from "../utils/quality.js";
 
 export async function validateCommand(
   skill: string | undefined,
@@ -118,7 +119,7 @@ export async function validateCommand(
   }
 
   // Cross-validation (when --cross is set)
-  let crossIssues: import("../utils/quality.js").CrossValidationIssue[] = [];
+  let crossIssues: CrossValidationIssue[] = [];
   if (opts.cross) {
     const { crossValidate } = await import("../utils/quality.js");
     const marketplacePaths = opts.source

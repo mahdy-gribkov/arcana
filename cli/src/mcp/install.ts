@@ -4,7 +4,7 @@ import { atomicWriteSync } from "../utils/atomic.js";
 import { getServerDef, type McpServerDef } from "./registry.js";
 import { claudeJsonPath } from "../utils/paths.js";
 
-export type McpTool = "claude" | "cursor";
+type McpTool = "claude" | "cursor";
 
 type JsonObject = Record<string, unknown>;
 
@@ -67,7 +67,7 @@ function serverEntry(def: McpServerDef, tool: McpTool): JsonObject {
   return entry;
 }
 
-export interface McpInstallResult {
+interface McpInstallResult {
   installed: boolean;
   path: string;
   error?: string;

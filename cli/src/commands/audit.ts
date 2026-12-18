@@ -7,7 +7,7 @@ import { ui, glyph, printError, printJson } from "../utils/ui.js";
 import { SKILL_MAX_LINES } from "../constants.js";
 import { rateScore, toPercent, type QualityRating } from "../utils/score-scale.js";
 
-export interface AuditResult {
+interface AuditResult {
   skill: string;
   rating: QualityRating;
   /** Percent of AUDIT_MAX_POINTS, 0 to 100. */

@@ -155,4 +155,4 @@ export async function skillDetailFlow(
   }
 }
 
-export { doInstall, doUninstall };
+export { doUninstall };

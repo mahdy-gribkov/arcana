@@ -6,7 +6,7 @@ import type { SkillFrontmatter, ValidationResult } from "../types.js";
 
 const FM_DELIMITER = "---";
 export const MIN_DESC_LENGTH = 80;
-export const MAX_DESC_LENGTH = 1024;
+const MAX_DESC_LENGTH = 1024;
 const USE_WHEN_REGEX = /\buse (?:this skill )?when\b/i;
 
 /** Agent Skills spec fields plus the Claude Code extensions. */
@@ -43,13 +43,13 @@ export function extractFrontmatter(content: string): { raw: string; body: string
   return { raw, body };
 }
 
-export type FrontmatterParse = { ok: true; fields: Record<string, unknown> } | { ok: false; error: string };
+type FrontmatterParse = { ok: true; fields: Record<string, unknown> } | { ok: false; error: string };
 
 /**
  * Parses frontmatter as strict YAML. Agents load SKILL.md with a real YAML parser, so anything a
  * lenient line-matcher accepts but YAML rejects (an unquoted "Use when: ...") loads with no fields.
  */
-export function parseFrontmatterYaml(raw: string): FrontmatterParse {
+function parseFrontmatterYaml(raw: string): FrontmatterParse {
   const doc = parseDocument(raw, { prettyErrors: false, uniqueKeys: true });
   const firstError = doc.errors[0];
   if (firstError) return { ok: false, error: firstError.message.split("\n")[0] ?? firstError.message };
