@@ -1,3 +1,5 @@
+import { CLI_VERSION } from "./constants.js";
+
 export interface CommandOption {
   flags: string;
   description: string;
@@ -241,16 +243,20 @@ export const COMMANDS: CommandDef[] = [
     handler: "forgetCommand",
   },
   {
-    command: "mcp <action> [name]",
-    description: "Manage MCP servers (list, install, remove, status)",
+    command: "mcp",
+    description: "Serve the bundled skills to your agent as an MCP server (stdio)",
     group: "Context",
     options: [
-      { flags: "-t, --tool <name>", description: "Target tool: claude or cursor (default: claude)" },
-      { flags: "-j, --json", description: "Output as JSON" },
+      {
+        flags: "--skills-dir <path>",
+        description: "Serve the skills in this folder instead of the bundled ones (skill authoring and tests)",
+      },
     ],
-    details:
-      "Actions:\n  list              Show available MCP servers\n  install <name>    Install an MCP server\n  remove <name>     Remove an MCP server\n  status            Show configured MCP servers",
-    examples: ["arcana mcp list", "arcana mcp install context7", "arcana mcp status"],
+    details: `Agents start this command themselves; it reads JSON-RPC on stdin and writes only protocol on stdout.\nTools: list_skills, search_skills, get_skill, get_skill_file, recommend_skills (all read-only, offline).\nAlso serves the MCP Skills extension (skills/list, skills/get, skill:// resources).\nClient config: command npx, args ["-y", "@sporesec/arcana@${CLI_VERSION}", "mcp"].`,
+    examples: [
+      `claude mcp add arcana -- npx -y @sporesec/arcana@${CLI_VERSION} mcp`,
+      "arcana mcp --skills-dir ./skills",
+    ],
     module: "./commands/mcp.js",
     handler: "mcpCommand",
   },
