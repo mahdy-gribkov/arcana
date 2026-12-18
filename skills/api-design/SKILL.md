@@ -1,6 +1,9 @@
 ---
 name: api-design
 description: "Designs and reviews HTTP APIs: REST resource naming, methods and status codes, RFC 9457 problem details, cursor and offset pagination, filtering and sorting, versioning and deprecation headers, idempotency keys, rate limiting, OpenAPI 3.1 specs, and GraphQL schemas with DataLoader and subscriptions. Use when designing a new endpoint or schema, reviewing an API for consistency, choosing an error, pagination or versioning format, writing or linting an OpenAPI spec, or fixing GraphQL N+1 resolvers. Not for login, tokens or sessions (oauth-auth), database schema or query tuning (database-design), or a vulnerability review (security-review)."
+metadata:
+  tags: api rest graphql
+  companions: security-review
 ---
 
 # API design

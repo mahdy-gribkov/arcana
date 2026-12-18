@@ -1,6 +1,9 @@
 ---
 name: ci-cd-pipelines
 description: "Writes, reviews and speeds up CI/CD pipelines in GitHub Actions and GitLab CI: workflow structure, least-privilege permissions and pinned actions, matrices, dependency and Docker layer caching, artifacts, reusable workflows and composite actions, environments with protected secrets, OIDC to cloud providers, releases and npm trusted publishing, deployment strategies, and branch protection checks. Use when creating or fixing a workflow file, a build is slow or flaky in CI, setting up deployment or release automation, hardening workflow security, or configuring required status checks. Not for writing the Dockerfile itself (docker-kubernetes), local git hooks (git-workflow) or the tests a pipeline runs (testing, go-dev)."
+metadata:
+  tags: ci-cd github-actions devops
+  companions: docker-kubernetes
 ---
 
 # CI/CD pipelines

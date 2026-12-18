@@ -1,7 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { extractFrontmatter, parseFrontmatter } from "./frontmatter.js";
+import { extractFrontmatter, parseFrontmatter, readSkillRelations } from "./frontmatter.js";
 import type { MarketplaceData, MarketplacePlugin } from "../types.js";
+
+/** A marketplace entry source that is the repository root: one plugin that serves every skill folder. */
+const WHOLE_REPO_SOURCES = new Set(["./", "."]);
+/** A marketplace entry source for one skill folder. */
+const PER_SKILL_SOURCE = /^\.\/skills\/([^/]+)\/?$/;
 
 export interface CrossValidationIssue {
   level: "error" | "warning";
@@ -31,12 +36,12 @@ export function jaccardSimilarity(a: string, b: string): number {
 }
 
 /**
- * Validate companion references in marketplace plugins.
- * Every companion must reference an existing plugin name.
+ * Validate companion references in marketplace plugins. Every companion must name an existing
+ * plugin, or one of `known` (the skill folders) when given.
  */
-export function validateCompanions(plugins: MarketplacePlugin[]): CrossValidationIssue[] {
+export function validateCompanions(plugins: MarketplacePlugin[], known?: ReadonlySet<string>): CrossValidationIssue[] {
   const issues: CrossValidationIssue[] = [];
-  const names = new Set(plugins.map((p) => p.name));
+  const names = known ?? new Set(plugins.map((p) => p.name));
 
   for (const plugin of plugins) {
     for (const companion of plugin.metadata?.arcana?.companions ?? []) {
@@ -114,8 +119,9 @@ function licenceIssues(skillDir: string, skill: string): CrossValidationIssue[] 
 }
 
 /**
- * Cross-validate skill directories against marketplace.json.
- * Checks: orphans, companions, description drift, licence, versions, near-duplicates.
+ * Cross-validate skill directories against marketplace.json, in either layout: one plugin at the
+ * repository root that serves skills/ (Arcana since 6.0), or one entry per skill folder.
+ * Checks: orphans, companions and conflicts, description drift, licence, versions, near-duplicates.
  */
 export function crossValidate(skillsDir: string, marketplacePath: string): CrossValidationIssue[] {
   const issues: CrossValidationIssue[] = [];
@@ -133,9 +139,6 @@ export function crossValidate(skillsDir: string, marketplacePath: string): Cross
     });
     return issues;
   }
-
-  const pluginNames = new Set(marketplace.plugins.map((p) => p.name));
-  const pluginMap = new Map(marketplace.plugins.map((p) => [p.name, p]));
 
   // Get skill directories
   let skillDirs: string[];
@@ -158,10 +161,18 @@ export function crossValidate(skillsDir: string, marketplacePath: string): Cross
   }
 
   const dirNames = new Set(skillDirs);
+  // A plugin at the repository root ("./") serves every folder under skills/; one per skill names it.
+  const wholeRepo = marketplace.plugins.some((p) => WHOLE_REPO_SOURCES.has(p.source));
+  const perSkill = new Map(
+    marketplace.plugins.flatMap((p) => {
+      const name = PER_SKILL_SOURCE.exec(p.source)?.[1];
+      return name ? [[name, p] as const] : [];
+    }),
+  );
 
-  // 1. Orphan directories (dir exists, no marketplace entry)
+  // 1. Orphan directories (dir exists, no marketplace entry serves it)
   for (const dir of skillDirs) {
-    if (!pluginNames.has(dir)) {
+    if (!wholeRepo && !perSkill.has(dir)) {
       issues.push({
         level: "error",
         category: "orphan",
@@ -172,7 +183,7 @@ export function crossValidate(skillsDir: string, marketplacePath: string): Cross
   }
 
   // 2. Orphan entries (marketplace entry, no dir)
-  for (const name of pluginNames) {
+  for (const name of perSkill.keys()) {
     if (!dirNames.has(name)) {
       issues.push({
         level: "error",
@@ -183,12 +194,33 @@ export function crossValidate(skillsDir: string, marketplacePath: string): Cross
     }
   }
 
-  // 3. Companion validation
-  issues.push(...validateCompanions(marketplace.plugins));
+  // 3. Companion and conflict references: entry metadata.arcana and SKILL.md metadata name existing skills
+  issues.push(...validateCompanions([...perSkill.values()], dirNames));
+  for (const dir of skillDirs) {
+    const skillMd = join(skillsDir, dir, "SKILL.md");
+    const extracted = existsSync(skillMd) ? extractFrontmatter(readFileSync(skillMd, "utf-8")) : null;
+    if (!extracted) continue;
+    const relations = readSkillRelations(extracted.raw);
+    for (const [kind, names] of [
+      ["Companion", relations.companions],
+      ["Conflict", relations.conflicts],
+    ] as const) {
+      for (const name of names) {
+        if (!dirNames.has(name)) {
+          issues.push({
+            level: "error",
+            category: "companion",
+            skill: dir,
+            detail: `${kind} "${name}" in SKILL.md metadata is not a skill in this repository`,
+          });
+        }
+      }
+    }
+  }
 
   // 4. Description drift (SKILL.md frontmatter vs marketplace.json)
   for (const dir of skillDirs) {
-    const plugin = pluginMap.get(dir);
+    const plugin = perSkill.get(dir);
     if (!plugin) continue;
 
     const skillMd = join(skillsDir, dir, "SKILL.md");
@@ -225,7 +257,12 @@ export function crossValidate(skillsDir: string, marketplacePath: string): Cross
   }
 
   // 7. Near-duplicate descriptions across skills
-  const descriptions = marketplace.plugins.map((p) => ({ name: p.name, desc: p.description }));
+  const descriptions = skillDirs.flatMap((dir) => {
+    const skillMd = join(skillsDir, dir, "SKILL.md");
+    const extracted = existsSync(skillMd) ? extractFrontmatter(readFileSync(skillMd, "utf-8")) : null;
+    const desc = extracted ? parseFrontmatter(extracted.raw)?.description : undefined;
+    return desc ? [{ name: dir, desc }] : [];
+  });
   for (let i = 0; i < descriptions.length; i++) {
     for (let j = i + 1; j < descriptions.length; j++) {
       const a = descriptions[i]!;

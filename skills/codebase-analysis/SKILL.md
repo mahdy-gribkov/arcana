@@ -1,6 +1,9 @@
 ---
 name: codebase-analysis
 description: "Analyzes a whole codebase systematically and writes an evidence-based report: structure and entry points, data flow from input to storage, logic, concurrency and error handling, dead code, health scores across eight domains (security, data, backend, external services, frontend, infrastructure, performance, quality), cross-domain risk chains and a prioritized remediation plan. Use when onboarding to an unfamiliar repository, auditing a codebase before production or an acquisition, assessing technical debt, or asked to map the architecture or find dead code across a project. Not for reviewing a single diff or pull request (ts-dev, go-dev), a focused vulnerability review (security-review) or a design note for a new change (design-doc)."
+metadata:
+  tags: code-review architecture
+  companions: security-review
 ---
 
 # Codebase analysis

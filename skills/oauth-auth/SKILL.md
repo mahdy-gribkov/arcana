@@ -1,6 +1,9 @@
 ---
 name: oauth-auth
 description: "Implements and reviews sign-in and session security: OAuth 2.0 authorization code flow with PKCE, OpenID Connect ID token validation, JWT signing and verification with jose, cookie sessions with __Host- cookies and CSRF defenses, refresh token rotation with reuse detection, password hashing with Argon2id, logout and revocation, and route guards. Use when adding login, SSO or social sign-in, choosing where to store tokens, reviewing session or token handling, configuring Auth.js or another auth library, or debugging an OAuth callback, a JWT verification error or a refresh loop. Not for a general vulnerability review (security-review), API key or rate limit design (api-design), or authorization rules inside business logic."
+metadata:
+  tags: security auth web
+  companions: security-review nextjs-16
 ---
 
 # OAuth, sessions and tokens

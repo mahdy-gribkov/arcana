@@ -2,6 +2,9 @@
 name: design-doc
 description: "Writes the design note a non-trivial change needs before code (problem, evidence, options weighed, decision and why, invariants, failure modes, observability, rollback) and, when the change spans apps, packages or services, builds a high-level design diagram or a step-by-step HLD with a defect-checked Excalidraw builder. Use when asked for a design note, design doc, technical spec, HLD, high-level design, architecture, component or flow diagram, or how should we build this, and before adding a new table, route, package, seam, third-party service, or a payment, auth or data-boundary change. Not for a screen or UI mockup, a bug report or GitHub issue, a code review (ts-dev, go-dev) or an audit of an existing codebase (codebase-analysis)."
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash(node "${CLAUDE_SKILL_DIR}/scripts/check-design-note.mjs" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py" *), Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/export_scene.py" *), Bash(python "${CLAUDE_SKILL_DIR}/scripts/build_hld.py" *), Bash(python "${CLAUDE_SKILL_DIR}/scripts/smooth_scene.py" *), Bash(python "${CLAUDE_SKILL_DIR}/scripts/export_scene.py" *)
+metadata:
+  tags: architecture design diagrams specs
+  companions: api-design database-design
 ---
 
 # Design doc

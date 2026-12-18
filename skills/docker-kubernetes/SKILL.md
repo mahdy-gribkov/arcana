@@ -1,6 +1,9 @@
 ---
 name: docker-kubernetes
 description: "Writes and reviews container builds and Kubernetes manifests: multi-stage Dockerfiles with small pinned base images, non-root users, layer caching and BuildKit secrets, .dockerignore, Docker Compose for local development, and Kubernetes Deployments, Services, Gateway API or Ingress routing, ConfigMaps and Secrets, probes, resources, autoscaling, disruption budgets, network policies and security contexts, plus Helm basics. Use when containerizing an app, reviewing a Dockerfile or compose file, writing or hardening Kubernetes YAML, tuning probes or autoscaling, or debugging a pod that crashes, restarts or never becomes ready. Not for CI pipeline files (ci-cd-pipelines), cloud account or Terraform setup, or application performance tuning (performance-optimization)."
+metadata:
+  tags: docker kubernetes devops
+  companions: ci-cd-pipelines
 ---
 
 # Docker and Kubernetes

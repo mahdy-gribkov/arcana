@@ -1,6 +1,8 @@
 ---
 name: performance-optimization
 description: "Finds and fixes measured web and backend performance problems: Core Web Vitals (LCP, INP, CLS), images and fonts, JavaScript bundle size and code splitting, HTTP and CDN caching, application caches, memory leaks in Node.js and the browser, and slow request paths. Use when a page is slow, a Lighthouse or field Web Vitals score is poor, a bundle is too big, an API endpoint is slow, a Node.js process grows in memory, or someone asks to profile or speed something up. Not for designing indexes or rewriting SQL (database-design), SEO tags (seo-meta) or game and GPU frame budgets."
+metadata:
+  tags: web node database
 ---
 
 # Performance optimization

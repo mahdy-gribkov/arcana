@@ -1,6 +1,9 @@
 ---
 name: security-review
 description: "Reviews code and configuration for security flaws and hardens web applications: broken access control and IDOR, injection (SQL, command, XSS, path traversal, SSRF), security misconfiguration, headers and CSP, CORS, secrets handling, supply chain and dependency scanning, file uploads, error handling that leaks or fails open, and security logging, mapped to the OWASP Top 10 2025. Use when reviewing a diff, file or service for vulnerabilities, hardening an app before launch, setting up security headers, CORS or secret scanning, or triaging a scanner finding. Not for designing login, tokens or sessions (oauth-auth), writing a bug bounty report about someone else's product (bugbounty-report), or general code style review (ts-dev, go-dev)."
+metadata:
+  tags: security web
+  companions: oauth-auth
 ---
 
 # Security review

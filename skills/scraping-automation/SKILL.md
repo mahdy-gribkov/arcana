@@ -1,6 +1,8 @@
 ---
 name: scraping-automation
 description: "Builds and fixes respectful web scrapers and browser automation with Playwright (and Puppeteer): checking for an API or feed first, robots.txt and terms, per-host rate limits and backoff, waiting on rendered content, resilient selectors with fallbacks, schema-validated extraction, pagination and infinite scroll, retries, caching and structured output. Use when writing or debugging a scraper, crawler or browser automation script, extracting data from pages that render with JavaScript, selectors break after a redesign, requests get 403 or 429 responses, or someone mentions Playwright, Puppeteer, scraping or crawling. Not for end-to-end tests of your own app (testing), cleaning data after it is collected, or bypassing logins, paywalls, CAPTCHAs or bot protection."
+metadata:
+  tags: scraping automation typescript python
 ---
 
 # Scraping and browser automation

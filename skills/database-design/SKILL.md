@@ -1,6 +1,9 @@
 ---
 name: database-design
 description: "Designs PostgreSQL and SQLite schemas and keeps queries fast and migrations safe: normalization and column types, primary and foreign keys, B-tree, partial, covering and GIN indexes, reading EXPLAIN ANALYZE, N+1 and unbounded queries, zero-downtime migrations, transactions, isolation levels and deadlocks, connection pooling, and ORM usage (Prisma, Drizzle, SQLAlchemy, GORM). Use when designing or changing a table, writing or reviewing a migration, a query is slow, choosing indexes, setting up pooling, or chasing N+1 queries, lock waits or deadlocks. Not for REST or GraphQL contracts (api-design), app-level caching (performance-optimization) or MySQL-specific tuning."
+metadata:
+  tags: database postgresql sqlite
+  companions: security-review
 ---
 
 # Database design
