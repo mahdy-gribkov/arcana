@@ -67,7 +67,7 @@ async function installOneInteractive(
       p.outro("Dry run complete.");
       return;
     }
-    p.cancel(check.reason!);
+    p.cancel(check.reason);
     process.exit(0);
   }
 

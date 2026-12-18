@@ -381,7 +381,7 @@ export function runDoctorChecks(): DoctorCheck[] {
   ];
 }
 
-export async function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}): Promise<void> {
+export function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}): void {
   /* v8 ignore start */
   if (!opts.json) {
     console.log(ui.bold("  Environment Health Check\n"));

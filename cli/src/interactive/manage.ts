@@ -102,7 +102,7 @@ async function installedCategoryList(
 
     if (picked === "__back") return;
 
-    const result = await skillDetailFlow(picked as string, allSkills, providerName);
+    const result = await skillDetailFlow(picked, allSkills, providerName);
     if (result === "menu") return;
   }
 }
@@ -116,7 +116,7 @@ async function bulkUninstall(installedNames: string[]): Promise<void> {
   });
   handleCancel(selected);
 
-  const names = selected as string[];
+  const names = selected;
   if (names.length === 0) return;
 
   const ok = await p.confirm({

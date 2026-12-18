@@ -17,10 +17,10 @@ export async function searchFlow(allSkills: SkillInfo[], providerName: string): 
 
     const provider = getProvider(providerName);
     const s = p.spinner();
-    s.start(`Searching "${query as string}"...`);
+    s.start(`Searching "${query}"...`);
     let results: SkillInfo[];
     try {
-      results = await provider.search(query as string);
+      results = await provider.search(query);
     } catch (err) {
       s.stop("Search failed");
       if (err instanceof Error) p.log.error(ui.dim(err.message));
@@ -63,7 +63,7 @@ async function searchResultsPicker(
     if (picked === "__search") return "search";
     if (picked === "__back") return "done";
 
-    const result = await skillDetailFlow(picked as string, allSkills, providerName);
+    const result = await skillDetailFlow(picked, allSkills, providerName);
     if (result === "menu") return "done";
   }
 }

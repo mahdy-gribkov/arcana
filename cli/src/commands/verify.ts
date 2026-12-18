@@ -25,7 +25,7 @@ function resolveSkills(skillNames: string[], all: boolean | undefined): { skills
   return { skills: skillNames };
 }
 
-export async function verifyCommand(skillNames: string[], opts: { all?: boolean; json?: boolean }): Promise<void> {
+export function verifyCommand(skillNames: string[], opts: { all?: boolean; json?: boolean }): void {
   const resolved = resolveSkills(skillNames, opts.all);
 
   if (opts.json) {

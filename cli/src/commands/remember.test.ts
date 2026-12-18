@@ -60,7 +60,7 @@ describe("rememberCommand", () => {
       throw new Error("process.exit");
     });
 
-    await expect(rememberCommand([""], { json: true })).rejects.toThrow("process.exit");
+    expect(() => rememberCommand([""], { json: true })).toThrow("process.exit");
     const output = JSON.parse(logOutput[0]!);
     expect(output.error).toContain("Provide content");
     mockExit.mockRestore();
@@ -105,7 +105,7 @@ describe("recallCommand", () => {
       throw new Error("process.exit");
     });
 
-    await expect(recallCommand([""], { json: true })).rejects.toThrow("process.exit");
+    expect(() => recallCommand([""], { json: true })).toThrow("process.exit");
     const output = JSON.parse(logOutput[0]!);
     expect(output.error).toContain("search query");
     mockExit.mockRestore();
@@ -160,7 +160,7 @@ describe("forgetCommand", () => {
       throw new Error("process.exit");
     });
 
-    await expect(forgetCommand("", { json: true })).rejects.toThrow("process.exit");
+    expect(() => forgetCommand("", { json: true })).toThrow("process.exit");
     mockExit.mockRestore();
   });
 

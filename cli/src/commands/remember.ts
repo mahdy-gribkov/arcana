@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import { addMemory, searchMemories, listMemories, removeMemory } from "../utils/memory.js";
 import { ui, glyph, printJson } from "../utils/ui.js";
 
-export async function rememberCommand(content: string[], opts: { tag?: string[]; json?: boolean }): Promise<void> {
+export function rememberCommand(content: string[], opts: { tag?: string[]; json?: boolean }): void {
   const text = content.join(" ").trim();
   if (!text) {
     if (opts.json) {
@@ -29,10 +29,10 @@ export async function rememberCommand(content: string[], opts: { tag?: string[];
   /* v8 ignore stop */
 }
 
-export async function recallCommand(
+export function recallCommand(
   query: string[],
   opts: { all?: boolean; project?: string; json?: boolean },
-): Promise<void> {
+): void {
   if (opts.all) {
     const memories = listMemories({ project: opts.project });
 
@@ -96,7 +96,7 @@ export async function recallCommand(
   /* v8 ignore stop */
 }
 
-export async function forgetCommand(id: string, opts: { json?: boolean }): Promise<void> {
+export function forgetCommand(id: string, opts: { json?: boolean }): void {
   if (!id) {
     if (opts.json) {
       printJson({ error: "Provide a memory ID to forget" });

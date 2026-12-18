@@ -6,7 +6,7 @@ import { atomicWriteSync } from "../utils/atomic.js";
 import { LOADED_FILENAME } from "../constants.js";
 import { ui, glyph, printError, printJson } from "../utils/ui.js";
 
-export async function loadCommand(skillNames: string[], opts: { json?: boolean; append?: boolean }): Promise<void> {
+export function loadCommand(skillNames: string[], opts: { json?: boolean; append?: boolean }): void {
   if (skillNames.length === 0) {
     if (opts.json) {
       printJson({ error: "Specify one or more skill names" });

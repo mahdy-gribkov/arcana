@@ -6,10 +6,10 @@ import { scanSkillContentFull, formatScanResults } from "../utils/scanner.js";
 import type { ScanIssue } from "../utils/scanner.js";
 import { ui, glyph, printError, printJson } from "../utils/ui.js";
 
-export async function scanCommand(
+export function scanCommand(
   skill: string | undefined,
   opts: { all?: boolean; json?: boolean; strict?: boolean; verbose?: boolean },
-): Promise<void> {
+): void {
   /* v8 ignore start */
   if (!opts.json) {
     console.log(ui.bold("  Security Scan") + (opts.strict ? ui.dim(" (strict mode)") : "") + "\n");

@@ -61,7 +61,7 @@ function parseEntry(plugin: unknown, releaseVersion: string | undefined): Market
   const p = plugin as Record<string, unknown>;
   if (typeof p.name !== "string" || typeof p.description !== "string") return null;
   if (p.version !== undefined && typeof p.version !== "string") return null;
-  const version = (p.version as string | undefined) ?? releaseVersion ?? "0.0.0";
+  const version = p.version ?? releaseVersion ?? "0.0.0";
   const author = (p.author as { name?: unknown } | undefined)?.name;
   const authorName = typeof author === "string" ? author : undefined;
 
@@ -245,7 +245,7 @@ export class GitHubProvider extends Provider {
         const contentUrl = `https://raw.githubusercontent.com/${this.owner}/${this.repo}/${this.branch}/${file.path}`;
         try {
           const { body: content } = await httpGet(contentUrl);
-          return { path: relativePath, content } as SkillFile;
+          return { path: relativePath, content };
         } catch (err) {
           throw new Error(
             `Failed to fetch file "${relativePath}" for skill "${skillName}": ${err instanceof Error ? err.message : String(err)}`,

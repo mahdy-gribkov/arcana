@@ -66,7 +66,7 @@ export function regenerateIndex(): number {
   return entries.length;
 }
 
-export async function indexCommand(opts: { json?: boolean }): Promise<void> {
+export function indexCommand(opts: { json?: boolean }): void {
   if (!opts.json) {
     console.log(ui.bold("  Skill Index\n"));
   }

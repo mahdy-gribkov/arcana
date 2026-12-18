@@ -52,7 +52,7 @@ export async function browseByCategory(allSkills: SkillInfo[], providerName: str
     handleCancel(category);
     if (category === "__back") return;
 
-    await categorySkillList(category as string, SKILL_CATEGORIES[category as string] ?? [], allSkills, providerName);
+    await categorySkillList(category, SKILL_CATEGORIES[category] ?? [], allSkills, providerName);
   }
 }
 
@@ -104,7 +104,7 @@ async function categorySkillList(
       continue;
     }
 
-    const result = await skillDetailFlow(picked as string, allSkills, providerName);
+    const result = await skillDetailFlow(picked, allSkills, providerName);
     if (result === "menu") return;
   }
 }

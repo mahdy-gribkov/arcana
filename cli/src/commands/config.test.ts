@@ -135,7 +135,7 @@ describe("config command", () => {
       throw new Error("exit");
     });
 
-    await expect(configCommand("reset", undefined, { json: true })).rejects.toThrow("exit");
+    expect(() => configCommand("reset", undefined, { json: true })).toThrow("exit");
 
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ action: "reset", success: false, error: "EACCES" }));
     expect(processExitSpy).toHaveBeenCalledWith(1);
@@ -187,7 +187,7 @@ describe("config command", () => {
       throw new Error(`exit ${code}`);
     }) as never);
 
-    await expect(configCommand("installDir", "relative/dir")).rejects.toThrow("exit 1");
+    expect(() => configCommand("installDir", "relative/dir")).toThrow("exit 1");
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
 });

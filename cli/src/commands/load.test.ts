@@ -73,14 +73,14 @@ describe("loadCommand", () => {
   it("exits with error when no skills specified", async () => {
     setupMocks();
     const { loadCommand } = await import("./load.js");
-    await expect(loadCommand([], {})).rejects.toThrow("process.exit");
+    expect(() => loadCommand([], {})).toThrow("process.exit");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
   it("shows error in JSON when no skills specified", async () => {
     setupMocks();
     const { loadCommand } = await import("./load.js");
-    await expect(loadCommand([], { json: true })).rejects.toThrow("process.exit");
+    expect(() => loadCommand([], { json: true })).toThrow("process.exit");
 
     const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
     expect(output).toHaveProperty("error");
@@ -89,7 +89,7 @@ describe("loadCommand", () => {
   it("shows usage hint when no skills specified (non-JSON)", async () => {
     setupMocks();
     const { loadCommand } = await import("./load.js");
-    await expect(loadCommand([], {})).rejects.toThrow("process.exit");
+    expect(() => loadCommand([], {})).toThrow("process.exit");
 
     const output = consoleErrorSpy.mock.calls.map((c) => c[0]).join("\n");
     expect(output).toContain("Specify one or more skill names");

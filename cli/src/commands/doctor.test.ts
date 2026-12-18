@@ -311,7 +311,7 @@ describe("doctor", () => {
       gitReturns(mockChildProcess, "Test User", "test@example.com");
 
       const { doctorCommand } = await import("./doctor.js");
-      await expect(doctorCommand({ json: false })).resolves.not.toThrow();
+      expect(() => doctorCommand({ json: false })).not.toThrow();
     });
 
     it("never prints the banner (only bare arcana and --help do)", async () => {

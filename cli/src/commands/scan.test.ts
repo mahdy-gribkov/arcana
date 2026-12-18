@@ -68,7 +68,7 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await expect(scanCommand(undefined, { json: true })).rejects.toThrow("process.exit");
+    expect(() => scanCommand(undefined, { json: true })).toThrow("process.exit");
 
     expect(consoleLogSpy).toHaveBeenCalledWith(JSON.stringify({ error: "Specify a skill name or use --all" }));
   });
@@ -111,7 +111,7 @@ describe("scanCommand", () => {
     }));
 
     const { scanCommand } = await import("./scan.js");
-    await expect(scanCommand("bad-skill", { json: true })).rejects.toThrow("process.exit");
+    expect(() => scanCommand("bad-skill", { json: true })).toThrow("process.exit");
 
     const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
     expect(output.summary.critical).toBe(1);

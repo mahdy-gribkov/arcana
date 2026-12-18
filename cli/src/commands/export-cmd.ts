@@ -13,7 +13,7 @@ interface SkillManifestEntry {
   description: string;
 }
 
-export async function exportCommand(opts: { json?: boolean; sbom?: boolean }): Promise<void> {
+export function exportCommand(opts: { json?: boolean; sbom?: boolean }): void {
   const dirs = listInstalledSkills();
 
   if (dirs.length === 0) {

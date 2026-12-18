@@ -12,6 +12,22 @@ interface Memory {
   created: string;
 }
 
+/** Parse boundary for memories.json: a malformed entry is dropped, never trusted. */
+function isMemory(value: unknown): value is Memory {
+  if (typeof value !== "object" || value === null) return false;
+  const m = new Map<string, unknown>(Object.entries(value));
+  const tags = m.get("tags");
+  const project = m.get("project");
+  return (
+    typeof m.get("id") === "string" &&
+    typeof m.get("content") === "string" &&
+    typeof m.get("created") === "string" &&
+    Array.isArray(tags) &&
+    tags.every((t) => typeof t === "string") &&
+    (project === undefined || typeof project === "string")
+  );
+}
+
 const MAX_MEMORIES = 200;
 
 function memoriesPath(): string {
@@ -22,8 +38,8 @@ function readMemories(): Memory[] {
   const p = memoriesPath();
   if (!existsSync(p)) return [];
   try {
-    const data = JSON.parse(readFileSync(p, "utf-8"));
-    return Array.isArray(data) ? data : [];
+    const data: unknown = JSON.parse(readFileSync(p, "utf-8"));
+    return Array.isArray(data) ? data.filter(isMemory) : [];
   } catch {
     return [];
   }

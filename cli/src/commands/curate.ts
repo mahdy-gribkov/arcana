@@ -29,7 +29,7 @@ export interface CurationResult {
 function resolveModelContext(model?: string): number {
   if (!model) return MODEL_CONTEXTS["default"]!;
   // Try exact match first, then prefix match
-  if (MODEL_CONTEXTS[model] !== undefined) return MODEL_CONTEXTS[model]!;
+  if (MODEL_CONTEXTS[model] !== undefined) return MODEL_CONTEXTS[model];
   const key = Object.keys(MODEL_CONTEXTS).find((k) => model.startsWith(k));
   return key ? MODEL_CONTEXTS[key]! : MODEL_CONTEXTS["default"]!;
 }
@@ -163,12 +163,12 @@ export function regenerateActive(opts?: { budgetPct?: number; model?: string }):
   return result;
 }
 
-export async function curateCommand(opts: {
+export function curateCommand(opts: {
   json?: boolean;
   budget?: number;
   model?: string;
   include?: string[];
-}): Promise<void> {
+}): void {
   /* v8 ignore start */
   if (!opts.json) {
     console.log(ui.bold("  Context Curation\n"));

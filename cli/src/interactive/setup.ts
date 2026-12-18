@@ -43,10 +43,10 @@ export async function quickSetup(allSkills: SkillInfo[], providerName: string): 
   });
   handleCancel(selected);
 
-  const toInstall = (selected as string[]).filter((s: string) => !isSkillInstalled(s));
+  const toInstall = selected.filter((s: string) => !isSkillInstalled(s));
   if (toInstall.length > 0) {
     await doBatchInstall(toInstall, providerName);
-  } else if ((selected as string[]).length > 0) {
+  } else if (selected.length > 0) {
     p.log.info("All selected skills are already installed.");
   }
 

@@ -40,6 +40,6 @@ export async function optimizeInteractive(): Promise<void> {
 
   if (action === "doctor") {
     const { doctorCommand } = await import("../commands/doctor.js");
-    await doctorCommand({ json: false });
+    doctorCommand({ json: false });
   }
 }

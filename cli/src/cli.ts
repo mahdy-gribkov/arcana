@@ -75,7 +75,7 @@ export function createCli(): Command {
     const after = [def.details, `Examples:\n${def.examples.map((e) => `  ${e}`).join("\n")}`].filter(Boolean);
     cmd.addHelpText("after", `\n${after.join("\n\n")}`);
     cmd.action(async (...args: unknown[]) => {
-      const mod = (await import(def.module)) as Record<string, (...a: unknown[]) => Promise<void>>;
+      const mod = (await import(def.module)) as Record<string, (...a: unknown[]) => void | Promise<void>>;
       // Commander passes: [positionalArgs..., opts, Command] — strip Command
       return mod[def.handler]!(...args.slice(0, -1));
     });

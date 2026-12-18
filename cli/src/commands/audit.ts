@@ -127,10 +127,10 @@ export function auditSkill(skillDir: string, skillName: string): AuditResult {
   return { skill: skillName, rating: rateScore(percent), score: percent, checks };
 }
 
-export async function auditCommand(
+export function auditCommand(
   skill: string | undefined,
   opts: { all?: boolean; json?: boolean; source?: string },
-): Promise<void> {
+): void {
   const baseDir = opts.source ? resolve(opts.source) : getInstallDir();
   if (!existsSync(baseDir)) {
     if (opts.json) {

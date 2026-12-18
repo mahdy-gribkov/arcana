@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import { configPath, loadConfig, resetConfigToDefaults, saveConfig } from "../utils/config.js";
 import { ui, table, printWarning, printError, printJson, printSuccess } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
@@ -6,11 +7,11 @@ import { clearProviderCache } from "../registry.js";
 const VALID_KEYS = ["defaultProvider", "installDir"] as const;
 type ConfigKey = (typeof VALID_KEYS)[number];
 
-export async function configCommand(
+export function configCommand(
   action: string | undefined,
   value: string | undefined,
   opts?: { json?: boolean },
-): Promise<void> {
+): void {
   // arcana config list (or no args)
   if (!action || action === "list") {
     const config = loadConfig();
@@ -130,7 +131,6 @@ export async function configCommand(
       console.log();
       process.exit(1);
     }
-    const { isAbsolute } = await import("node:path");
     if (!isAbsolute(value)) {
       printError(`installDir must be an absolute path, got "${value}"`);
       console.log();

@@ -115,7 +115,7 @@ registerRule({
         result.push(line);
       }
       // Keep FAILED markers
-      else if (/^FAILED/.test(trimmed)) {
+      else if (trimmed.startsWith("FAILED")) {
         result.push(line);
       }
       // Keep short test results section
@@ -141,14 +141,14 @@ registerRule({
     let underFail = false;
     for (const line of lines) {
       const trimmed = line.trim();
-      if (/^(ok|FAIL)(\s|$)/.test(trimmed) || /^--- FAIL/.test(trimmed)) {
+      if (/^(ok|FAIL)(\s|$)/.test(trimmed) || trimmed.startsWith("--- FAIL")) {
         result.push(line);
-        underFail = /^--- FAIL/.test(trimmed);
+        underFail = trimmed.startsWith("--- FAIL");
       } else if (underFail && /^\s+\S/.test(line) && !/^--- (PASS|SKIP)/.test(trimmed)) {
         result.push(line);
       } else {
         underFail = false;
-        if (/^\s+\S+_test\.go:\d+:/.test(line) || /^panic:/.test(trimmed) || /^\S+\.go:\d+/.test(trimmed)) {
+        if (/^\s+\S+_test\.go:\d+:/.test(line) || trimmed.startsWith("panic:") || /^\S+\.go:\d+/.test(trimmed)) {
           result.push(line);
         }
       }

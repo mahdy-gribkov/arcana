@@ -10,7 +10,8 @@ function cancelAndExit(): never {
   process.exit(0);
 }
 
-export function handleCancel(value: unknown): void {
+/** Exits on a clack cancel; afterwards the value is narrowed to the answer type. */
+export function handleCancel<T>(value: T): asserts value is Exclude<T, symbol> {
   if (p.isCancel(value)) cancelAndExit();
 }
 

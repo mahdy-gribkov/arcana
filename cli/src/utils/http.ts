@@ -182,7 +182,7 @@ function doGet(url: string, timeout: number, redirectCount = 0): Promise<HttpRes
         resolve({
           body: Buffer.concat(chunks).toString("utf-8"),
           statusCode: res.statusCode ?? 0,
-          headers: res.headers as Record<string, string | string[] | undefined>,
+          headers: res.headers,
         });
       });
     });

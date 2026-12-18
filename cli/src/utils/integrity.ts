@@ -13,6 +13,13 @@ export interface LockEntry {
   installedAt: string;
 }
 
+/** Parse boundary for arcana-lock.json: an entry missing a string field is dropped, never trusted. */
+function isLockEntry(value: unknown): value is LockEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const fields = new Map(Object.entries(value));
+  return ["skill", "version", "hash", "source", "installedAt"].every((k) => typeof fields.get(k) === "string");
+}
+
 export function computeHash(content: string): string {
   return createHash("sha256").update(content).digest("hex");
 }
@@ -53,9 +60,8 @@ function getLockfilePath(): string {
 export function readLockfile(): LockEntry[] {
   try {
     const raw = readFileSync(getLockfilePath(), "utf-8");
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isLockEntry) : [];
   } catch {
     return [];
   }

@@ -65,7 +65,7 @@ describe("verifyCommand", () => {
     setupMocks();
     const { verifyCommand } = await import("./verify.js");
 
-    await expect(verifyCommand([], {})).rejects.toThrow("process.exit");
+    expect(() => verifyCommand([], {})).toThrow("process.exit");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
@@ -96,7 +96,7 @@ describe("verifyCommand", () => {
     });
     const { verifyCommand } = await import("./verify.js");
 
-    await expect(verifyCommand(["missing-skill"], {})).rejects.toThrow("process.exit");
+    expect(() => verifyCommand(["missing-skill"], {})).toThrow("process.exit");
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
@@ -180,7 +180,7 @@ describe("verifyCommand", () => {
 
     const { verifyCommand } = await import("./verify.js");
 
-    await expect(verifyCommand([], { all: true, json: true })).rejects.toThrow("process.exit");
+    expect(() => verifyCommand([], { all: true, json: true })).toThrow("process.exit");
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
@@ -210,7 +210,7 @@ describe("verifyCommand", () => {
     setupMocks();
     const { verifyCommand } = await import("./verify.js");
 
-    await expect(verifyCommand([], { json: true })).rejects.toThrow("process.exit");
+    expect(() => verifyCommand([], { json: true })).toThrow("process.exit");
 
     const jsonCall = consoleLogSpy.mock.calls.find((call: unknown[]) => {
       try {
@@ -311,7 +311,7 @@ describe("verifyCommand", () => {
     setupMocks({ isSkillInstalled: () => false });
     const { verifyCommand } = await import("./verify.js");
 
-    await expect(verifyCommand(["nope"], { json: true })).rejects.toThrow("process.exit");
+    expect(() => verifyCommand(["nope"], { json: true })).toThrow("process.exit");
 
     const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
     expect(output).toEqual({ error: "Skill nope is not installed." });

@@ -1,6 +1,6 @@
 export async function parallelMap<T, R>(items: T[], fn: (item: T) => Promise<R>, concurrency: number): Promise<R[]> {
   if (items.length === 0) return [];
-  const results: R[] = new Array(items.length);
+  const results: R[] = [];
   let idx = 0;
   async function worker() {
     while (idx < items.length) {

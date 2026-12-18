@@ -104,7 +104,7 @@ export async function showInteractiveMenu(): Promise<void> {
           break;
         case "curate": {
           const { curateCommand } = await import("../commands/curate.js");
-          await curateCommand({});
+          curateCommand({});
           break;
         }
         case "ref":

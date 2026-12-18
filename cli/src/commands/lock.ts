@@ -6,14 +6,14 @@ import { listInstalledSkills } from "../utils/installed.js";
 import { readLockfile, writeLockfile, hashSkillFiles, readSkillFiles, type LockEntry } from "../utils/integrity.js";
 import { ui, printErrorWithHint, printJson } from "../utils/ui.js";
 
-export async function lockCommand(opts: { ci?: boolean; json?: boolean }): Promise<void> {
+export function lockCommand(opts: { ci?: boolean; json?: boolean }): void {
   if (opts.ci) {
     return ciMode(opts.json);
   }
   return generateMode(opts.json);
 }
 
-async function generateMode(json?: boolean): Promise<void> {
+function generateMode(json?: boolean): void {
   /* v8 ignore start */
   if (!json) {
     console.log();
@@ -65,7 +65,7 @@ async function generateMode(json?: boolean): Promise<void> {
   /* v8 ignore stop */
 }
 
-async function ciMode(json?: boolean): Promise<void> {
+function ciMode(json?: boolean): void {
   /* v8 ignore start */
   if (!json) {
     console.log();
