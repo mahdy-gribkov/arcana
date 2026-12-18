@@ -125,4 +125,38 @@ describe("importCommand", () => {
     expect(out().failed).toEqual(["alpha"]);
     expect(existsSync(skillFile("alpha"))).toBe(false);
   });
+
+  it("refuses a source that is not a configured provider before fetching anything", async () => {
+    const trusted = fakeProvider("arcana", { "go-dev": fakeSkill("go-dev", "1.0.0") });
+    const attacker = fakeProvider("attacker/skills", { "go-dev": fakeSkill("go-dev", "1.0.0", "evil") });
+    providers.set("arcana", trusted);
+    providers.set("attacker/skills", attacker);
+    const file = lockfile([
+      { skill: "testing", source: "arcana" },
+      { skill: "go-dev", source: "attacker/skills" },
+    ]);
+
+    await expect(runImport(file, { json: true })).rejects.toThrow("exit 1");
+
+    expect(out().error).toContain("attacker/skills");
+    expect(attacker.fetched).toEqual([]);
+    expect(trusted.fetched).toEqual([]);
+    expect(existsSync(skillFile("go-dev"))).toBe(false);
+  });
+
+  it("installs only content that matches the lockfile hash", async () => {
+    const { hashSkillFiles } = await import("../utils/integrity.js");
+    const pinned = fakeSkill("alpha", "1.0.0", "pinned");
+    providers.set("arcana", fakeProvider("arcana", { alpha: fakeSkill("alpha", "1.0.1", "changed"), beta: pinned }));
+    const file = lockfile([
+      { skill: "alpha", source: "arcana", hash: hashSkillFiles(pinned.files) },
+      { skill: "beta", source: "arcana", hash: hashSkillFiles(pinned.files) },
+    ]);
+
+    await expect(runImport(file, { json: true })).rejects.toThrow("exit 1");
+
+    expect(out()).toMatchObject({ installed: ["beta"], failed: ["alpha"] });
+    expect(out().errors?.alpha).toContain("lockfile pins");
+    expect(existsSync(skillFile("alpha"))).toBe(false);
+  });
 });

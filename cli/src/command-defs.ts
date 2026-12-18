@@ -389,6 +389,8 @@ export const COMMANDS: CommandDef[] = [
       { flags: "-f, --force", description: "Reinstall even if already installed" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
+    details:
+      "Every entry's source must be a configured provider (arcana providers), and each skill's files must match its lock hash.",
     examples: ["arcana import arcana-lock.json", "arcana import ~/.arcana/arcana-lock.json --force"],
     module: "./commands/import-cmd.js",
     handler: "importCommand",

@@ -10,6 +10,8 @@ interface LockedSkill {
   name: string;
   version?: string;
   source?: string;
+  /** The content pin `arcana lock` wrote: the fetched files must hash to it. */
+  hash?: string;
 }
 
 /**
@@ -34,6 +36,7 @@ function parseLockfile(raw: string): LockedSkill[] {
       name: e.skill,
       version: typeof e.version === "string" ? e.version : undefined,
       source: typeof e.source === "string" ? e.source : undefined,
+      hash: typeof e.hash === "string" ? e.hash : undefined,
     } satisfies LockedSkill;
   });
 }
@@ -70,7 +73,21 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
     return;
   }
 
+  // A lockfile can come from anyone. Its sources must name providers this machine already trusts, checked
+  // for every entry before the first fetch; an `owner/repo` the user never added is refused, not fetched.
   const config = loadConfig();
+  const configured = new Set(config.providers.map((p) => p.name));
+  const untrusted = [...new Set(entries.map((e) => e.source ?? config.defaultProvider))].filter(
+    (s) => !configured.has(s),
+  );
+  if (untrusted.length > 0) {
+    const msg = `lockfile names providers that are not configured: ${untrusted.join(", ")}`;
+    const hint = "review the lockfile; add a provider you trust with: arcana providers --add owner/repo";
+    if (opts.json) printJson({ error: msg, hint, installed: [], skipped: [], failed: entries.map((e) => e.name) });
+    else printError(msg, hint);
+    process.exit(1);
+  }
+
   const installed: string[] = [];
   const skipped: string[] = [];
   const failed: string[] = [];
@@ -99,7 +116,7 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
 
     try {
       const provider = getProvider(entry.source ?? config.defaultProvider);
-      const result = await installOneCore(entry.name, provider, { force: opts.force });
+      const result = await installOneCore(entry.name, provider, { force: opts.force, expectedHash: entry.hash });
       if (!result.success) throw new Error(result.error ?? "Install failed");
       installed.push(entry.name);
 

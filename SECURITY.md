@@ -49,6 +49,8 @@ Not in scope: a skill giving wrong but harmless advice (open a bug), and issues 
 
 - `arcana install` scans each skill's `SKILL.md` and refuses one with critical findings. `--force` overrides that
   only after a yes at a terminal; a piped or CI run never installs it.
+- `arcana import` refuses a lockfile whose entries name a provider that is not configured on this machine, before it
+  fetches anything, and installs a skill only when its files match the lockfile's SHA-256.
 - `arcana scan --all` looks for path leaks, injection, secrets and `eval` patterns in installed skills.
 - `arcana verify --all` checks installed skills against their SHA-256 hashes in the lockfile; `arcana lock --ci` fails
   when installs differ from it.

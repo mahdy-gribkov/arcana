@@ -81,6 +81,10 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
   `import`, and is replaced by `install --force` only. `update` takes each skill only from the provider that installed
   it; `--provider` limits the run to that provider's skills. Every replaced folder is backed up to `~/.arcana/backups`
   first.
+- **`arcana import` trusts no provider the lockfile names.** Every entry's `source` must be a provider configured on
+  this machine (`arcana providers`), checked for all entries before the first fetch; before this, any `owner/repo` in a
+  downloaded lockfile was fetched from GitHub and installed. Each skill is installed only when its files match the
+  lockfile's `hash`.
 - `install --force` on a skill with a critical scan finding needs a terminal on stdin and stdout and asks (default No).
   A piped or CI run never installs it.
 - Arcana writes its own data owner-only: 0600 files, 0700 directories.
