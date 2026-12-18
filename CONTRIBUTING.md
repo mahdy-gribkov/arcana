@@ -18,9 +18,11 @@ pnpm install --frozen-lockfile
 pnpm run ci
 ```
 
-`pnpm run ci` is the gate CI runs: lint, the format check, the type check, the tests with coverage, the build,
+`pnpm run ci` is the gate CI runs: lint (oxlint with type-aware rules, `cli/.oxlintrc.json`), the format check
+(oxfmt, `cli/.oxfmtrc.json`), the type check (TypeScript 7 `tsc`), the tests with coverage (Vitest), the build,
 `scripts/check-skills.sh` (validate, cross-validate against the marketplace, the audit score floor, every skill
 script test) and `scripts/security-scan.sh`. It starts with `pnpm audit`. A pull request is merged only when it passes.
+`pnpm run lint:fix` and `pnpm run format` fix most lint and format findings in place.
 
 Run the security scan before every commit with the bundled hook: `git config core.hooksPath scripts/hooks`.
 
