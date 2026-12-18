@@ -16,8 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint --deny-warnings src/",
     "lint:fix": "oxlint --fix src/",
-    "format:check": "prettier --check \"src/**/*.ts\"",
-    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "oxfmt --check \"src/**/*.ts\"",
+    "format": "oxfmt \"src/**/*.ts\"",
     "prepack": "node -e \"for (const f of ['README.md', 'LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../' + f, f)\"",
     "prepublishOnly": "pnpm run build",
     "ci": "pnpm audit && pnpm run lint && pnpm run format:check && tsc --noEmit && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
@@ -83,9 +83,9 @@
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",
+    "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.1.2000",
-    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vitest": "^4.1.12"
   }
