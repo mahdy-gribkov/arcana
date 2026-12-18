@@ -236,7 +236,10 @@ export const COMMANDS: CommandDef[] = [
     command: "create <name>",
     description: "Create a new skill from template",
     group: "DEVELOPMENT",
-    options: [{ flags: "-d, --description <text>", description: "Skill description (skips the prompt)" }],
+    options: [
+      { flags: "-d, --description <text>", description: "Skill description (skips the prompt)" },
+      { flags: "--dir <path>", description: "Parent folder for the new skill (default: ./skills)" },
+    ],
     module: "./commands/create.js",
     handler: "createCommand",
   },

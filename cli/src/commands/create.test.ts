@@ -48,12 +48,8 @@ describe("createCommand", () => {
       cancel: vi.fn(),
       outro: vi.fn(),
       log: { info: vi.fn(), warn: vi.fn(), success: vi.fn(), error: vi.fn() },
-      text: vi.fn(async () => "A test skill that helps with testing workflows"),
+      text: vi.fn(async () => "A test skill that helps with testing workflows: it covers unit, integration and end-to-end suites"),
       isCancel: vi.fn(() => false),
-    }));
-
-    vi.doMock("../utils/fs.js", () => ({
-      getSkillDir: vi.fn((name: string) => `/fake/skills/${name}`),
     }));
 
     vi.doMock("../utils/help.js", () => ({
@@ -98,11 +94,30 @@ describe("createCommand", () => {
     expect(skillMdCall![1]).toContain("my-test-skill");
   });
 
+  it("writes into ./skills/<name> under the working directory by default, not the install dir (B30)", async () => {
+    const { resolve, join } = await import("node:path");
+    await createCommand("my-test-skill");
+    expect(mockAtomicWriteSync.mock.calls[0]![0]).toBe(join(resolve("skills"), "my-test-skill", "SKILL.md"));
+  });
+
+  it("--dir picks the parent folder", async () => {
+    const { resolve, join } = await import("node:path");
+    await createCommand("my-test-skill", { dir: "/tmp/authoring" });
+    expect(mockAtomicWriteSync.mock.calls[0]![0]).toBe(join(resolve("/tmp/authoring"), "my-test-skill", "SKILL.md"));
+  });
+
+  it("rejects a --description shorter than the validator's minimum", async () => {
+    await expect(createCommand("my-test-skill", { description: "too short" })).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+    expect(mockAtomicWriteSync).not.toHaveBeenCalled();
+  });
+
   it("--description skips the prompt", async () => {
     const { text } = await import("@clack/prompts");
-    await createCommand("my-test-skill", { description: "Reviews things for a test of the description flag" });
+    await createCommand("my-test-skill", { description: "Reviews things for a test of the description flag, with enough words to pass the 80 char minimum" });
     expect(text).not.toHaveBeenCalled();
-    expect(mockAtomicWriteSync.mock.calls[0]![1]).toContain("Reviews things for a test of the description flag");
+    expect(mockAtomicWriteSync.mock.calls[0]![1]).toContain("Reviews things for a test of the description flag, with enough words to pass the 80 char minimum");
   });
 
   it("without a terminal and without --description, fails fast with exit code 2 and never prompts", async () => {
@@ -151,10 +166,6 @@ describe("createCommand", () => {
       isCancel: vi.fn(() => true),
     }));
 
-    vi.doMock("../utils/fs.js", () => ({
-      getSkillDir: vi.fn((name: string) => `/fake/skills/${name}`),
-    }));
-
     vi.doMock("../utils/help.js", () => ({
       renderBanner: vi.fn(() => "Banner"),
     }));
@@ -171,5 +182,17 @@ describe("createCommand", () => {
 
     await createCommand("error-skill");
     expect(processExitSpy).toHaveBeenCalledWith(1);
+  });
+});
+
+describe("generateSkillMd", () => {
+  it("writes a description with ': ' and '#' as one YAML string that parses back unchanged", async () => {
+    vi.resetModules();
+    const { generateSkillMd } = await import("./create.js");
+    const { extractFrontmatter, parseFrontmatter } = await import("../utils/frontmatter.js");
+    const desc = "Use when: the build fails # or tests hang, and you need a plan: step by step, with evidence";
+    const md = generateSkillMd("my-skill", desc);
+    const parsed = parseFrontmatter(extractFrontmatter(md)!.raw);
+    expect(parsed).toEqual({ name: "my-skill", description: desc });
   });
 });

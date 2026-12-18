@@ -77,9 +77,14 @@ export function fixSkillFrontmatter(content: string): string {
   const parsed = parseFrontmatter(extracted.raw);
   if (!parsed) return content;
 
-  // Rebuild clean frontmatter with only name and description; the serializer quotes when YAML needs it.
-  const yamlText = stringify({ name: parsed.name, description: parsed.description }, { lineWidth: 0 });
-  return `${FM_DELIMITER}\n${yamlText}${FM_DELIMITER}\n` + extracted.body.replace(/^\n+/, "\n");
+  // Rebuild clean frontmatter with only name and description.
+  return renderFrontmatter(parsed.name, parsed.description) + extracted.body.replace(/^\n+/, "\n");
+}
+
+/** The one SKILL.md frontmatter writer: the YAML serializer quotes a value when it needs it (": ", "#", ...). */
+export function renderFrontmatter(name: string, description: string): string {
+  const yamlText = stringify({ name, description }, { lineWidth: 0 });
+  return `${FM_DELIMITER}\n${yamlText}${FM_DELIMITER}\n`;
 }
 
 function referencesHaveCode(skillDir: string): boolean {
