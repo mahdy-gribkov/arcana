@@ -143,7 +143,7 @@ describe("GitHubProvider", () => {
     const provider = new GitHubProvider("owner", "repo");
     const skills = await provider.list();
 
-    expect(readCacheMock).toHaveBeenCalledWith("owner-repo");
+    expect(readCacheMock).toHaveBeenCalledWith("owner-repo-main");
     expect(skills).toEqual(cachedSkills);
     expect(httpGetMock).not.toHaveBeenCalled();
   });
@@ -173,7 +173,7 @@ describe("GitHubProvider", () => {
     const provider = new GitHubProvider("owner", "repo");
     await provider.list();
 
-    expect(writeCacheMock).toHaveBeenCalledWith("owner-repo", [
+    expect(writeCacheMock).toHaveBeenCalledWith("owner-repo-main", [
       {
         name: "skill",
         description: "Test",
@@ -265,7 +265,7 @@ describe("GitHubProvider", () => {
       ["pdf", "Document suite", "1.0.0"],
     ]);
     expect(consoleSpy).not.toHaveBeenCalled();
-    expect(writeCacheMock).toHaveBeenCalledWith("anthropics-skills", skills);
+    expect(writeCacheMock).toHaveBeenCalledWith("anthropics-skills-main", skills);
     consoleSpy.mockRestore();
   });
 
@@ -636,7 +636,7 @@ describe("GitHubProvider", () => {
     expect(httpGetMock).toHaveBeenCalledTimes(1);
 
     provider.clearCache();
-    expect(clearCacheFileMock).toHaveBeenCalledWith("owner-repo");
+    expect(clearCacheFileMock).toHaveBeenCalledWith("owner-repo-main");
 
     await provider.list();
     expect(httpGetMock).toHaveBeenCalledTimes(2);
