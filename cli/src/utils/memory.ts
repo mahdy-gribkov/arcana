@@ -115,9 +115,3 @@ export function removeMemory(id: string): boolean {
   writeMemories(memories);
   return true;
 }
-
-/** Get memories relevant to the current project (no caller yet) */
-export function getProjectMemories(project?: string): Memory[] {
-  const proj = project ?? basename(process.cwd());
-  return listMemories({ project: proj, limit: 10 });
-}
