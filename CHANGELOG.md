@@ -55,7 +55,8 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
   per-request protocol. Each call logs a named event to stderr with the request id; stdout carries only protocol.
 - **Packaging per client**, every one pinned to `@sporesec/arcana@6.0.0`: the Claude Code plugin
   (`.claude-plugin/plugin.json`), an MCP Registry entry (`server.json`, name `com.sporesec/arcana`), a Gemini CLI
-  extension (`gemini-extension.json`) and an MCP bundle manifest (`mcpb/manifest.json`). The README gives the setup
+  extension (`gemini-extension.json`) and a Claude Desktop bundle, `arcana-6.0.0.mcpb`, built from the npm tarball by
+  `scripts/build-mcpb.sh` and attached to the GitHub Release. The README gives the setup
   line for Claude Code, Claude Desktop, Cursor, VS Code, Codex, Gemini CLI and Devin Desktop, and a test fails when
   any pin drifts from `cli/package.json`.
 - `arcana lock --sbom` prints the installed skills as an SPDX 2.3 SBOM.

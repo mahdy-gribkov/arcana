@@ -67,3 +67,6 @@ cli/NOTICE
 
 # Copied from the repository root skills/ by the cli prepack script for the npm tarball
 cli/skills/
+
+# Claude Desktop bundle (scripts/build-mcpb.sh)
+dist-mcpb/

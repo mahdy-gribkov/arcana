@@ -76,6 +76,16 @@ describe("release versions", () => {
     expect(readme).toContain(`\`${cli.engines.node}\``);
   });
 
+  // publish.yml attaches scripts/build-mcpb.sh's arcana-<version>.mcpb to the release of tag v<version>.
+  it("README links the Claude Desktop bundle of this release", () => {
+    const readme = text("../../README.md");
+    const links = [...readme.matchAll(/releases\/download\/(v[^/\s]+)\/(arcana-[^\s)]+\.mcpb)/g)].map(
+      (m) => `${m[1]}/${m[2]}`,
+    );
+    expect(links).toEqual([`v${cli.version}/arcana-${cli.version}.mcpb`]);
+    expect(readme).toContain(`[arcana-${cli.version}.mcpb]`);
+  });
+
   // `arcana info` shows author.name for official skills, and the plugin directory and Claude Desktop show
   // the manifests' author: one name everywhere.
   it("every manifest names the package.json author", () => {

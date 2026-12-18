@@ -43,7 +43,9 @@ disagree with the code.
 5. Tag `vX.Y.Z` on that commit and push the tag. `.github/workflows/publish.yml` checks that the tag is on `master`
    and matches the package version, runs `pnpm audit --prod` and the gates again, publishes with
    `npm publish --provenance`, then creates the GitHub Release from the CHANGELOG section. That section must start
-   with `## X.Y.Z (YYYY-MM-DD)`; the job fails when it finds none.
+   with `## X.Y.Z (YYYY-MM-DD)`; the job fails when it finds none. The same job runs `scripts/build-mcpb.sh` on the
+   tarball npm now serves and attaches `arcana-X.Y.Z.mcpb`, the Claude Desktop bundle the README links, to the
+   release.
 
 The skills ship inside the npm package, and the Claude Code plugin and the Gemini extension read the repository at
 the tag, so never delete or move a release tag.
@@ -69,6 +71,6 @@ npm audit signatures                              # run in a project that depend
 ```
 
 Then check that the GitHub Release is marked Latest and the README renders on npmjs.com. The workflow does not publish
-`server.json` to the MCP Registry or build a `.mcpb`; those are separate steps. After a major release, mark the
+`server.json` to the MCP Registry; that is a separate step. The `.mcpb` is unsigned. After a major release, mark the
 previous major deprecated so installs warn, for example
 `npm deprecate @sporesec/arcana@"<6.0.0" "Unsupported. Use @sporesec/arcana@6"`.

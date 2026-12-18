@@ -37,7 +37,10 @@ claude plugin install arcana@arcana
 
 Or only the MCP server: `claude mcp add arcana -- npx -y @sporesec/arcana@6.0.0 mcp`
 
-**Claude Desktop**: add this to `claude_desktop_config.json`, then restart Claude Desktop.
+**Claude Desktop**: download
+[arcana-6.0.0.mcpb](https://github.com/mahdy-gribkov/arcana/releases/download/v6.0.0/arcana-6.0.0.mcpb) and open it;
+Claude Desktop shows an install prompt. The bundle carries the server, its dependencies and the skills. Or add this
+to `claude_desktop_config.json`, then restart Claude Desktop.
 
 ```json
 {
