@@ -1,9 +1,5 @@
+import { stripVTControlCharacters as plain } from "node:util";
 import { registerRule } from "../engine.js";
-
-/** Drop ANSI colour codes so the patterns below see the text a person sees. */
-function plain(line: string): string {
-  return line.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
-}
 
 export function isVitestOutput(lines: string[]): boolean {
   return lines.some((l) => /Test Files\s+\d+|Tests\s+\d+\s+(passed|failed)[^,]*\(\d+\)/.test(plain(l)));
