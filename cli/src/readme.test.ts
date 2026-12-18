@@ -14,7 +14,7 @@ const readme = readFileSync(join(ROOT, "README.md"), "utf-8");
 const skills = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(join(ROOT, "skills", d.name, "SKILL.md")))
   .map((d) => d.name);
-const commandNames = new Set(COMMANDS.map((c) => c.command.split(" ")[0]));
+const commandNames = new Set(COMMANDS.map((c) => c.command.split(" ")[0]!));
 
 /** `arcana <word>` where a reader would type it: fenced code blocks and inline code spans, at the start of a command. */
 function invokedCommands(markdown: string): string[] {
