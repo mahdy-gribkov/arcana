@@ -1,10 +1,9 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { getInstallDir, isSkillInstalled } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { verifySkillIntegrity, type IntegrityStatus } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
-import { renderBanner } from "../utils/help.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 
 interface VerifyResult {
   skill: string;
@@ -31,16 +30,14 @@ export async function verifyCommand(skillNames: string[], opts: { all?: boolean;
 
   if (opts.json) {
     if ("error" in resolved) {
-      console.log(JSON.stringify({ error: resolved.error }));
+      printJson({ error: resolved.error });
       process.exit(1);
       return;
     }
     return verifyJson(resolved.skills);
   }
-
-  console.log(renderBanner());
   console.log();
-  p.intro(chalk.bold("Verify skill integrity"));
+  p.intro(ui.bold("Verify skill integrity"));
 
   if ("error" in resolved) {
     p.cancel(resolved.error);
@@ -58,10 +55,10 @@ export async function verifyCommand(skillNames: string[], opts: { all?: boolean;
 
   const results = runVerify(resolved.skills);
   for (const { skill, status } of results) {
-    if (status === "ok") p.log.info(`${chalk.green("[OK]")} ${skill}`);
-    else if (status === "modified") p.log.warn(`${chalk.yellow("[MODIFIED]")} ${skill}`);
-    else if (status === "stale") p.log.warn(`${chalk.yellow("[STALE LOCK]")} ${skill}`);
-    else p.log.info(`${chalk.dim("[MISSING]")} ${skill}`);
+    if (status === "ok") p.log.info(`${glyph.ok} ${skill}`);
+    else if (status === "modified") p.log.warn(`${ui.warn("[MODIFIED]")} ${skill}`);
+    else if (status === "stale") p.log.warn(`${ui.warn("[STALE LOCK]")} ${skill}`);
+    else p.log.info(`${ui.dim("[MISSING]")} ${skill}`);
   }
 
   const s = summarize(results);
@@ -103,6 +100,6 @@ function verifyJson(skills: string[]): void {
   const results = runVerify(skills);
   const summary = summarize(results);
   const hint = summary.stale > 0 ? { hint: "Stale lock entries hash the install metadata too; run `arcana lock`." } : {};
-  console.log(JSON.stringify({ results, summary, ...hint }));
+  printJson({ results, summary, ...hint });
   if (summary.modified > 0) process.exit(1);
 }

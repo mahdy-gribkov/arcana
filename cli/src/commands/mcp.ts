@@ -1,4 +1,4 @@
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 
 export async function mcpCommand(
   action: string,
@@ -9,14 +9,13 @@ export async function mcpCommand(
     const { listRegistry } = await import("../mcp/registry.js");
     const servers = listRegistry();
     if (opts.json) {
-      console.log(JSON.stringify(servers));
+      printJson(servers);
       return;
     }
     /* v8 ignore start */
-    banner();
     console.log(ui.bold("  Available MCP Servers\n"));
     for (const s of servers) {
-      console.log(`  ${ui.success(s.name)} ${s.description}`);
+      console.log(`  ${ui.accent(s.name)} ${s.description}`);
       console.log(ui.dim(`       ${s.command} ${s.args.join(" ")}`));
     }
     console.log();
@@ -34,14 +33,14 @@ export async function mcpCommand(
     const result = installMcpServer(name, tool, process.cwd());
     if (!result.installed) process.exitCode = 1;
     if (opts.json) {
-      console.log(JSON.stringify(result));
+      printJson(result);
       return;
     }
     if (!result.installed) {
-      console.error(`${ui.error("[XX]")} ${result.error}`);
+      console.error(`${glyph.fail} ${result.error}`);
       return;
     }
-    console.log(`${ui.success("[OK]")} ${name} configured in ${result.path}`);
+    console.log(`${glyph.ok} ${name} configured in ${result.path}`);
     if (result.error) console.log(ui.dim(`  Note: ${result.error}`));
     for (const key of result.envKeys ?? []) {
       console.log(ui.dim(`  Set ${key} in the environment that starts ${tool}; the config only references it.`));
@@ -62,17 +61,17 @@ export async function mcpCommand(
     } catch (err) {
       process.exitCode = 1;
       const error = err instanceof Error ? err.message : String(err);
-      if (opts.json) console.log(JSON.stringify({ removed: false, name, error }));
-      else console.error(`${ui.error("[XX]")} ${error}`);
+      if (opts.json) printJson({ removed: false, name, error });
+      else console.error(`${glyph.fail} ${error}`);
       return;
     }
     if (!ok) process.exitCode = 1;
     if (opts.json) {
-      console.log(JSON.stringify({ removed: ok, name }));
+      printJson({ removed: ok, name });
       return;
     }
     /* v8 ignore start */
-    console.log(ok ? `${ui.success("[OK]")} Removed ${name}` : `${ui.warn("[!!]")} ${name} not found`);
+    console.log(ok ? `${glyph.ok} Removed ${name}` : `${glyph.warn} ${name} not found`);
     return;
     /* v8 ignore stop */
   }
@@ -86,22 +85,21 @@ export async function mcpCommand(
     } catch (err) {
       process.exitCode = 1;
       const error = err instanceof Error ? err.message : String(err);
-      if (opts.json) console.log(JSON.stringify({ tool, servers: [], error }));
-      else console.error(`${ui.error("[XX]")} ${error}`);
+      if (opts.json) printJson({ tool, servers: [], error });
+      else console.error(`${glyph.fail} ${error}`);
       return;
     }
     if (opts.json) {
-      console.log(JSON.stringify({ tool, servers }));
+      printJson({ tool, servers });
       return;
     }
     /* v8 ignore start */
-    banner();
     console.log(ui.bold(`  MCP Status (${tool})\n`));
     if (servers.length === 0) {
       console.log(ui.dim("  No MCP servers configured."));
     } else {
       for (const s of servers) {
-        console.log(`  ${ui.success("[OK]")} ${s}`);
+        console.log(`  ${glyph.ok} ${s}`);
       }
     }
     console.log();

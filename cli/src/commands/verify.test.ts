@@ -12,17 +12,6 @@ describe("verifyCommand", () => {
       validateSlug?: (slug: string, label: string) => void;
     } = {},
   ) {
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        green: (s: string) => s,
-        yellow: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -31,7 +20,8 @@ describe("verifyCommand", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -48,10 +38,6 @@ describe("verifyCommand", () => {
 
     vi.doMock("../utils/validate.js", () => ({
       validateSlug: vi.fn(overrides.validateSlug ?? (() => {})),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     // Mock readdirSync and statSync at module level via node:fs
@@ -154,17 +140,6 @@ describe("verifyCommand", () => {
   it("JSON output format matches spec", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        green: (s: string) => s,
-        yellow: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -173,7 +148,8 @@ describe("verifyCommand", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -195,10 +171,6 @@ describe("verifyCommand", () => {
 
     vi.doMock("../utils/validate.js", () => ({
       validateSlug: vi.fn(),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("node:fs", () => ({
@@ -258,17 +230,6 @@ describe("verifyCommand", () => {
   it("JSON --all with readdirSync error returns empty results", async () => {
     vi.resetModules();
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        green: (s: string) => s,
-        yellow: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
@@ -277,7 +238,8 @@ describe("verifyCommand", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
     }));
 
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 
@@ -293,10 +255,6 @@ describe("verifyCommand", () => {
 
     vi.doMock("../utils/validate.js", () => ({
       validateSlug: vi.fn(),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     vi.doMock("node:fs", () => ({

@@ -4,7 +4,7 @@ import { getInstallDir } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { scanSkillContentFull, formatScanResults } from "../utils/scanner.js";
 import type { ScanIssue } from "../utils/scanner.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printError, printJson } from "../utils/ui.js";
 
 export async function scanCommand(
   skill: string | undefined,
@@ -12,7 +12,6 @@ export async function scanCommand(
 ): Promise<void> {
   /* v8 ignore start */
   if (!opts.json) {
-    banner();
     console.log(ui.bold("  Security Scan") + (opts.strict ? ui.dim(" (strict mode)") : "") + "\n");
   }
   /* v8 ignore stop */
@@ -20,7 +19,7 @@ export async function scanCommand(
   const installDir = getInstallDir();
   if (!existsSync(installDir)) {
     if (opts.json) {
-      console.log(JSON.stringify({ results: [] }));
+      printJson({ results: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));
@@ -39,10 +38,10 @@ export async function scanCommand(
     skills = [skill];
   } else {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
+      printJson({ error: "Specify a skill name or use --all" });
     } else {
       /* v8 ignore start */
-      console.log(ui.error("  Specify a skill name or use --all"));
+      printError("specify a skill name or use --all", "arcana scan --help");
       console.log(ui.dim("  Usage: arcana scan <skill>"));
       console.log(ui.dim("         arcana scan --all [--json]"));
       console.log();
@@ -127,7 +126,7 @@ export async function scanCommand(
           : {}),
       })),
     };
-    console.log(JSON.stringify(jsonOutput, null, 2));
+    printJson(jsonOutput);
     if (criticalCount > 0) process.exit(1);
     return;
   }
@@ -136,7 +135,7 @@ export async function scanCommand(
   // Display results
   for (const r of results) {
     if (r.error) {
-      console.log(`  ${ui.warn("[!!]")} ${ui.bold(r.skill)}: ${r.error}`);
+      console.log(`  ${glyph.warn} ${ui.bold(r.skill)}: ${r.error}`);
       continue;
     }
     console.log(formatScanResults(r.skill, r.issues));
@@ -158,7 +157,7 @@ export async function scanCommand(
   console.log(`  ${parts.join(ui.dim(" | "))}`);
 
   if (errorCount > 0) {
-    console.log(ui.error(`  ${errorCount} skill(s) could not be scanned.`));
+    printError(`${errorCount} skill(s) could not be scanned`);
   } else if (totalIssues === 0) {
     console.log(ui.success("  No security issues detected."));
   }

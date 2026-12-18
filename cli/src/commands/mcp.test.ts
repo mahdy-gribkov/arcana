@@ -30,15 +30,8 @@ describe("mcpCommand", () => {
     removeMcpServerMock = vi.fn(() => true);
     listConfiguredServersMock = vi.fn(() => ["context7", "filesystem"]);
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        bold: (s: string) => s,
-        dim: (s: string) => s,
-        success: (s: string) => s,
-        warn: (s: string) => s,
-        error: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
     }));
 
     vi.doMock("../mcp/registry.js", () => ({

@@ -34,15 +34,6 @@ describe("createCommand", () => {
       atomicWriteSync: mockAtomicWriteSync,
     }));
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),
@@ -50,10 +41,6 @@ describe("createCommand", () => {
       log: { info: vi.fn(), warn: vi.fn(), success: vi.fn(), error: vi.fn() },
       text: vi.fn(async () => "A test skill that helps with testing workflows: it covers unit, integration and end-to-end suites"),
       isCancel: vi.fn(() => false),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     const mod = await import("./create.js");
@@ -148,15 +135,6 @@ describe("createCommand", () => {
 
     vi.doMock("../utils/atomic.js", () => ({ atomicWriteSync: vi.fn() }));
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),
@@ -164,10 +142,6 @@ describe("createCommand", () => {
       log: { info: vi.fn(), warn: vi.fn(), success: vi.fn(), error: vi.fn() },
       text: vi.fn(async () => Symbol("cancel")),
       isCancel: vi.fn(() => true),
-    }));
-
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
     }));
 
     const mod = await import("./create.js");

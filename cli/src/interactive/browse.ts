@@ -1,5 +1,4 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { installOneCore } from "../utils/install-core.js";
@@ -17,7 +16,7 @@ async function doBatchInstall(names: string[], providerName: string): Promise<nu
   let installed = 0;
   for (const name of names) {
     try {
-      s.message(`Installing ${chalk.bold(name)} (${installed + 1}/${names.length})...`);
+      s.message(`Installing ${ui.bold(name)} (${installed + 1}/${names.length})...`);
       const result = await installOneCore(name, provider, {});
       if (result.success) {
         installed++;
@@ -77,7 +76,7 @@ async function categorySkillList(
       const installed = isSkillInstalled(name);
       return {
         value: name,
-        label: `${name}${installed ? chalk.green(" \u2713") : ""}`,
+        label: `${name}${installed ? ui.success(" \u2713") : ""}`,
         hint: truncate(info?.description ?? "", 50),
       };
     });

@@ -126,7 +126,7 @@ export function writeSkillMeta(skillName: string, meta: SkillMeta): void {
   atomicWriteSync(join(skillDir, SKILL_META_FILENAME), JSON.stringify(meta, null, 2) + "\n", 0o644);
 }
 
-export interface SymlinkInfo {
+interface SymlinkInfo {
   name: string;
   fullPath: string;
   target: string;

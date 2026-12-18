@@ -3,6 +3,7 @@ import { readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { readLockfile } from "../utils/integrity.js";
 import { CLI_VERSION, OFFICIAL_REPO_SLUG } from "../constants.js";
+import { printJson } from "../utils/ui.js";
 
 
 interface SkillManifestEntry {
@@ -16,7 +17,7 @@ export async function exportCommand(opts: { json?: boolean; sbom?: boolean }): P
   const dirs = listInstalledSkills();
 
   if (dirs.length === 0) {
-    console.log(JSON.stringify({ skills: [], message: "No skills installed" }));
+    printJson({ skills: [], message: "No skills installed" });
     return;
   }
 
@@ -46,6 +47,7 @@ function exportManifest(dirs: string[]): void {
     skills,
   };
 
+  // A manifest is a file people keep and diff: always indented.
   console.log(JSON.stringify(manifest, null, 2));
 }
 

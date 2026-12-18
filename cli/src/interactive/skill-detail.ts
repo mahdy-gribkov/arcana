@@ -1,6 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { isSkillInstalled, readSkillMeta, getSkillDir, getDirSize } from "../utils/fs.js";
 import { installOneCore } from "../utils/install-core.js";
 import { backupSkill } from "../utils/backup.js";
@@ -15,7 +14,7 @@ import { skillTokenEstimate } from "../utils/tokens.js";
 async function doInstall(skillName: string, providerName: string): Promise<boolean> {
   const provider = getProvider(providerName);
   const s = p.spinner();
-  s.start(`Installing ${chalk.bold(skillName)}...`);
+  s.start(`Installing ${ui.bold(skillName)}...`);
   try {
     const result = await installOneCore(skillName, provider, {});
     if (!result.success) {
@@ -23,7 +22,7 @@ async function doInstall(skillName: string, providerName: string): Promise<boole
       if (result.error) p.log.error(ui.dim(result.error));
       return false;
     }
-    s.stop(`Installed ${chalk.bold(skillName)} (${result.files?.length ?? 0} files)`);
+    s.stop(`Installed ${ui.bold(skillName)} (${result.files?.length ?? 0} files)`);
     return true;
   } catch (err) {
     s.stop(`Failed to install ${skillName}`);
@@ -58,8 +57,8 @@ export async function skillDetailFlow(
   const lines: string[] = [];
 
   // Header
-  lines.push(`${chalk.bold(skillName)} ${info ? chalk.dim(`v${info.version}`) : ""}`);
-  if (info?.description) lines.push(chalk.dim(info.description));
+  lines.push(`${ui.bold(skillName)} ${info ? ui.dim(`v${info.version}`) : ""}`);
+  if (info?.description) lines.push(ui.dim(info.description));
   lines.push("");
 
   // Status (most important, shown first)
@@ -67,15 +66,15 @@ export async function skillDetailFlow(
     const date = meta.installedAt ? new Date(meta.installedAt).toLocaleDateString() : "";
     const est = skillTokenEstimate(skillName);
     const tokenStr = est.tokens > 0 ? `  ~${(est.tokens / 1000).toFixed(1)}K tokens` : "";
-    lines.push(`${chalk.green("Installed")}  v${meta.version}${date ? `  ${date}` : ""}${tokenStr}`);
+    lines.push(`${ui.success("Installed")}  v${meta.version}${date ? `  ${date}` : ""}${tokenStr}`);
   } else {
-    lines.push(chalk.dim("Not installed"));
+    lines.push(ui.dim("Not installed"));
   }
   lines.push("");
 
   // Aligned metadata
   const metadata: [string, string][] = [];
-  if (info?.verified) metadata.push(["Trust", chalk.green("Official repo")]);
+  if (info?.verified) metadata.push(["Trust", ui.success("Official repo")]);
   else metadata.push(["Trust", "Community"]);
   if (info?.author) metadata.push(["Author", info.author]);
   if (info?.tags && info.tags.length > 0) metadata.push(["Tags", info.tags.join(", ")]);
@@ -84,7 +83,7 @@ export async function skillDetailFlow(
 
   const maxLabel = Math.max(...metadata.map(([k]) => k.length));
   for (const [key, val] of metadata) {
-    lines.push(`${chalk.dim(key.padEnd(maxLabel + 1))} ${val}`);
+    lines.push(`${ui.dim(key.padEnd(maxLabel + 1))} ${val}`);
   }
 
   // Relations
@@ -97,13 +96,13 @@ export async function skillDetailFlow(
   if (hasRelations) {
     lines.push("");
     if (info?.companions && info.companions.length > 0) {
-      lines.push(`${chalk.dim("Works with:")} ${info.companions.join(", ")}`);
+      lines.push(`${ui.dim("Works with:")} ${info.companions.join(", ")}`);
     }
     if (info?.conflicts && info.conflicts.length > 0) {
-      lines.push(`${chalk.red("Conflicts:")}  ${info.conflicts.join(", ")}`);
+      lines.push(`${ui.error("Conflicts:")}  ${info.conflicts.join(", ")}`);
     }
     if (related.length > 0) {
-      lines.push(`${chalk.dim("Related:")}    ${related.join(", ")}`);
+      lines.push(`${ui.dim("Related:")}    ${related.join(", ")}`);
     }
   }
 
@@ -132,18 +131,18 @@ export async function skillDetailFlow(
       // Dry-run preview
       const skillDir = getSkillDir(skillName);
       const size = getDirSize(skillDir);
-      p.log.info(chalk.dim(`  Will remove: ${skillDir}`));
-      p.log.info(chalk.dim(`  Size: ${(size / 1024).toFixed(0)} KB (${meta?.fileCount ?? "?"} files)`));
-      p.log.info(chalk.dim(`  A backup will be created before removal.`));
+      p.log.info(ui.dim(`  Will remove: ${skillDir}`));
+      p.log.info(ui.dim(`  Size: ${(size / 1024).toFixed(0)} KB (${meta?.fileCount ?? "?"} files)`));
+      p.log.info(ui.dim(`  A backup will be created before removal.`));
 
-      const ok = await p.confirm({ message: `Uninstall ${chalk.bold(skillName)}?` });
+      const ok = await p.confirm({ message: `Uninstall ${ui.bold(skillName)}?` });
       handleCancel(ok);
       if (ok) {
         const result = doUninstall(skillName);
         if (result.success) {
-          p.log.success(`Removed ${chalk.bold(skillName)}`);
+          p.log.success(`Removed ${ui.bold(skillName)}`);
           if (result.backupPath) {
-            p.log.info(chalk.dim(`  Backup: ${result.backupPath}`));
+            p.log.info(ui.dim(`  Backup: ${result.backupPath}`));
           }
         } else {
           p.log.error(`Failed to remove ${skillName}`);
@@ -156,4 +155,4 @@ export async function skillDetailFlow(
   }
 }
 
-export { doInstall, doUninstall };
+export { doUninstall };

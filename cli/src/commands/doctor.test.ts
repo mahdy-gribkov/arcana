@@ -26,15 +26,8 @@ vi.mock("../utils/fs.js", () => ({
   isOrphanedProject: vi.fn(() => false),
 }));
 
-vi.mock("../utils/ui.js", () => ({
-  ui: {
-    bold: (s: string) => s,
-    success: (s: string) => s,
-    warn: (s: string) => s,
-    error: (s: string) => s,
-    dim: (s: string) => s,
-  },
-  banner: vi.fn(),
+vi.mock("../utils/ui.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/ui.js")>()),
   suggest: vi.fn(),
 }));
 
@@ -52,7 +45,6 @@ describe("doctor", () => {
   let mockFs: typeof import("node:fs");
   let mockChildProcess: typeof import("node:child_process");
   let mockFsUtils: typeof import("../utils/fs.js");
-  let mockUi: typeof import("../utils/ui.js");
 
   beforeEach(async () => {
     vi.resetModules();
@@ -60,7 +52,6 @@ describe("doctor", () => {
     mockChildProcess = await import("node:child_process");
     (mockChildProcess.spawnSync as unknown as ReturnType<typeof vi.fn>).mockReturnValue({ status: 1, stdout: "" });
     mockFsUtils = await import("../utils/fs.js");
-    mockUi = await import("../utils/ui.js");
 
     // Console spy to suppress output during tests
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -323,24 +314,15 @@ describe("doctor", () => {
       await expect(doctorCommand({ json: false })).resolves.not.toThrow();
     });
 
-    it("should call banner in human mode", async () => {
+    it("never prints the banner (only bare arcana and --help do)", async () => {
       mockFs.existsSync.mockReturnValue(false);
       gitReturns(mockChildProcess, "Test User", "test@example.com");
 
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
       const { doctorCommand } = await import("./doctor.js");
       await doctorCommand({ json: false });
 
-      expect(mockUi.banner).toHaveBeenCalled();
-    });
-
-    it("should not call banner in JSON mode", async () => {
-      mockFs.existsSync.mockReturnValue(false);
-      gitReturns(mockChildProcess, "Test User", "test@example.com");
-
-      const { doctorCommand } = await import("./doctor.js");
-      await doctorCommand({ json: true });
-
-      expect(mockUi.banner).not.toHaveBeenCalled();
+      expect(log.mock.calls.flat().join("\n")).not.toContain("sporesec");
     });
   });
 

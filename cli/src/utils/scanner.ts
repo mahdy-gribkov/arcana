@@ -1,3 +1,5 @@
+import { glyph } from "./ui.js";
+
 /**
  * Content security scanner for SKILL.md files.
  * Detects threat patterns from the Snyk ToxicSkills taxonomy:
@@ -385,7 +387,7 @@ function buildBadScopeSet(lines: string[]): Set<number> {
 // Scanner
 // ---------------------------------------------------------------------------
 
-export interface ScanOptions {
+interface ScanOptions {
   /** When true, scan all lines including BAD/DON'T blocks (no scope filtering). */
   strict?: boolean;
 }
@@ -396,7 +398,7 @@ export interface ScanOptions {
  * By default, findings inside BAD/DON'T example blocks are suppressed.
  * Use strict mode to scan everything.
  */
-export interface ScanResult {
+interface ScanResult {
   issues: ScanIssue[];
   suppressed: ScanIssue[];
 }
@@ -479,12 +481,12 @@ export function hasCriticalIssues(content: string): boolean {
  * Format scan results for display.
  */
 export function formatScanResults(skillName: string, issues: ScanIssue[]): string {
-  if (issues.length === 0) return `  [OK] ${skillName}`;
+  if (issues.length === 0) return `  ${glyph.ok} ${skillName}`;
 
   const lines: string[] = [];
   const critical = issues.filter((i) => i.level === "critical").length;
   const high = issues.filter((i) => i.level === "high").length;
-  const tag = critical > 0 ? "[!!]" : high > 0 ? "[!!]" : "[i]";
+  const tag = critical > 0 ? glyph.fail : high > 0 ? glyph.warn : glyph.info;
   lines.push(`  ${tag} ${skillName} (${issues.length} issue${issues.length !== 1 ? "s" : ""})`);
 
   for (const issue of issues) {

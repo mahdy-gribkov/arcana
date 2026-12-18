@@ -9,13 +9,6 @@ vi.mock("node:module", () => ({
   },
 }));
 
-vi.mock("./utils/ui.js", () => ({
-  ui: {
-    error: (s: string) => s,
-    dim: (s: string) => s,
-  },
-}));
-
 const verifyCommand = vi.fn(async () => {});
 vi.mock("./commands/verify.js", () => ({ verifyCommand }));
 const compressCommand = vi.fn(async () => {});
@@ -26,7 +19,10 @@ const cleanCommand = vi.fn(async () => {});
 vi.mock("./commands/clean.js", () => ({ cleanCommand }));
 
 // Import after mocks
-const { createCli, intOption } = await import("./cli.js");
+const { createCli, formatCommanderError, intOption, reportFatal, run } = await import("./cli.js");
+const { COMMANDS, commandName } = await import("./command-defs.js");
+const { CliError } = await import("./utils/errors.js");
+const { HttpError, RateLimitError } = await import("./utils/http.js");
 
 describe("createCli", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
@@ -81,18 +77,49 @@ describe("createCli", () => {
     expect(commandNames.length).toBeGreaterThanOrEqual(expectedCommands.length);
   });
 
-  it("suggests similar commands for unknown command", async () => {
+  it("suggests the closest command for a typo (commander's edit distance, one mechanism)", async () => {
     const program = createCli();
     program.exitOverride();
+    await expect(program.parseAsync(["node", "arcana", "lsit"])).rejects.toThrow();
+    const err = consoleErrorSpy.mock.calls.flat().join("\n");
+    expect(err).toContain("error: unknown command 'lsit'");
+    expect(err).toContain("hint: did you mean list? arcana --help");
+  });
 
-    try {
-      await program.parseAsync(["node", "arcana", "lis"]);
-    } catch {
-      // Expected - either process.exit mock or exitOverride throws
+  it("names the real command in the hint for a bad option", async () => {
+    const program = createCli();
+    program.commands.find((c) => c.name() === "list")!.exitOverride();
+    await expect(program.parseAsync(["node", "arcana", "list", "--jsn"])).rejects.toThrow();
+    const err = consoleErrorSpy.mock.calls.flat().join("\n");
+    expect(err).toContain("error: unknown option '--jsn'");
+    expect(err).toContain("hint: did you mean --json? arcana list --help");
+  });
+
+  it("every command's help ends with examples that use only registered commands", () => {
+    const program = createCli();
+    const names = new Set(COMMANDS.map(commandName));
+    for (const def of COMMANDS) {
+      expect(def.examples.length).toBeGreaterThan(0);
+      for (const ex of def.examples) {
+        const used = [...ex.matchAll(/\barcana ([a-z]+)/g)].map((m) => m[1]!);
+        expect(used.every((n) => names.has(n))).toBe(true);
+      }
+      const cmd = program.commands.find((c) => c.name() === commandName(def))!;
+      let out = "";
+      cmd.configureOutput({ writeOut: (s) => (out += s) });
+      cmd.outputHelp();
+      expect(out).toContain("Examples:");
+      expect(out).toContain(def.examples[0]!);
+      expect(out).not.toContain("code-reviewer");
     }
+  });
 
-    expect(processExitSpy).toHaveBeenCalledWith(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("unknown command"));
+  it("root --help is the custom help with every command", () => {
+    const program = createCli();
+    let out = "";
+    program.configureOutput({ writeOut: (s) => (out += s) });
+    program.outputHelp();
+    for (const def of COMMANDS) expect(out).toContain(def.command);
   });
 
   it("list command has expected options", () => {
@@ -119,9 +146,32 @@ describe("createCli", () => {
     expect(optionFlags).toContain("-p, --provider <name>");
     expect(optionFlags).toContain("-a, --all");
     expect(optionFlags).toContain("-f, --force");
-    expect(optionFlags).toContain("--dry-run");
+    expect(optionFlags).toContain("-n, --dry-run");
     expect(optionFlags).toContain("-j, --json");
   });
+  it("one long flag has one short flag everywhere (B28)", () => {
+    const shortOf = new Map<string, Set<string>>();
+    for (const def of COMMANDS) {
+      for (const opt of def.options ?? []) {
+        const long = /--[\w-]+/.exec(opt.flags)![0];
+        const short = /^-(\w),/.exec(opt.flags)?.[1] ?? "";
+        (shortOf.get(long) ?? shortOf.set(long, new Set()).get(long)!).add(short);
+      }
+    }
+    const inconsistent = [...shortOf].filter(([, shorts]) => shorts.size > 1).map(([long]) => long);
+    expect(inconsistent).toEqual([]);
+  });
+
+  it("hidden aliases parse but stay out of help", async () => {
+    const program = createCli();
+    const exp = program.commands.find((c) => c.name() === "export")!;
+    let out = "";
+    exp.configureOutput({ writeOut: (s) => (out += s) });
+    exp.outputHelp();
+    expect(out).not.toContain("--json");
+    expect(exp.options.some((o) => o.long === "--json" && o.hidden)).toBe(true);
+  });
+
   describe("argv wiring", () => {
     beforeEach(() => verifyCommand.mockClear());
 
@@ -167,5 +217,77 @@ describe("createCli", () => {
       );
       expect(cleanCommand).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("formatCommanderError", () => {
+  it("keeps the message and turns a suggestion into the hint", () => {
+    expect(formatCommanderError("error: unknown command 'lsit'\n(Did you mean list?)\n", "arcana --help")).toEqual({
+      message: "unknown command 'lsit'",
+      hint: "did you mean list? arcana --help",
+    });
+  });
+
+  it("falls back to the command's help as the hint", () => {
+    expect(formatCommanderError("error: missing required argument 'skill'", "arcana info --help")).toEqual({
+      message: "missing required argument 'skill'",
+      hint: "arcana info --help",
+    });
+  });
+});
+
+describe("reportFatal", () => {
+  let err: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    err = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => err.mockRestore());
+  const printed = () => err.mock.calls.flat().join("\n");
+
+  it("CliError: its message and its exit code", () => {
+    expect(reportFatal(new CliError("bad input", "USAGE", 2))).toBe(2);
+    expect(printed()).toContain("error: bad input");
+  });
+
+  it("RateLimitError: names GITHUB_TOKEN", () => {
+    expect(reportFatal(new RateLimitError("https://api.github.com/x", null))).toBe(1);
+    expect(printed()).toContain("hint: set GITHUB_TOKEN");
+  });
+
+  it("HttpError: points at doctor", () => {
+    expect(reportFatal(new HttpError(500, "https://example.com"))).toBe(1);
+    expect(printed()).toContain("error: network: HTTP 500");
+    expect(printed()).toContain("hint: arcana doctor");
+  });
+
+  it("anything else: unexpected, with the DEBUG hint and the stack under DEBUG", () => {
+    vi.stubEnv("DEBUG", "1");
+    expect(reportFatal(new Error("boom"))).toBe(1);
+    expect(reportFatal("plain")).toBe(1);
+    vi.unstubAllEnvs();
+    expect(printed()).toContain("error: unexpected: boom");
+    expect(printed()).toContain("error: unexpected: plain");
+    expect(printed()).toContain("at ");
+  });
+});
+
+describe("run", () => {
+  it("bare arcana without a terminal prints the root help, no banner", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await run(["node", "arcana"]);
+    const out = log.mock.calls.flat().join("\n");
+    log.mockRestore();
+    expect(out).toContain("Usage:");
+    expect(out).not.toContain("sporesec  arcana");
+  });
+
+  it("a failing command exits with reportFatal's code", async () => {
+    verifyCommand.mockRejectedValueOnce(new CliError("nope", "X", 3));
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await run(["node", "arcana", "verify", "ts-dev"]);
+    expect(exit).toHaveBeenCalledWith(3);
+    exit.mockRestore();
+    err.mockRestore();
   });
 });

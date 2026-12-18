@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
 import { readSkillContent } from "./installed.js";
 import { getInstallDir } from "./fs.js";
+import { printWarning } from "./ui.js";
 import { ACTIVE_FILENAME, PROJECT_OUTPUT_DIR } from "../constants.js";
 import type { CurationResult } from "../commands/curate.js";
 
@@ -16,7 +17,7 @@ export function activeFilePath(projectDir: string): string {
 }
 
 /** The path as config files reference it, relative to the project root. */
-export const ACTIVE_FILE_REF = `${PROJECT_OUTPUT_DIR}/${ACTIVE_FILENAME}`;
+const ACTIVE_FILE_REF = `${PROJECT_OUTPUT_DIR}/${ACTIVE_FILENAME}`;
 
 /** Write the project's active file from a curation result. Returns its path. */
 export function writeActiveFile(projectDir: string, result: CurationResult): string {
@@ -55,9 +56,9 @@ export function retireLegacyActiveFile(): string | null {
   const legacy = join(getInstallDir(), LEGACY_ACTIVE_FILENAME);
   if (!existsSync(legacy)) return null;
   rmSync(legacy, { force: true });
-  console.error(
-    `  Removed ${legacy}, the old shared skill list. Each project now has its own ${ACTIVE_FILE_REF}; ` +
-      `config files that still name ${LEGACY_ACTIVE_FILENAME} should point at ${ACTIVE_FILE_REF} (arcana init writes it).`,
+  printWarning(
+    `removed ${legacy}, the old shared skill list; each project now has its own ${ACTIVE_FILE_REF}`,
+    `config files that still name ${LEGACY_ACTIVE_FILENAME} should point at ${ACTIVE_FILE_REF} (arcana init writes it)`,
   );
   return legacy;
 }

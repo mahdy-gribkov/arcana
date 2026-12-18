@@ -2,6 +2,7 @@ import path from "node:path";
 import { Provider } from "./base.js";
 import type { SkillInfo, SkillFile } from "../types.js";
 import { httpGet } from "../utils/http.js";
+import { printWarning } from "../utils/ui.js";
 import { validateSlug } from "../utils/validate.js";
 import { parallelMap } from "../utils/parallel.js";
 import { readCache, writeCache, clearCacheFile } from "../utils/cache.js";
@@ -195,8 +196,8 @@ export class GitHubProvider extends Provider {
     }
 
     if (skipped > 0) {
-      console.error(
-        `Warning: ${skipped} malformed ${skipped === 1 ? "entry" : "entries"} in ${this.name}/marketplace.json skipped`,
+      printWarning(
+        `${skipped} malformed ${skipped === 1 ? "entry" : "entries"} in ${this.name}/marketplace.json skipped`,
       );
     }
 

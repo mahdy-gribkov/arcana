@@ -4,9 +4,10 @@ import { getInstallDir } from "../utils/fs.js";
 import { listSkillDirs } from "../utils/installed.js";
 import { validateSkillDir, fixSkillFrontmatter } from "../utils/frontmatter.js";
 import { atomicWriteSync } from "../utils/atomic.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printError, printJson } from "../utils/ui.js";
 import { scanSkillContent } from "../utils/scanner.js";
 import type { ValidationResult } from "../types.js";
+import type { CrossValidationIssue } from "../utils/quality.js";
 
 export async function validateCommand(
   skill: string | undefined,
@@ -19,13 +20,10 @@ export async function validateCommand(
     minScore?: number;
   },
 ): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   const baseDir = opts.source ? resolve(opts.source) : getInstallDir();
   if (!existsSync(baseDir)) {
     if (opts.json) {
-      console.log(JSON.stringify({ results: [] }));
+      printJson({ results: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));
@@ -44,10 +42,10 @@ export async function validateCommand(
     skills = [skill];
   } else {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
+      printJson({ error: "Specify a skill name or use --all" });
     } else {
       /* v8 ignore start */
-      console.log(ui.error("  Specify a skill name or use --all"));
+      printError("specify a skill name or use --all", "arcana validate --help");
       console.log(ui.dim("  Usage: arcana validate <skill>"));
       console.log(ui.dim("         arcana validate --all [--fix]"));
       console.log();
@@ -123,7 +121,7 @@ export async function validateCommand(
   }
 
   // Cross-validation (when --cross is set)
-  let crossIssues: import("../utils/quality.js").CrossValidationIssue[] = [];
+  let crossIssues: CrossValidationIssue[] = [];
   if (opts.cross) {
     const { crossValidate } = await import("../utils/quality.js");
     const marketplacePaths = opts.source
@@ -178,7 +176,7 @@ export async function validateCommand(
       };
     }
 
-    console.log(JSON.stringify(output, null, 2));
+    printJson(output);
     if (hasErrors || hasCrossErrors) process.exit(1);
     return;
   }
@@ -191,9 +189,9 @@ export async function validateCommand(
   let fixed = 0;
 
   for (const r of results) {
-    const icon = r.valid ? (r.warnings.length > 0 ? ui.warn("[!!]") : ui.success("[OK]")) : ui.error("[XX]");
+    const icon = r.valid ? (r.warnings.length > 0 ? glyph.warn : glyph.ok) : glyph.fail;
 
-    const fixTag = r.fixed ? ui.cyan(" [fixed]") : "";
+    const fixTag = r.fixed ? ui.accent(" [fixed]") : "";
     const scoreTag = r.qualityScore !== undefined ? ui.dim(` (${r.qualityScore}/100 ${r.qualityRating})`) : "";
     console.log(`  ${icon} ${ui.bold(r.skill)}${fixTag}${scoreTag}`);
 
@@ -221,7 +219,7 @@ export async function validateCommand(
     console.log();
     console.log(ui.bold("  Cross-validation:"));
     for (const issue of crossIssues) {
-      const icon = issue.level === "error" ? ui.error("[XX]") : ui.warn("[!!]");
+      const icon = issue.level === "error" ? glyph.fail : glyph.warn;
       console.log(`  ${icon} ${issue.skill}: ${issue.detail}`);
     }
   }
@@ -231,7 +229,7 @@ export async function validateCommand(
   if (passed > 0) parts.push(ui.success(`${passed} passed`));
   if (warned > 0) parts.push(ui.warn(`${warned} warnings`));
   if (failed > 0) parts.push(ui.error(`${failed} failed`));
-  if (fixed > 0) parts.push(ui.cyan(`${fixed} fixed`));
+  if (fixed > 0) parts.push(ui.accent(`${fixed} fixed`));
   if (hasCrossErrors)
     parts.push(ui.error(`${crossIssues.filter((i) => i.level === "error").length} cross-validation errors`));
   console.log(`  ${parts.join(ui.dim(" | "))}`);

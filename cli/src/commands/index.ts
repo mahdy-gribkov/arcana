@@ -4,7 +4,7 @@ import { getInstallDir } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { INDEX_FILENAME } from "../constants.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph } from "../utils/ui.js";
 
 interface SkillEntry {
   name: string;
@@ -68,7 +68,6 @@ export function regenerateIndex(): number {
 
 export async function indexCommand(opts: { json?: boolean }): Promise<void> {
   if (!opts.json) {
-    banner();
     console.log(ui.bold("  Skill Index\n"));
   }
 
@@ -89,7 +88,7 @@ export async function indexCommand(opts: { json?: boolean }): Promise<void> {
   if (count === 0) {
     console.log(ui.dim("  No skills installed."));
   } else {
-    console.log(ui.success(`  [OK]`) + ` Indexed ${count} skills`);
+    console.log(`  ${glyph.ok} Indexed ${count} skills`);
     console.log(ui.dim(`  Path: ${indexPath}`));
     console.log();
     console.log(ui.dim("  Point an agent at this file to list skills without loading them all."));

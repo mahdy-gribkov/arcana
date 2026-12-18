@@ -36,20 +36,10 @@ describe("uninstallCommand - JSON mode", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
     vi.doMock("../utils/fs.js", () => ({
       getSkillDir: mockGetSkillDir,
       listSymlinks: mockListSymlinks,
       readSkillMeta: mockReadSkillMeta,
-    }));
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => ""),
     }));
     vi.doMock("../utils/validate.js", () => ({
       validateSlug: vi.fn(),
@@ -137,20 +127,10 @@ describe("removeSymlinksFor", () => {
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
     vi.doMock("../utils/fs.js", () => ({
       getSkillDir: mockGetSkillDir,
       listSymlinks: mockListSymlinks,
       readSkillMeta: vi.fn(),
-    }));
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => ""),
     }));
     vi.doMock("../utils/validate.js", () => ({
       validateSlug: vi.fn(),
@@ -205,7 +185,6 @@ describe("uninstall - declined confirmation", () => {
       listSymlinks: () => [],
       readSkillMeta: () => null,
     }));
-    vi.doMock("../utils/help.js", () => ({ renderBanner: () => "" }));
     vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
 
     const { uninstallCommand } = await import("./uninstall.js");

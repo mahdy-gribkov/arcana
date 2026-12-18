@@ -1,10 +1,10 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
 import type { RecommendVerdict } from "../utils/scoring.js";
 import { getProviders } from "../registry.js";
 import type { SkillInfo } from "../types.js";
+import { ui, printJson } from "../utils/ui.js";
 
 export async function recommendCommand(opts: { json?: boolean; limit?: number; provider?: string }): Promise<void> {
   const cwd = process.cwd();
@@ -12,8 +12,8 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
 
   /* v8 ignore start */
   if (!opts.json) {
-    p.intro(chalk.bold("Smart Recommendations"));
-    p.log.step(`Project: ${chalk.cyan(context.name)} (${context.type} / ${context.lang})`);
+    p.intro(ui.bold("Smart Recommendations"));
+    p.log.step(`Project: ${ui.accent(context.name)} (${context.type} / ${context.lang})`);
     if (context.tags.length > 0) {
       p.log.info(`Tags detected: ${context.tags.join(", ")}`);
     }
@@ -41,7 +41,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
 
   if (allSkills.length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "No skills available" }));
+      printJson({ error: "No skills available" });
       process.exit(1);
     }
     /* v8 ignore next 2 */
@@ -66,7 +66,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
       conflicts: conflicts.map(formatVerdict),
       skippedCount: skipped.length,
     };
-    console.log(JSON.stringify(output, null, 2));
+    printJson(output);
     return;
   }
 
@@ -74,7 +74,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
   // Display results
   if (recommended.length > 0) {
     console.log();
-    console.log(chalk.green.bold("  RECOMMENDED"));
+    console.log(ui.bold("  RECOMMENDED"));
     for (const v of recommended) {
       printVerdict(v);
     }
@@ -82,7 +82,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
 
   if (optional.length > 0) {
     console.log();
-    console.log(chalk.yellow.bold("  OPTIONAL"));
+    console.log(ui.bold("  OPTIONAL"));
     for (const v of optional) {
       printVerdict(v);
     }
@@ -90,20 +90,20 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
 
   if (conflicts.length > 0) {
     console.log();
-    console.log(chalk.red.bold("  CONFLICTS"));
+    console.log(ui.bold("  CONFLICTS"));
     for (const v of conflicts) {
-      console.log(`    ${chalk.red(v.skill.padEnd(28))} ${chalk.red("!!")}   ${v.reasons.join(" | ")}`);
+      console.log(`    ${ui.error(v.skill.padEnd(28))} ${ui.error("!!")}   ${v.reasons.join(" | ")}`);
     }
   }
 
   const skipCount = skipped.length;
   if (skipCount > 0) {
     console.log();
-    console.log(chalk.dim(`  ${skipCount} skill${skipCount === 1 ? "" : "s"} skipped (installed or no relevance)`));
+    console.log(ui.dim(`  ${skipCount} skill${skipCount === 1 ? "" : "s"} skipped (installed or no relevance)`));
   }
 
   console.log();
-  p.outro(`Install: ${chalk.cyan("arcana install <skill>")}`);
+  p.outro(`Install: ${ui.accent("arcana install <skill>")}`);
   /* v8 ignore stop */
 }
 
@@ -111,7 +111,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
 function printVerdict(v: RecommendVerdict): void {
   const scoreStr = v.score > 0 ? `+${v.score}` : String(v.score);
   console.log(
-    `    ${chalk.bold(v.skill.padEnd(28))} ${chalk.cyan(scoreStr.padStart(4))}  ${chalk.dim(v.reasons.join(" | "))}`,
+    `    ${ui.bold(v.skill.padEnd(28))} ${ui.accent(scoreStr.padStart(4))}  ${ui.dim(v.reasons.join(" | "))}`,
   );
 }
 /* v8 ignore stop */

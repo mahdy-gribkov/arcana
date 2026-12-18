@@ -86,7 +86,7 @@ const LICENCE_FILE_REGEX = /^(?:licen[cs]e|notice|copying)(?:\.[a-z]+)?$/i;
  * file, a license: field or a proprietary notice means third-party terms that licence does not
  * cover (docx and xlsx once carried Anthropic "All rights reserved" files in this Apache-2.0 repo).
  */
-export function licenceIssues(skillDir: string, skill: string): CrossValidationIssue[] {
+function licenceIssues(skillDir: string, skill: string): CrossValidationIssue[] {
   const issues: CrossValidationIssue[] = [];
   const add = (detail: string): void => {
     issues.push({ level: "error", category: "licence", skill, detail });

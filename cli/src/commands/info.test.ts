@@ -21,9 +21,8 @@ describe("infoCommand", () => {
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: { error: vi.fn((msg: string) => msg) },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       noopSpinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn() })),
       printErrorWithHint: vi.fn(),

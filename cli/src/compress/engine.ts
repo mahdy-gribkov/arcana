@@ -5,7 +5,7 @@
 
 import { estimateTokens } from "../utils/tokens.js";
 
-export interface CompressRule {
+interface CompressRule {
   name: string;
   /** Tool names this rule applies to (e.g. "git", "npm") */
   tools: string[];

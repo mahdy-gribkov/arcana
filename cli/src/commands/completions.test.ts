@@ -25,7 +25,7 @@ describe("completionsCommand", () => {
     completionsCommand("bash", {});
 
     const output = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
-    expect(output).toContain("complete -F");
+    expect(output).toContain("-F _arcana_completions arcana");
   });
 
   it("zsh output contains #compdef arcana", async () => {
@@ -52,7 +52,7 @@ describe("completionsCommand", () => {
     expect(() => completionsCommand("powershell", {})).toThrow("process.exit");
     expect(processExitSpy).toHaveBeenCalledWith(1);
     const errorOutput = consoleErrorSpy.mock.calls.map((c) => c[0]).join("\n");
-    expect(errorOutput).toContain("Unsupported shell: powershell");
+    expect(errorOutput).toContain("error: unsupported shell: powershell");
   });
 
   it("--json mode returns JSON with script field", async () => {
@@ -64,7 +64,7 @@ describe("completionsCommand", () => {
     const parsed = JSON.parse(consoleLogSpy.mock.calls[0][0] as string);
     expect(parsed).toHaveProperty("shell", "bash");
     expect(parsed).toHaveProperty("script");
-    expect(parsed.script).toContain("complete -F");
+    expect(parsed.script).toContain("-F _arcana_completions arcana");
   });
 
   it("unsupported shell with --json returns JSON error", async () => {
@@ -85,5 +85,27 @@ describe("completionsCommand", () => {
     expect(parsed).toHaveProperty("error");
     expect(parsed.error).toContain("nushell");
     expect(parsed).toHaveProperty("supported");
+  });
+
+  it("every shell lists exactly the registered commands and their visible flags", async () => {
+    const { completionsCommand, completionModel } = await import("./completions.js");
+    const { getCommandNames, COMMANDS } = await import("../command-defs.js");
+    expect(completionModel().map((c) => c.name)).toEqual(getCommandNames());
+    for (const shell of ["bash", "zsh", "fish"]) {
+      consoleLogSpy.mockClear();
+      completionsCommand(shell, {});
+      const script = consoleLogSpy.mock.calls.map((c) => c[0]).join("\n");
+      for (const name of getCommandNames()) expect(script).toContain(name);
+      if (shell === "bash") expect(script).toContain(`local commands="${getCommandNames().join(" ")}"`);
+      if (shell === "zsh") expect(script.match(/^ {4}'[a-z]+:/gm)).toHaveLength(getCommandNames().length);
+      if (shell === "fish") expect(script.match(/__fish_use_subcommand/g)).toHaveLength(getCommandNames().length);
+      expect(script).toContain("dry-run");
+    }
+    const hidden = COMMANDS.flatMap((d) => (d.options ?? []).filter((o) => o.hidden).map((o) => [d, o] as const));
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const [def, opt] of hidden) {
+      const flags = completionModel().find((c) => c.name === def.command.split(" ")[0])!.flags;
+      expect(flags.some((f) => opt.flags.includes(`--${f.long}`))).toBe(false);
+    }
   });
 });

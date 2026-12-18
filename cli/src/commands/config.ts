@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { configPath, loadConfig, saveConfig } from "../utils/config.js";
-import { ui, banner, table } from "../utils/ui.js";
+import { ui, table, printWarning, printError, printJson } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
 
 const VALID_KEYS = ["defaultProvider", "installDir"] as const;
@@ -11,18 +11,12 @@ export async function configCommand(
   value: string | undefined,
   opts?: { json?: boolean },
 ): Promise<void> {
-  /* v8 ignore start */
-  if (!opts?.json) {
-    banner();
-  }
-  /* v8 ignore stop */
-
   // arcana config list (or no args)
   if (!action || action === "list") {
     const config = loadConfig();
 
     if (opts?.json) {
-      console.log(JSON.stringify({ config }));
+      printJson({ config });
       return;
     }
 
@@ -55,12 +49,12 @@ export async function configCommand(
   if (action === "path") {
     /* v8 ignore start */
     if (value && !opts?.json) {
-      console.log(ui.warn(`  'path' does not take a value (ignoring "${value}")`));
+      printWarning(`'path' does not take a value (ignoring "${value}")`);
     }
     /* v8 ignore stop */
     const configFile = configPath();
     if (opts?.json) {
-      console.log(JSON.stringify({ path: configFile, exists: existsSync(configFile) }));
+      printJson({ path: configFile, exists: existsSync(configFile) });
       return;
     }
     /* v8 ignore start */
@@ -90,7 +84,7 @@ export async function configCommand(
           process.exit(1);
         }
         /* v8 ignore start */
-        console.log(ui.error(`  Failed to reset config: ${err instanceof Error ? err.message : "unknown error"}`));
+        printError(`Failed to reset config: ${err instanceof Error ? err.message : "unknown error"}`);
         console.log();
         process.exit(1);
         /* v8 ignore stop */
@@ -98,7 +92,7 @@ export async function configCommand(
       clearProviderCache();
     }
     if (opts?.json) {
-      console.log(JSON.stringify({ action: "reset", success: true, existed }));
+      printJson({ action: "reset", success: true, existed });
       return;
     }
     /* v8 ignore start */
@@ -111,11 +105,11 @@ export async function configCommand(
   // arcana config <key> [value]
   if (!VALID_KEYS.includes(action as ConfigKey)) {
     if (opts?.json) {
-      console.log(JSON.stringify({ error: `Unknown config key: ${action}`, validKeys: [...VALID_KEYS] }));
+      printJson({ error: `Unknown config key: ${action}`, validKeys: [...VALID_KEYS] });
       process.exit(1);
     }
     /* v8 ignore start */
-    console.log(ui.error(`  Unknown config key: ${action}`));
+    printError(`Unknown config key: ${action}`);
     console.log(ui.dim(`  Valid keys: ${VALID_KEYS.join(", ")}`));
     console.log();
     process.exit(1);
@@ -128,7 +122,7 @@ export async function configCommand(
   if (value === undefined) {
     // Get value
     if (opts?.json) {
-      console.log(JSON.stringify({ action: "get", key, value: config[key] }));
+      printJson({ action: "get", key, value: config[key] });
       return;
     }
     /* v8 ignore start */
@@ -142,13 +136,13 @@ export async function configCommand(
   /* v8 ignore start */
   if (key === "installDir") {
     if (value === "") {
-      console.log(ui.error("  installDir cannot be empty"));
+      printError("installDir cannot be empty");
       console.log();
       process.exit(1);
     }
     const { isAbsolute } = await import("node:path");
     if (!isAbsolute(value)) {
-      console.log(ui.error(`  installDir must be an absolute path, got "${value}"`));
+      printError(`installDir must be an absolute path, got "${value}"`);
       console.log();
       process.exit(1);
     }
@@ -167,7 +161,7 @@ export async function configCommand(
   (config as unknown as Record<string, unknown>)[key] = value;
   saveConfig(config);
   if (opts?.json) {
-    console.log(JSON.stringify({ action: "set", key, value }));
+    printJson({ action: "set", key, value });
     return;
   }
   /* v8 ignore start */

@@ -1,6 +1,5 @@
 import * as p from "@clack/prompts";
-import chalk from "chalk";
-import { renderBanner } from "../utils/help.js";
+import { ui } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
 import { getProviders, clearProviderCache } from "../registry.js";
 import { getCliReference } from "../command-defs.js";
@@ -15,7 +14,7 @@ import { manageInstalled } from "./manage.js";
 import { checkHealth } from "./health.js";
 import { optimizeInteractive } from "./optimize-flow.js";
 
-export async function showInteractiveMenu(version: string): Promise<void> {
+export async function showInteractiveMenu(): Promise<void> {
   const config = loadConfig();
   const providerName = config.defaultProvider;
 
@@ -33,30 +32,24 @@ export async function showInteractiveMenu(version: string): Promise<void> {
     // Offline mode
   }
 
-  // Banner (shown once)
+  // The banner is printed once by cli.ts runBare, before this menu.
   const installedOnEntry = listInstalledSkills().length;
-  console.log();
-  console.log(renderBanner());
-  console.log();
-  console.log(`  ${chalk.dim(`v${version}`)}`);
-  console.log(`  ${chalk.dim("Expert skills for AI coding agents. Install what you need.")}`);
-  console.log();
 
   if (availableCount > 0 && installedOnEntry > 0) {
     if (installedOnEntry > availableCount) {
       console.log(
-        `  ${chalk.dim(`${installedOnEntry} installed (${availableCount} in marketplace) | provider: ${providerName}`)}`,
+        `  ${ui.dim(`${installedOnEntry} installed (${availableCount} in marketplace) | provider: ${providerName}`)}`,
       );
     } else {
       const pct = Math.round((installedOnEntry / availableCount) * 100);
       console.log(
-        `  ${chalk.dim(`${installedOnEntry}/${availableCount} installed (${pct}%) | provider: ${providerName}`)}`,
+        `  ${ui.dim(`${installedOnEntry}/${availableCount} installed (${pct}%) | provider: ${providerName}`)}`,
       );
     }
   } else if (availableCount > 0) {
-    console.log(`  ${chalk.dim(`${availableCount} skills across ${Object.keys(SKILL_CATEGORIES).length} categories`)}`);
+    console.log(`  ${ui.dim(`${availableCount} skills across ${Object.keys(SKILL_CATEGORIES).length} categories`)}`);
   } else {
-    console.log(`  ${chalk.dim(`${installedOnEntry} installed | offline mode`)}`);
+    console.log(`  ${ui.dim(`${installedOnEntry} installed | offline mode`)}`);
   }
   console.log();
 
@@ -74,7 +67,7 @@ export async function showInteractiveMenu(version: string): Promise<void> {
   // Main loop
   while (true) {
     const installedCount = listInstalledSkills().length;
-    const options = buildMenuOptions(installedCount, availableCount);
+    const options = buildMenuOptions(installedCount);
 
     const selected = await p.select({
       message: "What would you like to do?",
@@ -83,7 +76,7 @@ export async function showInteractiveMenu(version: string): Promise<void> {
 
     if (p.isCancel(selected) || selected === "exit") {
       clearProviderCache();
-      p.outro(chalk.dim("Until next time."));
+      p.outro(ui.dim("Until next time."));
       return;
     }
 

@@ -20,15 +20,8 @@ describe("providers command", () => {
     mockHttpGet = vi.fn(() => Promise.resolve({ body: "{}", statusCode: 200 }));
     mockClearProviderCache = vi.fn();
 
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        bold: (s: string) => s,
-        dim: (s: string) => s,
-        error: (s: string) => s,
-        success: (s: string) => s,
-        brand: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), fail: vi.fn(), succeed: vi.fn() })),
       noopSpinner: vi.fn(() => ({
         start: vi.fn(),

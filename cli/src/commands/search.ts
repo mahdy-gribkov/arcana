@@ -1,4 +1,4 @@
-import { ui, banner, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, table, printErrorWithHint, printJson } from "../utils/ui.js";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProviders } from "../registry.js";
 import { detectProjectContext } from "../utils/project-context.js";
@@ -8,9 +8,6 @@ export async function searchCommand(
   query: string,
   opts: { provider?: string; cache?: boolean; json?: boolean; tag?: string; smart?: boolean },
 ): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   const providers = getProviders(opts.provider);
 
   if (opts.cache === false) {
@@ -34,7 +31,7 @@ export async function searchCommand(
     }
   } catch (err) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: err instanceof Error ? err.message : "Search failed" }));
+      printJson({ error: err instanceof Error ? err.message : "Search failed" });
       process.exit(1);
     }
     /* v8 ignore start */
@@ -63,23 +60,17 @@ export async function searchCommand(
   s.stop();
 
   if (opts.json) {
-    console.log(
-      JSON.stringify(
-        {
-          query,
-          results: results.map((r) => ({
-            name: r.name,
-            description: r.description,
-            source: r.source,
-            installed: r.installed,
-            tags: r.tags,
-            verified: r.verified,
-          })),
-        },
-        null,
-        2,
-      ),
-    );
+    printJson({
+      query,
+      results: results.map((r) => ({
+        name: r.name,
+        description: r.description,
+        source: r.source,
+        installed: r.installed,
+        tags: r.tags,
+        verified: r.verified,
+      })),
+    });
     return;
   }
 

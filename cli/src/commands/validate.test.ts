@@ -15,16 +15,8 @@ describe("validateCommand", () => {
     vi.doMock("../utils/fs.js", () => ({
       getInstallDir: vi.fn(() => "/fake/install"),
     }));
-    vi.doMock("../utils/ui.js", () => ({
-      ui: {
-        error: (s: string) => s,
-        dim: (s: string) => s,
-        success: (s: string) => s,
-        warn: (s: string) => s,
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-      },
-      banner: vi.fn(),
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
     }));
     vi.doMock("../utils/frontmatter.js", () => ({
       validateSkillDir: vi.fn(),

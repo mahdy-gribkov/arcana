@@ -1,7 +1,7 @@
 import type { SkillInfo } from "../types.js";
 import type { ProjectContext } from "./project-context.js";
 
-export interface ConflictWarning {
+interface ConflictWarning {
   type: "rule-overlap" | "skill-conflict" | "preference-clash";
   message: string;
   severity: "warn" | "block";

@@ -1,16 +1,16 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { isSkillInstalled } from "../utils/fs.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel } from "./helpers.js";
 import { doBatchInstall } from "./browse.js";
+import { ui } from "../utils/ui.js";
 
 export async function quickSetup(allSkills: SkillInfo[], providerName: string): Promise<void> {
   const { detectProject, SKILL_SUGGESTIONS, SKILL_SUGGESTIONS_DEFAULT } = await import("../commands/init.js");
   const proj = detectProject(process.cwd());
-  p.log.step(`Detected: ${chalk.cyan(proj.name)} (${proj.type})`);
+  p.log.step(`Detected: ${ui.accent(proj.name)} (${proj.type})`);
 
   const suggestions: string[] = SKILL_SUGGESTIONS[proj.type] ?? SKILL_SUGGESTIONS_DEFAULT;
   const availableNames = new Set(allSkills.map((s) => s.name));
@@ -31,7 +31,7 @@ export async function quickSetup(allSkills: SkillInfo[], providerName: string): 
     const installed = isSkillInstalled(name);
     return {
       value: name,
-      label: `${name}${installed ? chalk.green(" \u2713 installed") : ""}`,
+      label: `${name}${installed ? ui.success(" \u2713 installed") : ""}`,
       hint: installed ? "already installed" : "not installed",
     };
   });
@@ -51,6 +51,6 @@ export async function quickSetup(allSkills: SkillInfo[], providerName: string): 
   }
 
   if (!existsSync(join(process.cwd(), "CLAUDE.md"))) {
-    p.log.info(`Tip: Run ${chalk.cyan("arcana init")} to create project config files.`);
+    p.log.info(`Tip: Run ${ui.accent("arcana init")} to create project config files.`);
   }
 }

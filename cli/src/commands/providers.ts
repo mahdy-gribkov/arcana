@@ -1,12 +1,9 @@
-import { ui, banner, table, noopSpinner, spinner } from "../utils/ui.js";
+import { ui, table, noopSpinner, spinner, printError, printJson } from "../utils/ui.js";
 import { loadConfig, addProvider, removeProvider } from "../utils/config.js";
 import { httpGet } from "../utils/http.js";
 import { parseProviderSlug, clearProviderCache } from "../registry.js";
 
 export async function providersCommand(opts: { add?: string; remove?: string; json?: boolean }): Promise<void> {
-  /* v8 ignore next */
-  if (!opts.json) banner();
-
   if (opts.add) {
     const { owner, repo } = parseProviderSlug(opts.add);
     const name = `${owner}/${repo}`;
@@ -22,7 +19,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
         s.succeed(`Provider ${opts.add} verified`);
       } catch {
         if (opts.json) {
-          console.log(JSON.stringify({ error: `Could not find marketplace.json at ${opts.add}` }));
+          printJson({ error: `Could not find marketplace.json at ${opts.add}` });
           process.exit(1);
         }
         /* v8 ignore start */
@@ -36,7 +33,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     addProvider({ name, type: "github", url: opts.add, enabled: true });
     clearProviderCache();
     if (opts.json) {
-      console.log(JSON.stringify({ action: "add", provider: name, success: true }));
+      printJson({ action: "add", provider: name, success: true });
       return;
     }
     /* v8 ignore start */
@@ -50,11 +47,11 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
   if (opts.remove) {
     if (opts.remove === "arcana") {
       if (opts.json) {
-        console.log(JSON.stringify({ error: "Cannot remove the default provider" }));
+        printJson({ error: "Cannot remove the default provider" });
         process.exit(1);
       }
       /* v8 ignore start */
-      console.log(ui.error("  Cannot remove the default provider."));
+      printError("Cannot remove the default provider");
       console.log();
       process.exit(1);
       /* v8 ignore stop */
@@ -63,14 +60,14 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     if (removed) clearProviderCache();
     else process.exitCode = 1;
     if (opts.json) {
-      console.log(JSON.stringify({ action: "remove", provider: opts.remove, success: removed }));
+      printJson({ action: "remove", provider: opts.remove, success: removed });
       return;
     }
     /* v8 ignore start */
     if (removed) {
       console.log(ui.success(`  Removed provider: ${opts.remove}`));
     } else {
-      console.log(ui.error(`  Provider "${opts.remove}" not found.`));
+      printError(`Provider "${opts.remove}" not found`);
     }
     console.log();
     return;
@@ -80,17 +77,15 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
   const config = loadConfig();
 
   if (opts.json) {
-    console.log(
-      JSON.stringify({
-        providers: config.providers.map((p) => ({
-          name: p.name,
-          type: p.type,
-          url: p.url,
-          enabled: p.enabled,
-          default: p.name === config.defaultProvider,
-        })),
-      }),
-    );
+    printJson({
+      providers: config.providers.map((p) => ({
+        name: p.name,
+        type: p.type,
+        url: p.url,
+        enabled: p.enabled,
+        default: p.name === config.defaultProvider,
+      })),
+    });
     return;
   }
 
@@ -99,7 +94,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
   console.log();
 
   const rows = config.providers.map((p) => [
-    p.name === config.defaultProvider ? ui.brand(p.name) + ui.dim(" (default)") : ui.bold(p.name),
+    p.name === config.defaultProvider ? ui.accent(p.name) + ui.dim(" (default)") : ui.bold(p.name),
     ui.dim(p.type),
     ui.dim(p.url),
     p.enabled ? ui.success("enabled") : ui.dim("disabled"),

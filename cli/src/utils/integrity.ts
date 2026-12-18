@@ -46,7 +46,7 @@ export function readSkillFiles(skillDir: string): Array<{ path: string; content:
   return files;
 }
 
-export function getLockfilePath(): string {
+function getLockfilePath(): string {
   return arcanaPath("arcana-lock.json");
 }
 

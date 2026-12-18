@@ -1,10 +1,10 @@
 import * as p from "@clack/prompts";
 import { listInstalledSkills } from "../utils/installed.js";
 import { clearProviderCache } from "../registry.js";
-import { BRAND } from "../utils/ui.js";
+import { ui } from "../utils/ui.js";
 import { skillTokenEstimate } from "../utils/tokens.js";
 
-export function cancelAndExit(): never {
+function cancelAndExit(): never {
   clearProviderCache();
   p.cancel("Goodbye.");
   process.exit(0);
@@ -35,14 +35,14 @@ export function getTotalTokenBudget(): {
   return { totalKB, totalTokens, count: names.length, skills };
 }
 
-export function buildMenuOptions(installedCount: number, _availableCount: number) {
+export function buildMenuOptions(installedCount: number) {
   const isNew = installedCount === 0;
   const options: { value: string; label: string; hint?: string }[] = [];
 
   if (isNew) {
     options.push({
       value: "setup",
-      label: BRAND("Get Started"),
+      label: ui.accent("Get Started"),
       hint: "detect project, install recommended skills",
     });
   } else {

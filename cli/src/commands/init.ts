@@ -2,10 +2,9 @@ import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
-import { renderBanner } from "../utils/help.js";
 import { confirm } from "../utils/prompt.js";
 import { detectProjectContext } from "../utils/project-context.js";
+import { ui } from "../utils/ui.js";
 
 type ToolName = "claude" | "cursor" | "codex" | "gemini" | "antigravity" | "windsurf" | "aider";
 
@@ -270,7 +269,7 @@ function writeToolFiles(tools: ToolName[], cwd: string, proj: ProjectInfo): void
         p.log.warn(`Failed to create ${file.path}: ${err instanceof Error ? err.message : String(err)}`);
         continue;
       }
-      p.log.success(`Created ${chalk.cyan(file.path)} (${entry.label})`);
+      p.log.success(`Created ${ui.accent(file.path)} (${entry.label})`);
       created++;
     }
   }
@@ -279,15 +278,14 @@ function writeToolFiles(tools: ToolName[], cwd: string, proj: ProjectInfo): void
 }
 
 export async function initCommand(opts: { tool?: string; yes?: boolean }): Promise<void> {
-  console.log(renderBanner());
   console.log();
-  p.intro(chalk.bold("Initialize arcana"));
+  p.intro(ui.bold("Initialize arcana"));
 
   const cwd = process.cwd();
   const proj = detectProject(cwd);
   const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
-  p.log.step(`Project detected: ${chalk.cyan(proj.name)} (${proj.type})`);
+  p.log.step(`Project detected: ${ui.accent(proj.name)} (${proj.type})`);
 
   const tools = await chooseTools(opts, cwd, interactive);
   if (!tools) return;
@@ -330,5 +328,5 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
     else p.log.warn(`MCP setup: ${result.error}`);
   }
 
-  p.outro(`Next: ${chalk.cyan("arcana install <skill>")} or ${chalk.cyan("arcana install --all")}`);
+  p.outro(`Next: ${ui.accent("arcana install <skill>")} or ${ui.accent("arcana install --all")}`);
 }

@@ -79,10 +79,12 @@ describe("the pre-5.2 global _active.md", () => {
 
     regenerateActive();
     expect(existsSync(legacy)).toBe(false);
-    expect(err).toHaveBeenCalledTimes(1);
-    expect(String(err.mock.calls[0]![0])).toContain(".arcana/active.md");
+    // printWarning: the warning line, then its hint line.
+    expect(err).toHaveBeenCalledTimes(2);
+    expect(String(err.mock.calls[0]![0])).toContain("warning:");
+    expect(String(err.mock.calls[1]![0])).toContain(".arcana/active.md");
 
     expect(retireLegacyActiveFile()).toBeNull();
-    expect(err).toHaveBeenCalledTimes(1);
+    expect(err).toHaveBeenCalledTimes(2);
   });
 });

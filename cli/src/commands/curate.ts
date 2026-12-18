@@ -6,7 +6,7 @@ import { activeFilePath, retireLegacyActiveFile, writeActiveFile } from "../util
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
 import { CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
 import { estimateTokens } from "../utils/tokens.js";
 
@@ -171,7 +171,6 @@ export async function curateCommand(opts: {
 }): Promise<void> {
   /* v8 ignore start */
   if (!opts.json) {
-    banner();
     console.log(ui.bold("  Context Curation\n"));
   }
   /* v8 ignore stop */
@@ -185,7 +184,7 @@ export async function curateCommand(opts: {
 
   if (result.selected.length === 0 && listInstalledSkills().length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "No skills installed" }));
+      printJson({ error: "No skills installed" });
     } else {
       /* v8 ignore next */
       console.log(ui.dim("  No skills installed. Run: arcana install --all"));
@@ -219,7 +218,7 @@ export async function curateCommand(opts: {
 
   for (const skill of result.selected) {
     const pct = Math.round((skill.tokens / result.budgetTokens) * 100);
-    console.log(`  ${ui.success("[OK]")} ${skill.name} (${skill.tokens.toLocaleString()} tokens, ${pct}%)`);
+    console.log(`  ${glyph.ok} ${skill.name} (${skill.tokens.toLocaleString()} tokens, ${pct}%)`);
     if (skill.reasons.length > 0) {
       console.log(ui.dim(`       ${skill.reasons.join(", ")}`));
     }

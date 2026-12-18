@@ -1,7 +1,10 @@
 import { createRequire } from "node:module";
-import { Command, InvalidArgumentError } from "commander";
-import { ui } from "./utils/ui.js";
-import { COMMANDS } from "./command-defs.js";
+import { Command, Help, InvalidArgumentError, Option } from "commander";
+import { ui, colorLevel, printError, TAGLINE, bannerLines } from "./utils/ui.js";
+import { COMMANDS, commandName } from "./command-defs.js";
+import { buildCustomHelp } from "./utils/help.js";
+import { CliError } from "./utils/errors.js";
+import { HttpError, RateLimitError } from "./utils/http.js";
 
 const require = createRequire(import.meta.url);
 const pkg = require("../package.json") as { version: string };
@@ -21,78 +24,59 @@ export function intOption(min: number, max: number): (value: string) => number {
   };
 }
 
+/**
+ * Turns commander's error text ("error: unknown option '--jsn'\n(Did you mean --json?)") into the spec's
+ * error block: the message, then one hint that names the real help command.
+ */
+export function formatCommanderError(raw: string, helpCommand: string): { message: string; hint: string } {
+  const [first = "", ...rest] = raw.trim().split("\n");
+  const message = first.replace(/^error: /, "");
+  const suggestion = /\(Did you mean (.+)\?\)/.exec(rest.join(" "));
+  const hint = suggestion ? `did you mean ${suggestion[1]}? ${helpCommand}` : helpCommand;
+  return { message, hint };
+}
+
+function outputFor(helpCommand: string) {
+  return {
+    outputError: (str: string) => {
+      const { message, hint } = formatCommanderError(str, helpCommand);
+      printError(message, hint);
+    },
+    getOutHasColors: () => colorLevel.out > 0,
+    getErrHasColors: () => colorLevel.err > 0,
+  };
+}
+
 export function createCli(): Command {
   const program = new Command();
 
-  program.name("arcana").description("Universal AI development CLI").version(pkg.version);
-
-  // Custom help formatter for root command
-  const defaultFormatHelp = program.createHelp().formatHelp.bind(program.createHelp());
+  program.name("arcana").description(TAGLINE).version(pkg.version);
+  program.configureOutput(outputFor("arcana --help"));
   program.configureHelp({
-    formatHelp: (cmd, helper) => {
-      if (cmd.name() === "arcana") {
-        const { buildCustomHelp } = require("./utils/help.js") as typeof import("./utils/help.js");
-        return buildCustomHelp(pkg.version);
-      }
-      return defaultFormatHelp(cmd, helper);
-    },
+    formatHelp: (cmd, helper) =>
+      cmd === program
+        ? buildCustomHelp(pkg.version, process.stdout.isTTY === true)
+        : Help.prototype.formatHelp.call(helper, cmd, helper),
+    styleTitle: (str) => ui.bold(str),
   });
-  program.addHelpCommand(false);
+  program.helpCommand(false);
   // Lets a command (compress) take everything after its first argument as that argument's own argv.
   program.enablePositionalOptions();
   program.showSuggestionAfterError(true);
-  program.configureOutput({
-    outputError: (str) => {
-      const cleaned = str.replace(/^error: /, "");
-      console.error();
-      console.error(ui.error("  Error: ") + cleaned.trim());
-      console.error(ui.dim("  Run arcana <command> --help for usage"));
-      console.error();
-    },
-  });
 
-  // Default action: interactive menu or help
-  program.argument("[command]", "", "").action(async (cmd: string | undefined) => {
-    if (cmd) {
-      console.error();
-      console.error(ui.error("  Error: ") + `unknown command '${cmd}'`);
-      const { findClosestCommand } = await import("./command-defs.js");
-      const match = findClosestCommand(cmd);
-      if (match) {
-        console.error(ui.dim(`  Did you mean '${match}'?`));
-      }
-      console.error(ui.dim("  Run arcana --help for all commands"));
-      console.error();
-      process.exit(1);
-    }
-    const { isFirstRun, showWelcome, markInitialized, buildCustomHelp } = await import("./utils/help.js");
-
-    const { isInteractive } = await import("./utils/prompt.js");
-    if (!isInteractive()) {
-      console.log(buildCustomHelp(pkg.version));
-      return;
-    }
-
-    if (isFirstRun()) {
-      showWelcome(pkg.version);
-      markInitialized();
-    }
-    const { showInteractiveMenu } = await import("./interactive/index.js");
-    await showInteractiveMenu(pkg.version);
-  });
-
-  // Register all commands from definitions
   for (const def of COMMANDS) {
+    const name = commandName(def);
     const cmd = program.command(def.command).description(def.description);
+    cmd.configureOutput(outputFor(`arcana ${name} --help`));
     if (def.passThroughOptions) cmd.passThroughOptions();
     for (const opt of def.options ?? []) {
-      if (opt.int) {
-        cmd.option(opt.flags, opt.description, intOption(opt.int.min, opt.int.max));
-      } else {
-        cmd.option(opt.flags, opt.description);
-      }
+      const option = new Option(opt.flags, opt.description);
+      if (opt.int) option.argParser(intOption(opt.int.min, opt.int.max));
+      if (opt.hidden) option.hideHelp();
+      cmd.addOption(option);
     }
-    if (def.helpText) cmd.addHelpText("after", def.helpText);
+    const after = [def.details, `Examples:\n${def.examples.map((e) => `  ${e}`).join("\n")}`].filter(Boolean);
+    cmd.addHelpText("after", `\n${after.join("\n\n")}`);
     cmd.action(async (...args: unknown[]) => {
       const mod = (await import(def.module)) as Record<string, (...a: unknown[]) => Promise<void>>;
       // Commander passes: [positionalArgs..., opts, Command] — strip Command
@@ -101,4 +85,51 @@ export function createCli(): Command {
   }
 
   return program;
+}
+
+/** Bare `arcana`: the banner and the menu in a terminal, the root help otherwise. */
+async function runBare(): Promise<void> {
+  const { isInteractive } = await import("./utils/prompt.js");
+  if (!isInteractive()) {
+    console.log(buildCustomHelp(pkg.version, false));
+    return;
+  }
+  console.log(bannerLines(pkg.version).join("\n"));
+  const { isFirstRun, showWelcome, markInitialized } = await import("./utils/help.js");
+  if (isFirstRun()) {
+    showWelcome();
+    markInitialized();
+  }
+  const { showInteractiveMenu } = await import("./interactive/menu.js");
+  await showInteractiveMenu();
+}
+
+/** Prints a fatal error in the spec's format and returns the exit code. */
+export function reportFatal(err: unknown): number {
+  if (err instanceof RateLimitError) {
+    printError(err.message, "set GITHUB_TOKEN for a higher limit");
+    return 1;
+  }
+  if (err instanceof HttpError) {
+    printError(`network: ${err.message}`, "arcana doctor");
+    return 1;
+  }
+  if (err instanceof CliError) {
+    printError(err.message);
+    return err.exitCode;
+  }
+  const message = err instanceof Error ? err.message : String(err);
+  printError(`unexpected: ${message}`, "rerun with DEBUG=1 for the stack trace");
+  if (process.env.DEBUG && err instanceof Error) console.error(err.stack);
+  return 1;
+}
+
+/** The whole CLI: argv in, exit code set. Unknown commands reach commander, which suggests the closest one. */
+export async function run(argv: string[]): Promise<void> {
+  try {
+    if (argv.length <= 2) await runBare();
+    else await createCli().parseAsync(argv);
+  } catch (err) {
+    process.exit(reportFatal(err));
+  }
 }

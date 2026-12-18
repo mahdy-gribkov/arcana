@@ -3,6 +3,7 @@ import { readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider, getProviders } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
+import { printJson } from "../utils/ui.js";
 
 interface OutdatedEntry {
   name: string;
@@ -22,7 +23,7 @@ export async function outdatedCommand(opts: { provider?: string; json?: boolean 
 
   if (skills.length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ outdated: [], upToDate: 0, total: 0 }));
+      printJson({ outdated: [], upToDate: 0, total: 0 });
       process.exit(0);
     }
     /* v8 ignore next 2 */
@@ -35,14 +36,12 @@ export async function outdatedCommand(opts: { provider?: string; json?: boolean 
 
   if (providers.length === 0) {
     if (opts.json) {
-      console.log(
-        JSON.stringify({
-          error: "No providers configured",
-          outdated: [],
-          upToDate: 0,
-          total: 0,
-        }),
-      );
+      printJson({
+        error: "No providers configured",
+        outdated: [],
+        upToDate: 0,
+        total: 0,
+      });
       process.exit(0);
     }
     /* v8 ignore next 2 */
@@ -112,7 +111,7 @@ export async function outdatedCommand(opts: { provider?: string; json?: boolean 
   };
 
   if (opts.json) {
-    console.log(JSON.stringify(result, null, 2));
+    printJson(result);
     process.exit(0);
   }
 

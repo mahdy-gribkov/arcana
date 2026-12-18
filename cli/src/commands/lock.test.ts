@@ -50,15 +50,6 @@ describe("lockCommand", () => {
       homedir: vi.fn(() => "/fake/home"),
     }));
 
-    vi.doMock("chalk", () => ({
-      default: Object.assign((s: string) => s, {
-        bold: (s: string) => s,
-        cyan: (s: string) => s,
-        dim: (s: string) => s,
-        hex: () => (s: string) => s,
-      }),
-    }));
-
     vi.doMock("@clack/prompts", () => ({
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), success: vi.fn() },
       intro: vi.fn(),
@@ -83,11 +74,8 @@ describe("lockCommand", () => {
       };
     });
 
-    vi.doMock("../utils/help.js", () => ({
-      renderBanner: vi.fn(() => "Banner"),
-    }));
-
-    vi.doMock("../utils/ui.js", () => ({
+    vi.doMock("../utils/ui.js", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../utils/ui.js")>()),
       printErrorWithHint: vi.fn(),
     }));
 

@@ -4,6 +4,7 @@ import { installSkill, writeSkillMeta } from "../utils/fs.js";
 import { loadConfig } from "../utils/config.js";
 import { updateLockEntry } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
+import { printError, printJson } from "../utils/ui.js";
 
 interface ManifestSkill {
   name: string;
@@ -43,10 +44,9 @@ function parseManifest(raw: string): Manifest {
 export async function importCommand(file: string, opts: { json?: boolean; force?: boolean }): Promise<void> {
   if (!existsSync(file)) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: `File not found: ${file}` }));
+      printJson({ error: `File not found: ${file}` });
     } else {
-      /* v8 ignore next */
-      console.error(`Error: File not found: ${file}`);
+      printError(`file not found: ${file}`, "arcana export > arcana-skills.json writes a manifest");
     }
     process.exit(1);
   }
@@ -58,16 +58,16 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to parse manifest";
     if (opts.json) {
-      console.log(JSON.stringify({ error: msg }));
+      printJson({ error: msg });
     } else {
-      console.error(`Error: ${msg}`);
+      printError(msg);
     }
     process.exit(1);
   }
 
   if (manifest.skills.length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ installed: [], skipped: [], failed: [], message: "No skills in manifest" }));
+      printJson({ installed: [], skipped: [], failed: [], message: "No skills in manifest" });
     } else {
       console.log("No skills found in manifest.");
     }
@@ -141,7 +141,7 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
   if (opts.json) {
     const result: Record<string, unknown> = { installed, skipped, failed };
     if (Object.keys(errors).length > 0) result.errors = errors;
-    console.log(JSON.stringify(result));
+    printJson(result);
   } else {
     /* v8 ignore next */
     console.log(`Import complete: ${installed.length} installed, ${skipped.length} skipped, ${failed.length} failed`);

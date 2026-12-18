@@ -1,12 +1,11 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import * as p from "@clack/prompts";
-import chalk from "chalk";
 import { atomicWriteSync } from "../utils/atomic.js";
-import { renderBanner } from "../utils/help.js";
 import { SKILL_NAME_REGEX } from "../constants.js";
 import { text } from "../utils/prompt.js";
 import { MAX_DESC_LENGTH, MIN_DESC_LENGTH, renderFrontmatter } from "../utils/frontmatter.js";
+import { ui } from "../utils/ui.js";
 
 /** Default parent folder for a new skill: ./skills in the author's working directory, as in this repo. */
 export const DEFAULT_CREATE_DIR = "skills";
@@ -47,9 +46,8 @@ See \`references/\` for detailed documentation.
 
 /* v8 ignore start */
 export async function createCommand(name: string, opts: { description?: string; dir?: string } = {}): Promise<void> {
-  console.log(renderBanner());
   console.log();
-  p.intro(chalk.bold("Create a new skill"));
+  p.intro(ui.bold("Create a new skill"));
 
   if (!SKILL_NAME_REGEX.test(name)) {
     p.cancel("Invalid skill name. Use lowercase letters and digits in hyphen-separated words, up to 64 characters.");
@@ -63,7 +61,7 @@ export async function createCommand(name: string, opts: { description?: string; 
     process.exit(1);
   }
 
-  p.log.info(`Skill name: ${chalk.cyan(name)}`);
+  p.log.info(`Skill name: ${ui.accent(name)}`);
 
   const description = await text(`Description (${MIN_DESC_LENGTH}-${MAX_DESC_LENGTH} chars)`, {
     value: opts.description,
@@ -100,9 +98,9 @@ export async function createCommand(name: string, opts: { description?: string; 
     process.exit(1);
   }
 
-  p.log.success(`Created skill: ${chalk.bold(name)}`);
+  p.log.success(`Created skill: ${ui.bold(name)}`);
   p.log.info(`Location: ${skillDir}`);
   p.log.info("Edit SKILL.md to add your skill instructions.");
-  p.outro(`Next: ${chalk.cyan(`arcana validate ${name} --source ${parentDir}`)}`);
+  p.outro(`Next: ${ui.accent(`arcana validate ${name} --source ${parentDir}`)}`);
 }
 /* v8 ignore stop */

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ui, banner } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 import { getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 
 interface CleanResult {
@@ -65,22 +65,21 @@ export async function cleanCommand(opts: {
     const sessionPath = findLatestSession(process.cwd());
     if (!sessionPath) {
       if (opts.json) {
-        console.log(JSON.stringify({ error: "No session found" }));
+        printJson({ error: "No session found" });
         return;
       }
       /* v8 ignore start */
-      console.log(`${ui.warn("[!!]")} No session found for current project.`);
+      console.log(`${glyph.warn} No session found for current project.`);
       return;
       /* v8 ignore stop */
     }
     if (opts.dryRun) {
       const analysis = analyzeSession(sessionPath);
       if (opts.json) {
-        console.log(JSON.stringify(analysis));
+        printJson(analysis);
         return;
       }
       /* v8 ignore start */
-      banner();
       console.log(ui.bold("  Trim Analysis (dry run)\n"));
       console.log(`  Original: ${(analysis.originalBytes / 1024).toFixed(0)} KB (${analysis.originalLines} lines)`);
       console.log(`  Would trim: ${(analysis.savedBytes / 1024).toFixed(0)} KB (${analysis.savedPct}%)`);
@@ -93,23 +92,22 @@ export async function cleanCommand(opts: {
     const trimmed = trimSession(sessionPath);
     if (!trimmed) {
       if (opts.json) {
-        console.log(JSON.stringify({ error: "Trim failed" }));
+        printJson({ error: "Trim failed" });
         return;
       }
       /* v8 ignore start */
-      console.log(`${ui.warn("[!!]")} Trim failed.`);
+      console.log(`${glyph.warn} Trim failed.`);
       return;
       /* v8 ignore stop */
     }
     if (opts.json) {
-      console.log(JSON.stringify({ ...trimmed.result, destPath: trimmed.destPath }));
+      printJson({ ...trimmed.result, destPath: trimmed.destPath });
       return;
     }
     /* v8 ignore start */
-    banner();
     console.log(ui.bold("  Session Trim\n"));
     console.log(
-      `  ${ui.success("[OK]")} Saved ${(trimmed.result.savedBytes / 1024).toFixed(0)} KB (${trimmed.result.savedPct}%)`,
+      `  ${glyph.ok} Saved ${(trimmed.result.savedBytes / 1024).toFixed(0)} KB (${trimmed.result.savedPct}%)`,
     );
     console.log(`  Tool results trimmed: ${trimmed.result.toolResultsTrimmed}`);
     console.log(`  Base64 removed: ${trimmed.result.base64Removed}`);
@@ -123,12 +121,10 @@ export async function cleanCommand(opts: {
   if (!opts.claudeData && (opts.aggressive || opts.keepDays !== undefined)) {
     const error = "--aggressive and --keep-days apply to Claude Code session logs; add --claude-data.";
     process.exitCode = 1;
-    if (opts.json) console.log(JSON.stringify({ error }));
-    else console.error(`${ui.error("[XX]")} ${error}`);
+    if (opts.json) printJson({ error });
+    else console.error(`${glyph.fail} ${error}`);
     return;
   }
-
-  if (!opts.json) banner();
 
   const dryRun = opts.dryRun === true || opts.yes !== true;
   const aggressive = opts.aggressive ?? false;

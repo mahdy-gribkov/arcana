@@ -1,24 +1,18 @@
-import { ui, banner, spinner, noopSpinner, printErrorWithHint } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, printErrorWithHint, printError, printJson } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { getProviders } from "../registry.js";
 import { validateSlug } from "../utils/validate.js";
 
 export async function infoCommand(skillName: string, opts: { provider?: string; json?: boolean }): Promise<void> {
-  /* v8 ignore start */
-  if (!opts.json) {
-    banner();
-  }
-  /* v8 ignore stop */
-
   try {
     validateSlug(skillName, "skill name");
   } catch (err) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: err instanceof Error ? err.message : "Invalid skill name" }));
+      printJson({ error: err instanceof Error ? err.message : "Invalid skill name" });
       process.exit(1);
     }
     /* v8 ignore start */
-    console.log(ui.error(`  ${err instanceof Error ? err.message : "Invalid skill name"}`));
+    printError(`${err instanceof Error ? err.message : "Invalid skill name"}`);
     console.log();
     process.exit(1);
     /* v8 ignore stop */
@@ -38,24 +32,22 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
 
         if (opts.json) {
           const meta = installed ? readSkillMeta(skillName) : null;
-          console.log(
-            JSON.stringify({
-              skill: {
-                name: skill.name,
-                description: skill.description,
-                version: skill.version,
-                installed,
-                installedVersion: meta?.version,
-                source: skill.source,
-                repo: skill.repo,
-                tags: skill.tags,
-                verified: skill.verified,
-                author: skill.author,
-                companions: skill.companions,
-                conflicts: skill.conflicts,
-              },
-            }),
-          );
+          printJson({
+            skill: {
+              name: skill.name,
+              description: skill.description,
+              version: skill.version,
+              installed,
+              installedVersion: meta?.version,
+              source: skill.source,
+              repo: skill.repo,
+              tags: skill.tags,
+              verified: skill.verified,
+              author: skill.author,
+              companions: skill.companions,
+              conflicts: skill.conflicts,
+            },
+          });
           return;
         }
 
@@ -96,7 +88,7 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
           console.log(ui.dim(`  Repo:   ${skill.repo}`));
         }
         console.log();
-        console.log(ui.dim(`  Install: `) + ui.cyan(`arcana install ${skill.name}`));
+        console.log(ui.dim(`  Install: `) + ui.accent(`arcana install ${skill.name}`));
         console.log();
         return;
         /* v8 ignore stop */
@@ -108,18 +100,16 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
       s.stop();
       const meta = readSkillMeta(skillName);
       if (opts.json) {
-        console.log(
-          JSON.stringify({
-            skill: {
-              name: skillName,
-              description: meta?.description ?? "No description (offline)",
-              version: meta?.version ?? "unknown",
-              installed: true,
-              source: meta?.source ?? "local",
-              offline: true,
-            },
-          }),
-        );
+        printJson({
+          skill: {
+            name: skillName,
+            description: meta?.description ?? "No description (offline)",
+            version: meta?.version ?? "unknown",
+            installed: true,
+            source: meta?.source ?? "local",
+            offline: true,
+          },
+        });
         return;
       }
       /* v8 ignore start */
@@ -139,7 +129,7 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
     }
 
     if (opts.json) {
-      console.log(JSON.stringify({ error: err instanceof Error ? err.message : "Lookup failed" }));
+      printJson({ error: err instanceof Error ? err.message : "Lookup failed" });
       process.exit(1);
     }
     /* v8 ignore start */
@@ -150,7 +140,7 @@ export async function infoCommand(skillName: string, opts: { provider?: string; 
   }
 
   if (opts.json) {
-    console.log(JSON.stringify({ error: `Skill "${skillName}" not found` }));
+    printJson({ error: `Skill "${skillName}" not found` });
     process.exit(1);
   }
   /* v8 ignore start */
