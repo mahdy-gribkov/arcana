@@ -4,7 +4,7 @@ import * as p from "@clack/prompts";
 import { getInstallDir, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { readLockfile, writeLockfile, hashSkillFiles, readSkillFiles, type LockEntry } from "../utils/integrity.js";
-import { ui, printErrorWithHint } from "../utils/ui.js";
+import { ui, printErrorWithHint, printJson } from "../utils/ui.js";
 
 export async function lockCommand(opts: { ci?: boolean; json?: boolean }): Promise<void> {
   if (opts.ci) {
@@ -24,7 +24,7 @@ async function generateMode(json?: boolean): Promise<void> {
   const installDir = getInstallDir();
   if (!existsSync(installDir)) {
     if (json) {
-      console.log(JSON.stringify({ action: "generate", entries: 0, path: "~/.arcana/arcana-lock.json" }));
+      printJson({ action: "generate", entries: 0, path: "~/.arcana/arcana-lock.json" });
       writeLockfile([]);
       return;
     }
@@ -56,7 +56,7 @@ async function generateMode(json?: boolean): Promise<void> {
   writeLockfile(entries);
 
   if (json) {
-    console.log(JSON.stringify({ action: "generate", entries: entries.length, path: "~/.arcana/arcana-lock.json" }));
+    printJson({ action: "generate", entries: entries.length, path: "~/.arcana/arcana-lock.json" });
     return;
   }
   /* v8 ignore start */
@@ -132,7 +132,7 @@ async function ciMode(json?: boolean): Promise<void> {
   const valid = mismatches.length === 0 && missing.length === 0 && extra.length === 0;
 
   if (json) {
-    console.log(JSON.stringify({ action: "ci", valid, mismatches, missing, extra }));
+    printJson({ action: "ci", valid, mismatches, missing, extra });
     if (!valid) process.exit(1);
     return;
   }

@@ -4,12 +4,12 @@ import { getInstallDir } from "../utils/fs.js";
 import { readSkillContent } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { LOADED_FILENAME } from "../constants.js";
-import { ui, glyph, printError } from "../utils/ui.js";
+import { ui, glyph, printError, printJson } from "../utils/ui.js";
 
 export async function loadCommand(skillNames: string[], opts: { json?: boolean; append?: boolean }): Promise<void> {
   if (skillNames.length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify one or more skill names" }));
+      printJson({ error: "Specify one or more skill names" });
     } else {
       console.error("Specify one or more skill names.");
       console.error("Usage: arcana load <skill> [skill2 ...]");
@@ -32,12 +32,10 @@ export async function loadCommand(skillNames: string[], opts: { json?: boolean; 
   }
 
   if (opts.json) {
-    console.log(
-      JSON.stringify({
-        loaded: results.filter((r) => !r.error).map((r) => ({ name: r.name, files: r.files, bytes: r.bytes })),
-        failed: results.filter((r) => r.error).map((r) => ({ name: r.name, error: r.error })),
-      }),
-    );
+    printJson({
+      loaded: results.filter((r) => !r.error).map((r) => ({ name: r.name, files: r.files, bytes: r.bytes })),
+      failed: results.filter((r) => r.error).map((r) => ({ name: r.name, error: r.error })),
+    });
     return;
   }
 

@@ -5,7 +5,7 @@ import { getSkillDir, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
 import { confirm } from "../utils/prompt.js";
-import { ui } from "../utils/ui.js";
+import { ui, printJson } from "../utils/ui.js";
 
 export async function uninstallCommand(
   skillNames: string[],
@@ -170,7 +170,7 @@ export function removeSymlinksFor(skillName: string): number {
 
 function uninstallJson(skillNames: string[]): void {
   if (skillNames.length === 0) {
-    console.log(JSON.stringify({ error: "No skill specified" }));
+    printJson({ error: "No skill specified" });
     process.exit(1);
   }
 
@@ -225,9 +225,9 @@ function uninstallJson(skillNames: string[]): void {
     };
     if (r.version) output.version = r.version;
     if (r.error) output.error = r.error;
-    console.log(JSON.stringify(output));
+    printJson(output);
   } else {
-    console.log(JSON.stringify({ results }));
+    printJson({ results });
   }
 
   if (results.some((r) => !r.success)) process.exit(1);

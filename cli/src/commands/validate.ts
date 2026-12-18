@@ -4,7 +4,7 @@ import { getInstallDir } from "../utils/fs.js";
 import { listSkillDirs } from "../utils/installed.js";
 import { validateSkillDir, fixSkillFrontmatter } from "../utils/frontmatter.js";
 import { atomicWriteSync } from "../utils/atomic.js";
-import { ui, glyph, printError } from "../utils/ui.js";
+import { ui, glyph, printError, printJson } from "../utils/ui.js";
 import { scanSkillContent } from "../utils/scanner.js";
 import type { ValidationResult } from "../types.js";
 
@@ -22,7 +22,7 @@ export async function validateCommand(
   const baseDir = opts.source ? resolve(opts.source) : getInstallDir();
   if (!existsSync(baseDir)) {
     if (opts.json) {
-      console.log(JSON.stringify({ results: [] }));
+      printJson({ results: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));
@@ -39,7 +39,7 @@ export async function validateCommand(
     skills = [skill];
   } else {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
+      printJson({ error: "Specify a skill name or use --all" });
     } else {
       /* v8 ignore start */
       printError("specify a skill name or use --all", "arcana validate --help");
@@ -173,7 +173,7 @@ export async function validateCommand(
       };
     }
 
-    console.log(JSON.stringify(output, null, 2));
+    printJson(output);
     if (hasErrors || hasCrossErrors) process.exit(1);
     return;
   }

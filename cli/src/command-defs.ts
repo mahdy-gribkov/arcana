@@ -2,6 +2,8 @@ export interface CommandOption {
   flags: string;
   description: string;
   parseAs?: "int";
+  /** Accepted but left out of help and completions: an old spelling kept so 5.x scripts keep working. */
+  hidden?: true;
 }
 
 /** Root help sections, in display order. */
@@ -111,7 +113,7 @@ export const COMMANDS: CommandDef[] = [
       { flags: "-p, --provider <name>", description: "Provider to install from" },
       { flags: "-a, --all", description: "Install all skills" },
       { flags: "-f, --force", description: "Reinstall even if already installed" },
-      { flags: "--dry-run", description: "Show what would be installed without installing" },
+      { flags: "-n, --dry-run", description: "Show what would be installed without installing" },
       { flags: "-j, --json", description: "Output as JSON" },
       { flags: "--no-check", description: "Skip conflict detection" },
     ],
@@ -374,7 +376,7 @@ export const COMMANDS: CommandDef[] = [
     options: [
       { flags: "--add <owner/repo>", description: "Add a GitHub provider" },
       { flags: "--remove <name>", description: "Remove a provider" },
-      { flags: "--json", description: "Output as JSON" },
+      { flags: "-j, --json", description: "Output as JSON" },
     ],
     examples: ["arcana providers", "arcana providers --add owner/repo", "arcana providers --remove repo"],
     module: "./commands/providers.js",
@@ -398,7 +400,7 @@ export const COMMANDS: CommandDef[] = [
         parseAs: "int",
       },
       { flags: "--trim", description: "Trim bloat from the latest session (large tool results, base64)" },
-      { flags: "--json", description: "Output as JSON" },
+      { flags: "-j, --json", description: "Output as JSON" },
     ],
     examples: ["arcana clean", "arcana clean --yes", "arcana clean --claude-data --keep-days 14"],
     module: "./commands/clean.js",
@@ -412,7 +414,7 @@ export const COMMANDS: CommandDef[] = [
     group: "Setup",
     options: [
       { flags: "--sbom", description: "Export as an SPDX 2.3 JSON software bill of materials" },
-      { flags: "-j, --json", description: "Output as JSON (default)" },
+      { flags: "-j, --json", description: "Accepted for symmetry; export always writes JSON", hidden: true },
     ],
     examples: ["arcana export > arcana-skills.json", "arcana export --sbom > arcana.spdx.json"],
     module: "./commands/export-cmd.js",

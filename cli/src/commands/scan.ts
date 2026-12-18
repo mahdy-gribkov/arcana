@@ -4,7 +4,7 @@ import { getInstallDir } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { scanSkillContentFull, formatScanResults } from "../utils/scanner.js";
 import type { ScanIssue } from "../utils/scanner.js";
-import { ui, glyph, printError } from "../utils/ui.js";
+import { ui, glyph, printError, printJson } from "../utils/ui.js";
 
 export async function scanCommand(
   skill: string | undefined,
@@ -19,7 +19,7 @@ export async function scanCommand(
   const installDir = getInstallDir();
   if (!existsSync(installDir)) {
     if (opts.json) {
-      console.log(JSON.stringify({ results: [] }));
+      printJson({ results: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));
@@ -36,7 +36,7 @@ export async function scanCommand(
     skills = [skill];
   } else {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
+      printJson({ error: "Specify a skill name or use --all" });
     } else {
       /* v8 ignore start */
       printError("specify a skill name or use --all", "arcana scan --help");
@@ -121,7 +121,7 @@ export async function scanCommand(
           : {}),
       })),
     };
-    console.log(JSON.stringify(jsonOutput, null, 2));
+    printJson(jsonOutput);
     if (criticalCount > 0) process.exit(1);
     return;
   }

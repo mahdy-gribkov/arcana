@@ -1,12 +1,12 @@
 import { basename } from "node:path";
 import { addMemory, searchMemories, listMemories, removeMemory } from "../utils/memory.js";
-import { ui, glyph } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 
 export async function rememberCommand(content: string[], opts: { tag?: string[]; json?: boolean }): Promise<void> {
   const text = content.join(" ").trim();
   if (!text) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Provide content to remember" }));
+      printJson({ error: "Provide content to remember" });
       process.exit(1);
     }
     /* v8 ignore next 2 */
@@ -17,7 +17,7 @@ export async function rememberCommand(content: string[], opts: { tag?: string[];
   const memory = addMemory(text, { tags: opts.tag, project: basename(process.cwd()) });
 
   if (opts.json) {
-    console.log(JSON.stringify(memory));
+    printJson(memory);
     return;
   }
 
@@ -37,7 +37,7 @@ export async function recallCommand(
     const memories = listMemories({ project: opts.project });
 
     if (opts.json) {
-      console.log(JSON.stringify(memories));
+      printJson(memories);
       return;
     }
 
@@ -63,7 +63,7 @@ export async function recallCommand(
   const q = query.join(" ").trim();
   if (!q) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Provide a search query or use --all" }));
+      printJson({ error: "Provide a search query or use --all" });
       process.exit(1);
     }
     /* v8 ignore next 2 */
@@ -74,7 +74,7 @@ export async function recallCommand(
   const results = searchMemories(q, { project: opts.project });
 
   if (opts.json) {
-    console.log(JSON.stringify(results));
+    printJson(results);
     return;
   }
 
@@ -99,7 +99,7 @@ export async function recallCommand(
 export async function forgetCommand(id: string, opts: { json?: boolean }): Promise<void> {
   if (!id) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Provide a memory ID to forget" }));
+      printJson({ error: "Provide a memory ID to forget" });
       process.exit(1);
     }
     /* v8 ignore next 2 */
@@ -110,7 +110,7 @@ export async function forgetCommand(id: string, opts: { json?: boolean }): Promi
   const removed = removeMemory(id);
 
   if (opts.json) {
-    console.log(JSON.stringify({ removed, id }));
+    printJson({ removed, id });
     return;
   }
 

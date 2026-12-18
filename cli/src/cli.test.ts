@@ -142,9 +142,32 @@ describe("createCli", () => {
     expect(optionFlags).toContain("-p, --provider <name>");
     expect(optionFlags).toContain("-a, --all");
     expect(optionFlags).toContain("-f, --force");
-    expect(optionFlags).toContain("--dry-run");
+    expect(optionFlags).toContain("-n, --dry-run");
     expect(optionFlags).toContain("-j, --json");
   });
+  it("one long flag has one short flag everywhere (B28)", () => {
+    const shortOf = new Map<string, Set<string>>();
+    for (const def of COMMANDS) {
+      for (const opt of def.options ?? []) {
+        const long = /--[\w-]+/.exec(opt.flags)![0];
+        const short = /^-(\w),/.exec(opt.flags)?.[1] ?? "";
+        (shortOf.get(long) ?? shortOf.set(long, new Set()).get(long)!).add(short);
+      }
+    }
+    const inconsistent = [...shortOf].filter(([, shorts]) => shorts.size > 1).map(([long]) => long);
+    expect(inconsistent).toEqual([]);
+  });
+
+  it("hidden aliases parse but stay out of help", async () => {
+    const program = createCli();
+    const exp = program.commands.find((c) => c.name() === "export")!;
+    let out = "";
+    exp.configureOutput({ writeOut: (s) => (out += s) });
+    exp.outputHelp();
+    expect(out).not.toContain("--json");
+    expect(exp.options.some((o) => o.long === "--json" && o.hidden)).toBe(true);
+  });
+
   describe("argv wiring", () => {
     beforeEach(() => verifyCommand.mockClear());
 

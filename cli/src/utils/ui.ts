@@ -213,3 +213,8 @@ export function errorAndExit(message: string, hint = "arcana doctor"): never {
   printError(message, hint);
   process.exit(1);
 }
+
+/** The one JSON writer for `--json`: indented for a person at a terminal, one line for a pipe or a script. */
+export function printJson(value: unknown): void {
+  console.log(JSON.stringify(value, null, process.stdout.isTTY ? 2 : undefined));
+}

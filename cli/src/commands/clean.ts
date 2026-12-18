@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ui, glyph } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 import { getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 
 interface CleanResult {
@@ -65,7 +65,7 @@ export async function cleanCommand(opts: {
     const sessionPath = findLatestSession(process.cwd());
     if (!sessionPath) {
       if (opts.json) {
-        console.log(JSON.stringify({ error: "No session found" }));
+        printJson({ error: "No session found" });
         return;
       }
       /* v8 ignore start */
@@ -76,7 +76,7 @@ export async function cleanCommand(opts: {
     if (opts.dryRun) {
       const analysis = analyzeSession(sessionPath);
       if (opts.json) {
-        console.log(JSON.stringify(analysis));
+        printJson(analysis);
         return;
       }
       /* v8 ignore start */
@@ -92,7 +92,7 @@ export async function cleanCommand(opts: {
     const trimmed = trimSession(sessionPath);
     if (!trimmed) {
       if (opts.json) {
-        console.log(JSON.stringify({ error: "Trim failed" }));
+        printJson({ error: "Trim failed" });
         return;
       }
       /* v8 ignore start */
@@ -101,7 +101,7 @@ export async function cleanCommand(opts: {
       /* v8 ignore stop */
     }
     if (opts.json) {
-      console.log(JSON.stringify({ ...trimmed.result, destPath: trimmed.destPath }));
+      printJson({ ...trimmed.result, destPath: trimmed.destPath });
       return;
     }
     /* v8 ignore start */
@@ -121,7 +121,7 @@ export async function cleanCommand(opts: {
   if (!opts.claudeData && (opts.aggressive || opts.keepDays !== undefined)) {
     const error = "--aggressive and --keep-days apply to Claude Code session logs; add --claude-data.";
     process.exitCode = 1;
-    if (opts.json) console.log(JSON.stringify({ error }));
+    if (opts.json) printJson({ error });
     else console.error(`${glyph.fail} ${error}`);
     return;
   }

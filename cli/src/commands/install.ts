@@ -1,6 +1,6 @@
 import type { Provider } from "../providers/base.js";
 import * as p from "@clack/prompts";
-import { ui, printErrorWithHint } from "../utils/ui.js";
+import { ui, printErrorWithHint, printJson } from "../utils/ui.js";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider, getProviders } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
@@ -260,7 +260,7 @@ async function installJson(
   opts: { provider?: string; all?: boolean; force?: boolean; dryRun?: boolean; noCheck?: boolean },
 ): Promise<void> {
   if (skillNames.length === 0 && !opts.all) {
-    console.log(JSON.stringify({ installed: [], skipped: [], failed: [], error: "No skill specified" }));
+    printJson({ installed: [], skipped: [], failed: [], error: "No skill specified" });
     process.exit(1);
   }
 
@@ -285,7 +285,7 @@ async function installJson(
       }
       const result: Record<string, unknown> = { dryRun: true, wouldInstall };
       if (errors.length > 0) result.errors = errors;
-      console.log(JSON.stringify(result));
+      printJson(result);
       return;
     }
 
@@ -320,12 +320,12 @@ async function installJson(
     const result: Record<string, unknown> = { installed, skipped, failed };
     if (errors.length > 0) result.errors = errors;
     if (Object.keys(failedErrors).length > 0) result.failedErrors = failedErrors;
-    console.log(JSON.stringify(result));
+    printJson(result);
   } else {
     const provider = providers[0]!;
 
     if (opts.dryRun) {
-      console.log(JSON.stringify({ dryRun: true, wouldInstall: skillNames }));
+      printJson({ dryRun: true, wouldInstall: skillNames });
       return;
     }
 
@@ -343,7 +343,7 @@ async function installJson(
         failed.push(name);
       }
     }
-    console.log(JSON.stringify({ installed, skipped, failed }));
+    printJson({ installed, skipped, failed });
   }
 
   if (failed.length > 0) process.exit(1);

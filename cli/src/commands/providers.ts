@@ -1,4 +1,4 @@
-import { ui, table, noopSpinner, spinner, printError } from "../utils/ui.js";
+import { ui, table, noopSpinner, spinner, printError, printJson } from "../utils/ui.js";
 import { loadConfig, addProvider, removeProvider } from "../utils/config.js";
 import { httpGet } from "../utils/http.js";
 import { parseProviderSlug, clearProviderCache } from "../registry.js";
@@ -19,7 +19,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
         s.succeed(`Provider ${opts.add} verified`);
       } catch {
         if (opts.json) {
-          console.log(JSON.stringify({ error: `Could not find marketplace.json at ${opts.add}` }));
+          printJson({ error: `Could not find marketplace.json at ${opts.add}` });
           process.exit(1);
         }
         /* v8 ignore start */
@@ -33,7 +33,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     addProvider({ name, type: "github", url: opts.add, enabled: true });
     clearProviderCache();
     if (opts.json) {
-      console.log(JSON.stringify({ action: "add", provider: name, success: true }));
+      printJson({ action: "add", provider: name, success: true });
       return;
     }
     /* v8 ignore start */
@@ -47,7 +47,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
   if (opts.remove) {
     if (opts.remove === "arcana") {
       if (opts.json) {
-        console.log(JSON.stringify({ error: "Cannot remove the default provider" }));
+        printJson({ error: "Cannot remove the default provider" });
         process.exit(1);
       }
       /* v8 ignore start */
@@ -59,7 +59,7 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
     const removed = removeProvider(opts.remove);
     if (removed) clearProviderCache();
     if (opts.json) {
-      console.log(JSON.stringify({ action: "remove", provider: opts.remove, success: removed }));
+      printJson({ action: "remove", provider: opts.remove, success: removed });
       return;
     }
     /* v8 ignore start */
@@ -76,17 +76,15 @@ export async function providersCommand(opts: { add?: string; remove?: string; js
   const config = loadConfig();
 
   if (opts.json) {
-    console.log(
-      JSON.stringify({
-        providers: config.providers.map((p) => ({
-          name: p.name,
-          type: p.type,
-          url: p.url,
-          enabled: p.enabled,
-          default: p.name === config.defaultProvider,
-        })),
-      }),
-    );
+    printJson({
+      providers: config.providers.map((p) => ({
+        name: p.name,
+        type: p.type,
+        url: p.url,
+        enabled: p.enabled,
+        default: p.name === config.defaultProvider,
+      })),
+    });
     return;
   }
 

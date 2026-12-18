@@ -1,4 +1,4 @@
-import { ui, glyph } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 
 export async function mcpCommand(
   action: string,
@@ -9,7 +9,7 @@ export async function mcpCommand(
     const { listRegistry } = await import("../mcp/registry.js");
     const servers = listRegistry();
     if (opts.json) {
-      console.log(JSON.stringify(servers));
+      printJson(servers);
       return;
     }
     /* v8 ignore start */
@@ -33,7 +33,7 @@ export async function mcpCommand(
     const result = installMcpServer(name, tool, process.cwd());
     if (!result.installed) process.exitCode = 1;
     if (opts.json) {
-      console.log(JSON.stringify(result));
+      printJson(result);
       return;
     }
     if (!result.installed) {
@@ -61,12 +61,12 @@ export async function mcpCommand(
     } catch (err) {
       process.exitCode = 1;
       const error = err instanceof Error ? err.message : String(err);
-      if (opts.json) console.log(JSON.stringify({ removed: false, name, error }));
+      if (opts.json) printJson({ removed: false, name, error });
       else console.error(`${glyph.fail} ${error}`);
       return;
     }
     if (opts.json) {
-      console.log(JSON.stringify({ removed: ok, name }));
+      printJson({ removed: ok, name });
       return;
     }
     /* v8 ignore start */
@@ -84,12 +84,12 @@ export async function mcpCommand(
     } catch (err) {
       process.exitCode = 1;
       const error = err instanceof Error ? err.message : String(err);
-      if (opts.json) console.log(JSON.stringify({ tool, servers: [], error }));
+      if (opts.json) printJson({ tool, servers: [], error });
       else console.error(`${glyph.fail} ${error}`);
       return;
     }
     if (opts.json) {
-      console.log(JSON.stringify({ tool, servers }));
+      printJson({ tool, servers });
       return;
     }
     /* v8 ignore start */

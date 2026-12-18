@@ -6,6 +6,7 @@ import { getProvider } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
 import { validateSlug } from "../utils/validate.js";
 import type { SkillFile } from "../types.js";
+import { printJson } from "../utils/ui.js";
 
 interface LocalFile {
   path: string;
@@ -173,7 +174,7 @@ export async function diffCommand(skill: string, opts: { provider?: string; json
   };
 
   if (opts.json) {
-    console.log(JSON.stringify(result, null, 2));
+    printJson(result);
     return;
   }
 

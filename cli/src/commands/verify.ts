@@ -3,7 +3,7 @@ import { getInstallDir, isSkillInstalled } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { verifySkillIntegrity } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
-import { ui, glyph } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 
 interface VerifyResult {
   skill: string;
@@ -30,7 +30,7 @@ export async function verifyCommand(skillNames: string[], opts: { all?: boolean;
 
   if (opts.json) {
     if ("error" in resolved) {
-      console.log(JSON.stringify({ error: resolved.error }));
+      printJson({ error: resolved.error });
       process.exit(1);
       return;
     }
@@ -84,6 +84,6 @@ function summarize(results: VerifyResult[]): { total: number; ok: number; modifi
 function verifyJson(skills: string[]): void {
   const results = runVerify(skills);
   const summary = summarize(results);
-  console.log(JSON.stringify({ results, summary }));
+  printJson({ results, summary });
   if (summary.modified > 0) process.exit(1);
 }

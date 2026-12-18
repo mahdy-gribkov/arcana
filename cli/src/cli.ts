@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { Command, Help } from "commander";
+import { Command, Help, Option } from "commander";
 import { ui, colorLevel, printError, TAGLINE, bannerLines } from "./utils/ui.js";
 import { COMMANDS, commandName } from "./command-defs.js";
 import { buildCustomHelp } from "./utils/help.js";
@@ -55,11 +55,10 @@ export function createCli(): Command {
     cmd.configureOutput(outputFor(`arcana ${name} --help`));
     if (def.passThroughOptions) cmd.passThroughOptions();
     for (const opt of def.options ?? []) {
-      if (opt.parseAs === "int") {
-        cmd.option(opt.flags, opt.description, parseInt);
-      } else {
-        cmd.option(opt.flags, opt.description);
-      }
+      const option = new Option(opt.flags, opt.description);
+      if (opt.parseAs === "int") option.argParser((v) => parseInt(v));
+      if (opt.hidden) option.hideHelp();
+      cmd.addOption(option);
     }
     const after = [def.details, `Examples:\n${def.examples.map((e) => `  ${e}`).join("\n")}`].filter(Boolean);
     cmd.addHelpText("after", `\n${after.join("\n\n")}`);

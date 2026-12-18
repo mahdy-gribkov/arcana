@@ -6,7 +6,7 @@ import type { SkillFile } from "../types.js";
 import { getInstallDir, installSkill, readSkillMeta, writeSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider, getProviders } from "../registry.js";
-import { ui, spinner, noopSpinner, printError } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, printError, printJson } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
 import { validateSlug } from "../utils/validate.js";
 import { updateLockEntry } from "../utils/integrity.js";
@@ -42,7 +42,7 @@ export async function updateCommand(
 ): Promise<void> {
   if (skills.length === 0 && !opts.all) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
+      printJson({ error: "Specify a skill name or use --all" });
     } else {
       /* v8 ignore start */
       printError("specify a skill name or use --all", "arcana update --help");
@@ -57,7 +57,7 @@ export async function updateCommand(
   const installDir = getInstallDir();
   if (!existsSync(installDir)) {
     if (opts.json) {
-      console.log(JSON.stringify({ updated: [], upToDate: [], failed: [] }));
+      printJson({ updated: [], upToDate: [], failed: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));
@@ -109,7 +109,7 @@ async function updateOne(
   const skillDir = join(installDir, skillName);
   if (!existsSync(skillDir)) {
     if (json) {
-      console.log(JSON.stringify({ updated: [], upToDate: [], failed: [skillName], error: "Not installed" }));
+      printJson({ updated: [], upToDate: [], failed: [skillName], error: "Not installed" });
     } else {
       /* v8 ignore start */
       printError(`Skill "${skillName}" is not installed`);
@@ -143,7 +143,7 @@ async function updateOne(
     const meta = readSkillMeta(skillName);
     if (!isNewer(remote.version, meta?.version)) {
       if (json) {
-        console.log(JSON.stringify({ updated: [], upToDate: [skillName], failed: [] }));
+        printJson({ updated: [], upToDate: [skillName], failed: [] });
       } else {
         /* v8 ignore start */
         s.info(`${ui.bold(skillName)} is already up to date (v${remote.version})`);
@@ -174,7 +174,7 @@ async function updateOne(
     const files = await applyUpdate(skillName, remote, provider);
 
     if (json) {
-      console.log(JSON.stringify({ updated: [skillName], upToDate: [], failed: [] }));
+      printJson({ updated: [skillName], upToDate: [], failed: [] });
     } else {
       /* v8 ignore start */
       s.succeed(`Updated ${ui.bold(skillName)} to v${remote.version} (${files.length} files)`);
@@ -243,7 +243,7 @@ async function updateBatch(
 
   if (installed.length === 0) {
     if (json) {
-      console.log(JSON.stringify({ updated: [], upToDate: [], failed: [] }));
+      printJson({ updated: [], upToDate: [], failed: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));

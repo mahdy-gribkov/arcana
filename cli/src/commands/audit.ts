@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
 import { listSkillDirs } from "../utils/installed.js";
 import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
-import { ui, glyph, printError } from "../utils/ui.js";
+import { ui, glyph, printError, printJson } from "../utils/ui.js";
 import { SKILL_MAX_LINES } from "../constants.js";
 import { rateScore, toPercent, type QualityRating } from "../utils/score-scale.js";
 
@@ -134,7 +134,7 @@ export async function auditCommand(
   const baseDir = opts.source ? resolve(opts.source) : getInstallDir();
   if (!existsSync(baseDir)) {
     if (opts.json) {
-      console.log(JSON.stringify({ results: [] }));
+      printJson({ results: [] });
     } else {
       /* v8 ignore start */
       console.log(ui.dim("  No skills installed."));
@@ -151,7 +151,7 @@ export async function auditCommand(
     skills = [skill];
   } else {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
+      printJson({ error: "Specify a skill name or use --all" });
     } else {
       /* v8 ignore start */
       printError("specify a skill name or use --all", "arcana audit --help");
@@ -175,7 +175,7 @@ export async function auditCommand(
   }
 
   if (opts.json) {
-    console.log(JSON.stringify({ results }, null, 2));
+    printJson({ results });
     return;
   }
 

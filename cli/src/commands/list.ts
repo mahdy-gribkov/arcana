@@ -1,4 +1,4 @@
-import { ui, spinner, noopSpinner, table, printErrorWithHint } from "../utils/ui.js";
+import { ui, spinner, noopSpinner, table, printErrorWithHint, printJson } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProviders } from "../registry.js";
@@ -56,7 +56,7 @@ export async function listCommand(opts: {
     s.stop();
 
     if (opts.json) {
-      console.log(JSON.stringify({ skills }, null, 2));
+      printJson({ skills });
       return;
     }
 
@@ -82,7 +82,7 @@ export async function listCommand(opts: {
     /* v8 ignore stop */
   } catch (err) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: err instanceof Error ? err.message : "Failed to fetch skills" }));
+      printJson({ error: err instanceof Error ? err.message : "Failed to fetch skills" });
       process.exit(1);
     }
     /* v8 ignore start */
@@ -106,7 +106,7 @@ function listInstalled(json?: boolean): void {
         installedAt: meta?.installedAt ?? null,
       };
     });
-    console.log(JSON.stringify({ skills }, null, 2));
+    printJson({ skills });
     return;
   }
 

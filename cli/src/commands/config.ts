@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { configPath, loadConfig, saveConfig } from "../utils/config.js";
-import { ui, table, printWarning, printError } from "../utils/ui.js";
+import { ui, table, printWarning, printError, printJson } from "../utils/ui.js";
 import { clearProviderCache } from "../registry.js";
 
 const VALID_KEYS = ["defaultProvider", "installDir"] as const;
@@ -16,7 +16,7 @@ export async function configCommand(
     const config = loadConfig();
 
     if (opts?.json) {
-      console.log(JSON.stringify({ config }));
+      printJson({ config });
       return;
     }
 
@@ -54,7 +54,7 @@ export async function configCommand(
     /* v8 ignore stop */
     const configFile = configPath();
     if (opts?.json) {
-      console.log(JSON.stringify({ path: configFile, exists: existsSync(configFile) }));
+      printJson({ path: configFile, exists: existsSync(configFile) });
       return;
     }
     /* v8 ignore start */
@@ -92,7 +92,7 @@ export async function configCommand(
       clearProviderCache();
     }
     if (opts?.json) {
-      console.log(JSON.stringify({ action: "reset", success: true, existed }));
+      printJson({ action: "reset", success: true, existed });
       return;
     }
     /* v8 ignore start */
@@ -105,7 +105,7 @@ export async function configCommand(
   // arcana config <key> [value]
   if (!VALID_KEYS.includes(action as ConfigKey)) {
     if (opts?.json) {
-      console.log(JSON.stringify({ error: `Unknown config key: ${action}`, validKeys: [...VALID_KEYS] }));
+      printJson({ error: `Unknown config key: ${action}`, validKeys: [...VALID_KEYS] });
       process.exit(1);
     }
     /* v8 ignore start */
@@ -122,7 +122,7 @@ export async function configCommand(
   if (value === undefined) {
     // Get value
     if (opts?.json) {
-      console.log(JSON.stringify({ action: "get", key, value: config[key] }));
+      printJson({ action: "get", key, value: config[key] });
       return;
     }
     /* v8 ignore start */
@@ -159,7 +159,7 @@ export async function configCommand(
   (config as unknown as Record<string, unknown>)[key] = value;
   saveConfig(config);
   if (opts?.json) {
-    console.log(JSON.stringify({ action: "set", key, value }));
+    printJson({ action: "set", key, value });
     return;
   }
   /* v8 ignore start */

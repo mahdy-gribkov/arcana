@@ -6,7 +6,7 @@ import { activeFilePath, writeActiveFile } from "../utils/active.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
 import { CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
-import { ui, glyph } from "../utils/ui.js";
+import { ui, glyph, printJson } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
 import { estimateTokens } from "../utils/tokens.js";
 
@@ -182,7 +182,7 @@ export async function curateCommand(opts: {
 
   if (result.selected.length === 0 && listInstalledSkills().length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "No skills installed" }));
+      printJson({ error: "No skills installed" });
     } else {
       /* v8 ignore next */
       console.log(ui.dim("  No skills installed. Run: arcana install --all"));

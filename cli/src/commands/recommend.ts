@@ -4,7 +4,7 @@ import { rankSkills } from "../utils/scoring.js";
 import type { RecommendVerdict } from "../utils/scoring.js";
 import { getProviders } from "../registry.js";
 import type { SkillInfo } from "../types.js";
-import { ui } from "../utils/ui.js";
+import { ui, printJson } from "../utils/ui.js";
 
 export async function recommendCommand(opts: { json?: boolean; limit?: number; provider?: string }): Promise<void> {
   const cwd = process.cwd();
@@ -41,7 +41,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
 
   if (allSkills.length === 0) {
     if (opts.json) {
-      console.log(JSON.stringify({ error: "No skills available" }));
+      printJson({ error: "No skills available" });
       process.exit(1);
     }
     /* v8 ignore next 2 */
@@ -66,7 +66,7 @@ export async function recommendCommand(opts: { json?: boolean; limit?: number; p
       conflicts: conflicts.map(formatVerdict),
       skippedCount: skipped.length,
     };
-    console.log(JSON.stringify(output, null, 2));
+    printJson(output);
     return;
   }
 

@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { ui, glyph, suggest } from "../utils/ui.js";
+import { ui, glyph, suggest, printJson } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
@@ -395,20 +395,14 @@ export async function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}
   const checks = runDoctorChecks();
 
   if (opts.json) {
-    console.log(
-      JSON.stringify(
-        {
-          checks: checks.map((c) => ({
-            name: c.name,
-            status: c.status,
-            message: c.message,
-            ...(c.fix ? { fix: c.fix } : {}),
-          })),
-        },
-        null,
-        2,
-      ),
-    );
+    printJson({
+      checks: checks.map((c) => ({
+        name: c.name,
+        status: c.status,
+        message: c.message,
+        ...(c.fix ? { fix: c.fix } : {}),
+      })),
+    });
     return;
   }
 

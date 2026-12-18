@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { constants } from "node:os";
 import { basename } from "node:path";
 import { compress, compressionStats } from "../compress/index.js";
+import { printJson } from "../utils/ui.js";
 
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
@@ -64,7 +65,7 @@ export async function compressCommand(
   const stats = compressionStats(result.stdout + result.stderr, stdout + stderr);
 
   if (opts.json) {
-    console.log(JSON.stringify({ ...stats, exitCode: result.exitCode, stdout, stderr }));
+    printJson({ ...stats, exitCode: result.exitCode, stdout, stderr });
   } else {
     process.stdout.write(stdout);
     process.stderr.write(stderr);
