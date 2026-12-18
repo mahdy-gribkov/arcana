@@ -119,7 +119,7 @@ describe("createCommand", () => {
     await expect(createCommand("my-test-skill")).rejects.toMatchObject({
       code: "NO_TTY",
       exitCode: 2,
-      hint: 'Pass --description "<text>".',
+      hint: 'pass --description "<text>"',
     });
     expect(text).not.toHaveBeenCalled();
     expect(mockMkdirSync).not.toHaveBeenCalled();

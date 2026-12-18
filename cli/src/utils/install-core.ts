@@ -110,7 +110,7 @@ export async function installOneCore(
     }
     const confirmed = await confirm(`${skillName} has ${scan.critical.length} CRITICAL finding(s). Install anyway?`, {
       initialValue: false,
-      hint: "Run the install in an interactive terminal.",
+      hint: "run the install in an interactive terminal",
     });
     if (!confirmed) {
       return { success: false, skillName, scanBlocked: true, error: "User declined forced install" };

@@ -34,11 +34,11 @@ describe("isInteractive", () => {
 describe("confirm", () => {
   it("fails fast with exit code 2 and the flag hint when there is no terminal, without drawing a prompt", async () => {
     setTTY(undefined, true);
-    await expect(confirm("Uninstall x?", { hint: "Pass --yes to confirm." })).rejects.toMatchObject({
+    await expect(confirm("Uninstall x?", { hint: "pass --yes to confirm" })).rejects.toMatchObject({
       code: "NO_TTY",
       exitCode: 2,
       message: "Uninstall x? needs an answer, but no interactive terminal is attached",
-      hint: "Pass --yes to confirm.",
+      hint: "pass --yes to confirm",
     });
     expect(clack.confirm).not.toHaveBeenCalled();
   });
@@ -73,7 +73,7 @@ describe("text", () => {
 
   it("fails fast without a terminal", async () => {
     setTTY(true, undefined);
-    await expect(text("Description", { validate, hint: "Pass --description." })).rejects.toMatchObject({
+    await expect(text("Description", { validate, hint: "pass --description" })).rejects.toMatchObject({
       code: "NO_TTY",
     });
   });

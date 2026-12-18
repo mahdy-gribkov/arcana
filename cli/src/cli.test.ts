@@ -248,9 +248,9 @@ describe("reportFatal", () => {
   });
 
   it("CliError with a hint: the hint goes on its own line", () => {
-    expect(reportFatal(new CliError("needs an answer", "NO_TTY", 2, "Pass --yes."))).toBe(2);
+    expect(reportFatal(new CliError("needs an answer", "NO_TTY", 2, "pass --yes"))).toBe(2);
     expect(printed()).toContain("error: needs an answer");
-    expect(printed()).toContain("hint: Pass --yes.");
+    expect(printed()).toContain("hint: pass --yes");
   });
 
   it("RateLimitError: names GITHUB_TOKEN", () => {

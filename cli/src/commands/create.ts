@@ -73,7 +73,7 @@ export async function createCommand(name: string, opts: { description?: string; 
       if (length > MAX_DESC_LENGTH) return `Too long (${length} chars, maximum ${MAX_DESC_LENGTH})`;
       return undefined;
     },
-    hint: 'Pass --description "<text>".',
+    hint: 'pass --description "<text>"',
   });
 
   if (description === null) {

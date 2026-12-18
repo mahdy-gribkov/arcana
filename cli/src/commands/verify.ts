@@ -99,8 +99,7 @@ function summarize(results: VerifyResult[]): {
 function verifyJson(skills: string[]): void {
   const results = runVerify(skills);
   const summary = summarize(results);
-  const hint =
-    summary.stale > 0 ? { hint: "Stale lock entries hash the install metadata too; run `arcana lock`." } : {};
+  const hint = summary.stale > 0 ? { hint: "stale lock entries hash the install metadata too; run `arcana lock`" } : {};
   printJson({ results, summary, ...hint });
   if (summary.modified > 0) process.exit(1);
 }

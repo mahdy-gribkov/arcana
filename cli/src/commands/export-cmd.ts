@@ -46,8 +46,7 @@ function exportManifest(dirs: string[]): void {
     skills,
   };
 
-  // A manifest is a file people keep and diff: always indented.
-  console.log(JSON.stringify(manifest, null, 2));
+  printJson(manifest, { indent: true });
 }
 
 // SPDX 2.3 (https://spdx.github.io/spdx-spec/v2.3/), validated against the official JSON schema in the tests.
@@ -138,5 +137,5 @@ function exportSbom(dirs: string[]): void {
     })),
   };
 
-  console.log(JSON.stringify(sbom, null, 2));
+  printJson(sbom, { indent: true });
 }

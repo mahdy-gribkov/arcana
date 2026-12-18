@@ -1,11 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 describe("config command", () => {
-  let configCommand: (
-    action: string | undefined,
-    value: string | undefined,
-    opts?: { json?: boolean },
-  ) => Promise<void>;
+  let configCommand: (action: string | undefined, value: string | undefined, opts?: { json?: boolean }) => void;
   let mockExistsSync: ReturnType<typeof vi.fn>;
   let mockReset: ReturnType<typeof vi.fn>;
   let mockHomedir: ReturnType<typeof vi.fn>;
@@ -188,6 +184,21 @@ describe("config command", () => {
     }) as never);
 
     expect(() => configCommand("installDir", "relative/dir")).toThrow("exit 1");
+    expect(mockSaveConfig).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown defaultProvider on stderr with a hint, and nothing on stdout", () => {
+    processExitSpy.mockImplementation(((code: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    const errLines: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void errLines.push(a.join(" ")));
+    consoleLogSpy.mockClear();
+
+    expect(() => configCommand("defaultProvider", "nope")).toThrow("exit 1");
+    expect(errLines.some((l) => l.includes("error: provider 'nope' is not configured"))).toBe(true);
+    expect(errLines).toContain("    hint: arcana providers --add owner/repo");
+    expect(consoleLogSpy).not.toHaveBeenCalled();
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
 });

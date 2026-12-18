@@ -124,22 +124,17 @@ export function configCommand(action: string | undefined, value: string | undefi
   if (key === "installDir") {
     if (value === "") {
       printError("installDir cannot be empty");
-      console.log();
       process.exit(1);
     }
     if (!isAbsolute(value)) {
       printError(`installDir must be an absolute path, got "${value}"`);
-      console.log();
       process.exit(1);
     }
   }
   if (key === "defaultProvider") {
     const providerNames = config.providers.map((p) => p.name);
     if (!providerNames.includes(value)) {
-      console.log(
-        ui.error(`  Provider '${value}' not configured. Add it first with: arcana providers --add owner/repo`),
-      );
-      console.log();
+      printError(`provider '${value}' is not configured`, "arcana providers --add owner/repo");
       process.exit(1);
     }
   }

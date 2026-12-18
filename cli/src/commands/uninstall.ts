@@ -52,7 +52,7 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
     process.exit(1);
   }
 
-  if (!(await confirm(`Uninstall ${ui.bold(skillName)}?`, { yes: skipConfirm, hint: "Pass --yes to confirm." }))) {
+  if (!(await confirm(`Uninstall ${ui.bold(skillName)}?`, { yes: skipConfirm, hint: "pass --yes to confirm" }))) {
     p.cancel("Cancelled.");
     process.exit(1);
   }
@@ -111,7 +111,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
   }
 
   const question = `Uninstall ${toRemove.length} skills (${toRemove.join(", ")})?`;
-  if (!(await confirm(question, { yes: skipConfirm, hint: "Pass --yes to confirm." }))) {
+  if (!(await confirm(question, { yes: skipConfirm, hint: "pass --yes to confirm" }))) {
     p.cancel("Cancelled.");
     process.exit(1);
   }

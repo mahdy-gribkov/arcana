@@ -292,7 +292,7 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
 
   // Every question is answered before anything is written, so a run without a terminal and without
   // --yes fails (exit 2, from confirm) with the project untouched.
-  const hint = "Pass --yes to accept the defaults (curate now, no MCP server).";
+  const hint = "pass --yes to accept the defaults (curate now, no MCP server)";
   const doCurate = await confirm("Curate skills for this project now? (writes .arcana/active.md)", {
     yes: opts.yes,
     initialValue: true,

@@ -41,6 +41,16 @@ describe("resetConfigToDefaults (doctor --fix on an invalid config)", () => {
     expect(readdirSync(home).filter((f) => f.endsWith(".tmp"))).toEqual([]);
   });
 
+  it.skipIf(process.platform === "win32")("makes the backup owner-only even when the old file was 0644", async () => {
+    mkdirSync(home, { recursive: true });
+    writeFileSync(join(home, "config.json"), "{}", { mode: 0o644 });
+
+    const { resetConfigToDefaults } = await import("./config.js");
+    const backup = resetConfigToDefaults();
+    expect(backup).toBe(join(home, "config.json.bak"));
+    expect(statSync(join(home, "config.json.bak")).mode & 0o777).toBe(0o600);
+  });
+
   it("with no file, writes defaults and reports no backup", async () => {
     const { resetConfigToDefaults } = await import("./config.js");
     expect(resetConfigToDefaults()).toBeNull();

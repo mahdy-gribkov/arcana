@@ -20,6 +20,7 @@ import {
   printError,
   spinner,
   TAGLINE,
+  printJson,
 } from "./ui.js";
 
 describe("ui formatting", () => {
@@ -168,6 +169,25 @@ describe("message lines", () => {
     expect(err.some((l) => /error: skill "go-dvv" not found$/.test(l))).toBe(true);
     expect(err).toContain("    hint: did you mean go-dev?");
     expect(out).toEqual([]);
+  });
+});
+
+describe("printJson", () => {
+  it("one line when piped, indented with indent or on a terminal", () => {
+    const out: string[] = [];
+    const log = vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => void out.push(a.join(" ")));
+    const tty = process.stdout.isTTY;
+    Object.defineProperty(process.stdout, "isTTY", { value: false, configurable: true, writable: true });
+    try {
+      printJson({ a: 1 });
+      printJson({ a: 1 }, { indent: true });
+      Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true, writable: true });
+      printJson({ a: 1 });
+    } finally {
+      Object.defineProperty(process.stdout, "isTTY", { value: tty, configurable: true, writable: true });
+      log.mockRestore();
+    }
+    expect(out).toEqual(['{"a":1}', '{\n  "a": 1\n}', '{\n  "a": 1\n}']);
   });
 });
 
