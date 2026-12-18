@@ -22,9 +22,7 @@ function gitReturns(child: typeof import("node:child_process"), name: string, em
 
 vi.mock("../utils/fs.js", () => ({
   getInstallDir: vi.fn(() => "/tmp/test-home/.agents/skills"),
-  getDirSize: vi.fn(() => 1024 * 1024), // 1MB default
   listSymlinks: vi.fn(() => []),
-  isOrphanedProject: vi.fn(() => false),
 }));
 
 vi.mock("../utils/ui.js", async (importOriginal) => ({
@@ -205,48 +203,6 @@ describe("doctor", () => {
       expect(configCheck?.fix).toBe("Run: arcana config reset");
     });
 
-    it("should pass disk usage check under threshold", async () => {
-      mockFs.existsSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects")) return true;
-        if (path.toString().includes("SKILL.md")) return true;
-        return false;
-      });
-      mockFs.readdirSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects")) return ["project1"];
-        return [];
-      });
-      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
-      mockFsUtils.getDirSize.mockReturnValue(100 * 1024 * 1024); // 100MB
-
-      const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      const diskCheck = checks.find((c) => c.name === "Disk usage");
-
-      expect(diskCheck?.status).toBe("pass");
-      expect(diskCheck?.message).toContain("100.0 MB");
-    });
-
-    it("should warn when disk usage over threshold", async () => {
-      mockFs.existsSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects")) return true;
-        if (path.toString().includes("SKILL.md")) return true;
-        return false;
-      });
-      mockFs.readdirSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects")) return ["project1", "project2"];
-        return [];
-      });
-      mockFs.statSync.mockReturnValue({ isDirectory: () => true });
-      mockFsUtils.getDirSize.mockReturnValue(600 * 1024 * 1024); // 600MB (over 500MB threshold)
-
-      const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      const diskCheck = checks.find((c) => c.name === "Disk usage");
-
-      expect(diskCheck?.status).toBe("warn");
-      expect(diskCheck?.message).toContain("threshold: 500 MB");
-    });
-
     it("should pass skill validity check when all skills valid", async () => {
       mockFs.existsSync.mockReturnValue(true);
       mockFs.readdirSync.mockReturnValue(["skill1", "skill2"]);
@@ -338,135 +294,18 @@ describe("doctor", () => {
     });
   });
 
-  describe("checkSessionBloat via runDoctorChecks", () => {
-    it("should warn when session .jsonl files exceed 50 MB", async () => {
-      // existsSync: true for projects dir and everything else
-      mockFs.existsSync.mockReturnValue(true);
-      // readdirSync: return projects, then jsonl files inside each project
-      mockFs.readdirSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects") && !path.toString().includes("proj-a")) {
-          return ["proj-a"];
-        }
-        if (path.toString().includes("proj-a")) {
-          return ["session1.jsonl"];
-        }
-        return [];
-      });
-      // statSync: directories for project folders, bloated size for .jsonl
-      mockFs.statSync.mockImplementation((path: string) => {
-        if (path.toString().includes(".jsonl")) {
-          return { isDirectory: () => false, size: 60 * 1024 * 1024 }; // 60 MB
-        }
-        return { isDirectory: () => true, size: 0 };
-      });
-      // openSync/readSync for skill validity check
-      mockFs.openSync.mockReturnValue(3);
-      mockFs.readSync.mockImplementation((_fd: number, buf: Buffer) => {
-        buf.write("---\n", 0);
-        return 4;
-      });
-      // Git config
-      gitReturns(mockChildProcess, "User", "user@test.com");
-      mockFsUtils.getDirSize.mockReturnValue(1024);
-
+  describe("scope", () => {
+    it("checks Arcana's own install only, never Claude Code's disk or sessions", async () => {
       const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      const sessionCheck = checks.find((c) => c.name === "Session bloat");
-
-      expect(sessionCheck).toBeDefined();
-      expect(sessionCheck?.status).toBe("warn");
-      expect(sessionCheck?.message).toContain("session files >50 MB");
-      expect(sessionCheck?.message).toContain("proj-a");
-      expect(sessionCheck?.fix).toBe("Run: arcana clean --claude-data --aggressive");
-    });
-
-    it("should sort bloated sessions by size, largest first", async () => {
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects") && !path.toString().includes("proj-")) {
-          return ["proj-small", "proj-large"];
-        }
-        if (path.toString().includes("proj-small")) {
-          return ["small.jsonl"];
-        }
-        if (path.toString().includes("proj-large")) {
-          return ["large.jsonl"];
-        }
-        return [];
-      });
-      mockFs.statSync.mockImplementation((path: string) => {
-        if (path.toString().includes("small.jsonl")) {
-          return { isDirectory: () => false, size: 55 * 1024 * 1024 }; // 55 MB
-        }
-        if (path.toString().includes("large.jsonl")) {
-          return { isDirectory: () => false, size: 100 * 1024 * 1024 }; // 100 MB
-        }
-        return { isDirectory: () => true, size: 0 };
-      });
-      mockFs.openSync.mockReturnValue(3);
-      mockFs.readSync.mockImplementation((_fd: number, buf: Buffer) => {
-        buf.write("---\n", 0);
-        return 4;
-      });
-      gitReturns(mockChildProcess, "User", "user@test.com");
-      mockFsUtils.getDirSize.mockReturnValue(1024);
-
-      const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      const sessionCheck = checks.find((c) => c.name === "Session bloat");
-
-      expect(sessionCheck?.status).toBe("warn");
-      expect(sessionCheck?.message).toContain("2 session files");
-      // Largest should be mentioned: proj-large (100 MB)
-      expect(sessionCheck?.message).toContain("proj-large");
-    });
-
-    it("should pass when no session files exceed 50 MB", async () => {
-      mockFs.existsSync.mockReturnValue(true);
-      mockFs.readdirSync.mockImplementation((path: string) => {
-        if (path.toString().includes("projects") && !path.toString().includes("proj-a")) {
-          return ["proj-a"];
-        }
-        if (path.toString().includes("proj-a")) {
-          return ["session.jsonl"];
-        }
-        return [];
-      });
-      mockFs.statSync.mockImplementation((path: string) => {
-        if (path.toString().includes(".jsonl")) {
-          return { isDirectory: () => false, size: 10 * 1024 * 1024 }; // 10 MB, under threshold
-        }
-        return { isDirectory: () => true, size: 0 };
-      });
-      mockFs.openSync.mockReturnValue(3);
-      mockFs.readSync.mockImplementation((_fd: number, buf: Buffer) => {
-        buf.write("---\n", 0);
-        return 4;
-      });
-      gitReturns(mockChildProcess, "User", "user@test.com");
-      mockFsUtils.getDirSize.mockReturnValue(1024);
-
-      const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      const sessionCheck = checks.find((c) => c.name === "Session bloat");
-
-      expect(sessionCheck?.status).toBe("pass");
-      expect(sessionCheck?.message).toBe("No session files >50 MB");
-    });
-  });
-
-  describe("RTK check removal verification", () => {
-    it("should not include RTK in doctor checks", async () => {
-      const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      const rtkCheck = checks.find((c) => c.name === "RTK");
-      expect(rtkCheck).toBeUndefined();
-    });
-
-    it("should have exactly 11 checks", async () => {
-      const { runDoctorChecks } = await import("./doctor.js");
-      const checks = runDoctorChecks();
-      expect(checks).toHaveLength(11);
+      expect(runDoctorChecks().map((c) => c.name)).toEqual([
+        "Node.js",
+        "Skills directory",
+        "Symlinks",
+        "Skill health",
+        "Skill sizes",
+        "Git config",
+        "Arcana config",
+      ]);
     });
   });
 });

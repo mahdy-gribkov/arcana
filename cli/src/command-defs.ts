@@ -368,20 +368,9 @@ export const COMMANDS: CommandDef[] = [
     options: [
       { flags: "-y, --yes", description: "Delete what the preview lists (without it nothing is deleted)" },
       { flags: "-n, --dry-run", description: "Preview only, even with --yes" },
-      {
-        flags: "--claude-data",
-        description: "Also include Claude Code transcripts, session logs and caches under ~/.claude",
-      },
-      { flags: "--aggressive", description: "With --claude-data: target all session logs regardless of age" },
-      {
-        flags: "--keep-days <days>",
-        description: "With --claude-data: keep main session logs newer than N days (default: 30)",
-        int: { min: 0, max: 3650 },
-      },
-      { flags: "--trim", description: "Trim bloat from the latest session (large tool results, base64)" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
-    examples: ["arcana clean", "arcana clean --yes", "arcana clean --claude-data --keep-days 14"],
+    examples: ["arcana clean", "arcana clean --yes", "arcana clean --json"],
     module: "./commands/clean.js",
     handler: "cleanCommand",
   },

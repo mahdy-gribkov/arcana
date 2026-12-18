@@ -6,13 +6,6 @@ export const CLI_VERSION = pkg.version;
 /** The Node.js range this CLI runs on: package.json `engines.node`, the one copy of the floor. */
 export const NODE_RANGE = pkg.engines.node;
 
-// Retention & pruning
-export const AGENT_LOG_MAX_AGE_DAYS = 7;
-export const MAIN_LOG_MAX_AGE_DAYS = 30;
-export const STALE_PROJECT_DAYS = 90;
-/** Claude Code scratch folders under ~/.claude that `clean --claude-data` purges and `doctor` sizes. */
-export const CLAUDE_AUXILIARY_DIRS = ["file-history", "debug", "shell-snapshots", "todos", "plans"] as const;
-
 // Skill size warnings
 export const LARGE_SKILL_KB_THRESHOLD = 50;
 
