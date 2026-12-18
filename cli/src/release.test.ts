@@ -54,6 +54,22 @@ describe("release versions", () => {
     expect(mcpb.compatibility.runtimes.node).toBe(cli.engines.node);
   });
 
+  // scripts/build-mcpb.sh unpacks the npm tarball into server/, so the entry is server/ plus the bin path
+  // (the manifest once named server/index.js, which nothing builds).
+  it("the MCP bundle starts the packed bin and ships a 512x512 PNG icon", () => {
+    const mcpb = read("../../mcpb/manifest.json") as {
+      icon: string;
+      server: { entry_point: string; mcp_config: { args: string[] } };
+    };
+    const bin = (read("../package.json") as { bin: { arcana: string } }).bin.arcana.replace(/^\.\//, "");
+    expect(mcpb.server.entry_point).toBe(`server/${bin}`);
+    expect(mcpb.server.mcp_config.args).toEqual([`\${__dirname}/server/${bin}`, "mcp"]);
+    expect(text("../../scripts/build-mcpb.sh")).toContain('"$REPO_ROOT/mcpb/icon.png"');
+    const png = readFileSync(fileURLToPath(new URL(`../../mcpb/${mcpb.icon}`, import.meta.url)));
+    expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([512, 512]);
+  });
+
   // Commit 22c4f2e swapped these two fields: cff-version is the schema version, version is the release.
   it("CITATION.cff names the CFF schema 1.2.0 and the CLI package version", () => {
     const citation = parse(text("../../CITATION.cff")) as { "cff-version": string; version: string };

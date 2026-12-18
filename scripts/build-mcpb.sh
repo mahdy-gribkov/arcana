@@ -3,8 +3,8 @@
 # Usage: bash scripts/build-mcpb.sh [tarball] [out-dir]
 #   tarball  the packed @sporesec/arcana .tgz; without it, `pnpm pack` runs in cli/
 #   out-dir  where the .mcpb goes (default: dist-mcpb/ at the repository root)
-# The bundle is mcpb/manifest.json plus server/: the tarball's package/ folder with its production
-# dependencies installed from cli/pnpm-lock.yaml (hoisted, so the zip holds real files, not pnpm symlinks).
+# The bundle is mcpb/manifest.json, mcpb/icon.png (512x512, rendered from assets/logo.svg) and server/: the
+# tarball's package/ folder with its production dependencies installed from cli/pnpm-lock.yaml (hoisted, so the zip holds real files, not pnpm symlinks).
 
 set -euo pipefail
 
@@ -41,7 +41,7 @@ fi
 BUNDLE="$WORK/bundle"
 mkdir "$BUNDLE"
 mv "$WORK/package" "$BUNDLE/server"
-cp "$REPO_ROOT/mcpb/manifest.json" "$BUNDLE/manifest.json"
+cp "$REPO_ROOT/mcpb/manifest.json" "$REPO_ROOT/mcpb/icon.png" "$BUNDLE/"
 
 # Production dependencies only, at the versions the lockfile pins; no install scripts run. The pnpm is
 # cli/package.json packageManager, the one that wrote the lockfile (the packed package.json drops that field).
