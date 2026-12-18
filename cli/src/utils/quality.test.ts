@@ -311,4 +311,27 @@ describe("crossValidate", () => {
     expect(dirError).toBeDefined();
     expect(dirError!.level).toBe("error");
   });
+
+  it("reads a plugin at the repository root as serving every skill folder and checks SKILL.md relations", () => {
+    const desc = "A valid description that is long enough to pass the minimum length requirement for skills";
+    const { skillsDir, marketplacePath } = makeTestSetup(
+      [
+        { name: "skill-a", description: desc },
+        { name: "skill-b", description: "Another description that shares nothing with the first one at all" },
+      ],
+      [{ name: "arcana", source: "./" }],
+    );
+    writeFileSync(
+      join(skillsDir, "skill-a", "SKILL.md"),
+      `---\nname: skill-a\ndescription: ${desc}\nmetadata:\n  tags: go\n  companions: skill-b ghost\n  conflicts: gone\n---\n## Body\n`,
+    );
+
+    const issues = crossValidate(skillsDir, marketplacePath);
+
+    expect(issues.filter((i) => i.category === "orphan")).toEqual([]);
+    expect(issues.filter((i) => i.category === "companion").map((i) => i.detail)).toEqual([
+      'Companion "ghost" in SKILL.md metadata is not a skill in this repository',
+      'Conflict "gone" in SKILL.md metadata is not a skill in this repository',
+    ]);
+  });
 });

@@ -7,6 +7,8 @@ import {
   parseFrontmatter,
   fixSkillFrontmatter,
   validateSkillDir,
+  readSkillRelations,
+  relationsFromMetadata,
   MIN_DESC_LENGTH,
 } from "./frontmatter.js";
 import { SKILL_MAX_LINES, SKILL_NAME_REGEX } from "../constants.js";
@@ -220,6 +222,18 @@ describe("validateSkillDir", () => {
     expect(result.errors.some((e) => e.includes("too short"))).toBe(true);
   });
 
+  it("rejects metadata that is not a map of strings", () => {
+    for (const meta of ["metadata: just text", "metadata:\n  tags: [go, testing]"]) {
+      const dir = makeTempSkill(
+        "meta-skill",
+        `---\nname: meta-skill\ndescription: ${longDesc}\n${meta}\n---\n${okBody}`,
+      );
+      expect(validateSkillDir(dir, "meta-skill").errors).toContain(
+        "metadata must map keys to string values (Agent Skills spec)",
+      );
+    }
+  });
+
   it("returns warning for name mismatch", () => {
     const dir = makeTempSkill(
       "wrong-name",
@@ -393,5 +407,22 @@ describe("validateSkillDir", () => {
     const result = validateSkillDir(dir, "long-desc");
     expect(result.valid).toBe(false);
     expect(result.errors.some((e) => e.includes("too long"))).toBe(true);
+  });
+});
+
+describe("skill relations", () => {
+  it("splits space-separated metadata strings and reads anything else as empty", () => {
+    expect(relationsFromMetadata({ tags: " go  testing ", companions: "ts-dev", conflicts: 3 })).toEqual({
+      tags: ["go", "testing"],
+      companions: ["ts-dev"],
+      conflicts: [],
+    });
+    expect(relationsFromMetadata(undefined)).toEqual({ tags: [], companions: [], conflicts: [] });
+    expect(readSkillRelations("name: x\nmetadata:\n  tags: web")).toEqual({
+      tags: ["web"],
+      companions: [],
+      conflicts: [],
+    });
+    expect(readSkillRelations("name: [unclosed")).toEqual({ tags: [], companions: [], conflicts: [] });
   });
 });

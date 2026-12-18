@@ -1,6 +1,9 @@
 ---
 name: nextjs-16
 description: "Builds, reviews and upgrades Next.js 16 App Router code: async params and request APIs, Server and Client Components, Server Actions, Cache Components with \"use cache\", revalidateTag, updateTag and refresh, proxy.ts (the renamed middleware.ts), streaming with Suspense, error and loading files, parallel routes and Turbopack config. Use when writing or migrating code in an app/ directory, editing next.config, page.tsx, layout.tsx, route.ts, error.tsx or proxy.ts, upgrading from Next.js 15, or asking how caching, server components or server actions work in Next.js 16. Not for SEO metadata (seo-meta), Core Web Vitals tuning (performance-optimization), translations (i18n-localization) or non-Next.js servers such as Express."
+metadata:
+  tags: react nextjs typescript web
+  companions: tailwind-css
 ---
 
 # Next.js 16

@@ -2,6 +2,9 @@
 name: bugbounty-report
 description: Builds and verifies a bug bounty or vulnerability report before submission (HackerOne and similar) with kill-or-keep checks on the finding, the report body and PoC package in platform format, and a compliance check against the program's public policy. Use when writing, formatting or pre-submit auditing a security finding, its PoC zip or its report text, or when someone says bug bounty report, HackerOne report, vulnerability report, security disclosure, PoC package or pre-submit review. For reviewing your own code for vulnerabilities use security-review instead.
 allowed-tools: Read, Glob, Grep, Bash(node "${CLAUDE_SKILL_DIR}/scripts/scan-package.mjs" *)
+metadata:
+  tags: security bug-bounty hackerone
+  companions: security-review
 ---
 
 # Bug bounty report: build and verify before submission

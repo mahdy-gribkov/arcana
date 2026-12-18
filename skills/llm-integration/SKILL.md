@@ -1,6 +1,8 @@
 ---
 name: llm-integration
 description: "Integrates the Anthropic and OpenAI APIs into application code with the official TypeScript SDKs: client setup and model selection from config, streaming to the browser, schema-validated structured output, tool and function calling loops, prompt caching, retries, timeouts, token budgets, cost control and prompt-injection defenses. Use when writing or reviewing code that calls an LLM API, adding a streaming chat endpoint, extracting structured data with a model, adding tool calling, handling rate limits or refusals, or cutting LLM cost. Not for building agents with the Claude Agent SDK, training or fine-tuning models, or general HTTP API design (api-design)."
+metadata:
+  tags: ai api typescript
 ---
 
 # LLM API integration

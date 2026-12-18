@@ -1,6 +1,9 @@
 ---
 name: seo-meta
 description: "Adds and reviews SEO metadata in Next.js App Router apps: the Metadata API (metadata, generateMetadata, title templates, metadataBase), canonical URLs, Open Graph and Twitter cards, opengraph-image files, JSON-LD structured data, sitemap.ts, robots.ts and hreflang alternates. Use when adding or fixing page titles, descriptions, canonical tags, social cards, schema.org markup, a sitemap or robots file, or when someone mentions SEO, meta tags, rich results or link previews. Not for page speed or Core Web Vitals (performance-optimization), translating content (i18n-localization) or general Next.js routing (nextjs-16)."
+metadata:
+  tags: web seo nextjs
+  companions: nextjs-16
 ---
 
 # SEO metadata for Next.js

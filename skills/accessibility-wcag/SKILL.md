@@ -1,6 +1,8 @@
 ---
 name: accessibility-wcag
 description: "Audits and fixes web accessibility against WCAG 2.2 level AA: semantic HTML, accessible names, ARIA roles and states, keyboard access and focus management, dialogs, forms and error messages, live regions, color contrast, target size, reduced motion, and automated checks with axe. Use when reviewing or writing HTML, JSX or CSS for accessibility, fixing axe, Lighthouse or WAVE findings, building an accessible modal, menu, tabs, combobox or form, or when someone mentions a11y, WCAG, screen readers, keyboard access or contrast. Not for performance tuning (performance-optimization), general React re-render issues, or legal advice on which accessibility law applies."
+metadata:
+  tags: accessibility web design
 ---
 
 # Accessibility (WCAG 2.2 AA)
