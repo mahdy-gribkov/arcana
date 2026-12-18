@@ -1,7 +1,8 @@
 {
   "name": "@sporesec/arcana",
-  "version": "5.2.0",
-  "description": "Context intelligence for AI coding agents: 22 focused, tested skills, budget-aware curation, output compression, cross-session memory and MCP management across 7 agent tools.",
+  "version": "6.0.0",
+  "description": "Tested agent skills over MCP, plugin and CLI: 22 focused skills for TypeScript, Go, Python, testing, security and web work, served read-only to any MCP client, with budget-aware recommendations.",
+  "mcpName": "com.sporesec/arcana",
   "bin": {
     "arcana": "dist/index.js"
   },
@@ -18,7 +19,7 @@
     "lint:fix": "oxlint --fix src/ vitest.config.ts",
     "format:check": "oxfmt --check \"src/**/*.ts\" vitest.config.ts",
     "format": "oxfmt \"src/**/*.ts\" vitest.config.ts",
-    "prepack": "node -e \"for (const f of ['README.md', 'LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../' + f, f)\"",
+    "prepack": "node scripts/prepack.mjs",
     "prepublishOnly": "pnpm run build",
     "ci": "pnpm audit && pnpm run lint && pnpm run knip && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
@@ -35,6 +36,8 @@
     "antigravity",
     "ai-agents",
     "mcp",
+    "model-context-protocol",
+    "mcp-server",
     "cli",
     "context-engineering",
     "token-optimization",
@@ -58,6 +61,7 @@
   },
   "files": [
     "dist/**/*.js",
+    "skills/**",
     "README.md",
     "LICENSE",
     "NOTICE"
@@ -72,11 +76,14 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "commander": "^15.1.0",
     "semver": "^7.8.6",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/node": "^22.20.8",
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^5.1.2",

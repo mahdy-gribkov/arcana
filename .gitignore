@@ -64,3 +64,6 @@ skills/*/evals/results/
 cli/README.md
 cli/LICENSE
 cli/NOTICE
+
+# Copied from the repository root skills/ by the cli prepack script for the npm tarball
+cli/skills/

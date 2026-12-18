@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { SKILL_NAME_REGEX } from "../constants.js";
 import { getInstallDir } from "./fs.js";
+import { estimateTokens } from "./tokens.js";
 
 /** The one module that enumerates skill folders and reads an installed skill's text. */
 
@@ -70,4 +71,10 @@ export function readSkillContent(skillName: string): { content: string; files: n
   ];
   const content = parts.join("\n");
   return { content, files: parts.length, bytes: Buffer.byteLength(content, "utf-8") };
+}
+
+/** Tokens and KB of the text an agent loads for an installed skill (SKILL.md, references, rules). */
+export function skillTokenEstimate(skillName: string): { tokens: number; kb: number } {
+  const bytes = readSkillContent(skillName)?.bytes ?? 0;
+  return { tokens: estimateTokens(bytes), kb: Math.round(bytes / 1024) };
 }

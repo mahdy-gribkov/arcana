@@ -18,7 +18,7 @@ vi.mock("@clack/prompts", () => ({
 import { recommendCommand } from "./recommend.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import { getProviders } from "../registry.js";
-import type { ProjectContext } from "../utils/project-context.js";
+import type { ProjectContext } from "../utils/stack-tags.js";
 import type { SkillInfo } from "../types.js";
 
 function makeContext(overrides: Partial<ProjectContext> = {}): ProjectContext {

@@ -10,7 +10,7 @@ import { spinner } from "../utils/prompt.js";
 import { getProvider } from "../registry.js";
 import { handleCancel } from "./helpers.js";
 import { getCategoryFor, getRelatedSkills } from "./categories.js";
-import { skillTokenEstimate } from "../utils/tokens.js";
+import { skillTokenEstimate } from "../utils/installed.js";
 
 async function doInstall(skillName: string, providerName: string): Promise<boolean> {
   const provider = getProvider(providerName);

@@ -1,5 +1,5 @@
 import type { SkillInfo } from "../types.js";
-import type { ProjectContext } from "./project-context.js";
+import type { ProjectContext } from "./stack-tags.js";
 
 export interface RecommendVerdict {
   skill: string;
@@ -113,4 +113,84 @@ export function rankSkills(
 ): RecommendVerdict[] {
   const verdicts = skills.map((s) => scoreSkill(s, context, installed, skills));
   return verdicts.sort((a, b) => b.score - a.score);
+}
+
+/** One skill a budget fill selected. */
+export interface CuratedSkill {
+  name: string;
+  score: number;
+  tokens: number;
+  reasons: string[];
+}
+
+/** What a budget fill knows of each candidate: its size (null when its text could not be read) and conflicts. */
+export interface BudgetCandidate {
+  tokens: number | null;
+  conflicts: readonly string[];
+}
+
+export interface BudgetFill {
+  selected: CuratedSkill[];
+  skipped: { name: string; reason: string }[];
+  totalTokens: number;
+}
+
+/**
+ * Fill a token budget greedily from ranked verdicts. Forced names go first, whatever their rank;
+ * a forced name with no candidate is skipped with `missingReason`. Then recommended and optional
+ * verdicts in rank order; a skill that conflicts (either direction) with one already selected is left out.
+ * Shared by `arcana curate` and the MCP `recommend_skills` tool.
+ */
+export function fillBudget(
+  ranked: readonly RecommendVerdict[],
+  candidates: ReadonlyMap<string, BudgetCandidate>,
+  budgetTokens: number,
+  opts: { forced?: Iterable<string>; missingReason?: string } = {},
+): BudgetFill {
+  const selected: CuratedSkill[] = [];
+  const skipped: { name: string; reason: string }[] = [];
+  let totalTokens = 0;
+
+  const forced = new Set(opts.forced ?? []);
+  for (const name of forced) {
+    const candidate = candidates.get(name);
+    if (!candidate || candidate.tokens === null) {
+      skipped.push({ name, reason: candidate ? "Content unreadable" : (opts.missingReason ?? "Not found") });
+      continue;
+    }
+    if (totalTokens + candidate.tokens > budgetTokens) {
+      skipped.push({ name, reason: `Force-included but exceeds budget (${candidate.tokens} tokens)` });
+      continue;
+    }
+    totalTokens += candidate.tokens;
+    selected.push({ name, score: 999, tokens: candidate.tokens, reasons: ["Force-included"] });
+  }
+
+  for (const verdict of ranked) {
+    if (forced.has(verdict.skill)) continue;
+    if (verdict.verdict !== "recommended" && verdict.verdict !== "optional") {
+      skipped.push({ name: verdict.skill, reason: `Not relevant to this project (score ${verdict.score})` });
+      continue;
+    }
+    const candidate = candidates.get(verdict.skill);
+    const clash = selected.find(
+      (s) => candidate?.conflicts.includes(s.name) || candidates.get(s.name)?.conflicts.includes(verdict.skill),
+    );
+    if (clash) {
+      skipped.push({ name: verdict.skill, reason: `Conflicts with selected ${clash.name}` });
+      continue;
+    }
+    if (!candidate || candidate.tokens === null) {
+      skipped.push({ name: verdict.skill, reason: "Content unreadable" });
+      continue;
+    }
+    if (totalTokens + candidate.tokens > budgetTokens) {
+      skipped.push({ name: verdict.skill, reason: `Over budget (+${candidate.tokens} tokens)` });
+      continue;
+    }
+    totalTokens += candidate.tokens;
+    selected.push({ name: verdict.skill, score: verdict.score, tokens: candidate.tokens, reasons: verdict.reasons });
+  }
+
+  return { selected, skipped, totalTokens };
 }

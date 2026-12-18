@@ -1,0 +1,11 @@
+{
+  "name": "arcana",
+  "version": "6.0.0",
+  "description": "22 tested agent skills for TypeScript, Go, Python, testing, security and web work, served read-only over MCP.",
+  "mcpServers": {
+    "arcana": {
+      "command": "npx",
+      "args": ["-y", "@sporesec/arcana@6.0.0", "mcp"]
+    }
+  }
+}

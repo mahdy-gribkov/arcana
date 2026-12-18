@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { parseJson } from "../testing/json.js";
-import type { ProjectContext } from "../utils/project-context.js";
+import type { ProjectContext } from "../utils/stack-tags.js";
 
 const mockInstalled = vi.hoisted(() => ({
   listInstalledSkills: vi.fn(() => [] as string[]),

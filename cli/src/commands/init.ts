@@ -3,7 +3,8 @@ import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import * as p from "@clack/prompts";
 import { confirm } from "../utils/prompt.js";
-import { detectProjectContext, type ProjectContext } from "../utils/project-context.js";
+import { detectProjectContext } from "../utils/project-context.js";
+import type { ProjectContext } from "../utils/stack-tags.js";
 import { ui } from "../utils/ui.js";
 
 type ToolName = "claude" | "cursor" | "codex" | "gemini" | "antigravity" | "windsurf" | "aider";

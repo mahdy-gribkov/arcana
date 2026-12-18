@@ -1,106 +1,14 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, basename } from "node:path";
 import { listInstalledSkills } from "./installed.js";
-
-export interface ProjectContext {
-  /** Project name from directory or package.json */
-  name: string;
-  /** Detected primary type */
-  type: string;
-  /** Primary language */
-  lang: string;
-  /** All detected tech tags */
-  tags: string[];
-  /** Extracted preferences from CLAUDE.md */
-  preferences: string[];
-  /** Names of existing .claude/rules/*.md files */
-  ruleFiles: string[];
-  /** Raw content of CLAUDE.md if it exists */
-  claudeMdContent: string | null;
-  /** Names of currently installed skills */
-  installedSkills: string[];
-}
-
-/** Map npm package names to tech tags */
-const PACKAGE_TAG_MAP: Record<string, string[]> = {
-  next: ["next", "react", "typescript"],
-  react: ["react"],
-  "react-dom": ["react"],
-  vue: ["vue"],
-  svelte: ["svelte"],
-  angular: ["angular"],
-  tailwindcss: ["tailwind"],
-  prisma: ["prisma", "database"],
-  "@prisma/client": ["prisma", "database"],
-  "drizzle-orm": ["drizzle", "database"],
-  express: ["express", "node"],
-  fastify: ["fastify", "node"],
-  hono: ["hono", "node"],
-  vitest: ["testing"],
-  jest: ["testing"],
-  mocha: ["testing"],
-  playwright: ["playwright", "testing"],
-  cypress: ["cypress", "testing"],
-  remotion: ["remotion", "react"],
-  three: ["threejs"],
-  docker: ["docker"],
-  electron: ["electron"],
-  "react-native": ["react-native", "react", "mobile"],
-  expo: ["expo", "react-native", "mobile"],
-  graphql: ["graphql"],
-  "@apollo/client": ["graphql", "apollo"],
-  trpc: ["trpc"],
-  "@trpc/server": ["trpc"],
-  mongoose: ["mongodb", "database"],
-  pg: ["postgresql", "database"],
-  redis: ["redis"],
-  ioredis: ["redis"],
-  "socket.io": ["websocket"],
-  ws: ["websocket"],
-  webpack: ["webpack"],
-  vite: ["vite"],
-  tsup: ["tsup"],
-  eslint: ["linting"],
-  prettier: ["formatting"],
-  storybook: ["storybook"],
-  "@storybook/react": ["storybook", "react"],
-};
-
-/** Map Go module paths to tags */
-const GO_MODULE_TAG_MAP: Record<string, string[]> = {
-  "github.com/gin-gonic/gin": ["gin", "web"],
-  "github.com/gofiber/fiber": ["fiber", "web"],
-  "github.com/labstack/echo": ["echo", "web"],
-  "github.com/gorilla/mux": ["gorilla", "web"],
-  "gorm.io/gorm": ["gorm", "database"],
-  "github.com/jmoiron/sqlx": ["sqlx", "database"],
-  "github.com/jackc/pgx": ["postgresql", "database"],
-  "github.com/go-redis/redis": ["redis"],
-  "github.com/rs/zerolog": ["zerolog", "logging"],
-  "go.uber.org/zap": ["zap", "logging"],
-  "github.com/stretchr/testify": ["testing"],
-  "google.golang.org/grpc": ["grpc"],
-  "google.golang.org/protobuf": ["protobuf"],
-};
-
-/** Map Python packages to tags */
-const PYTHON_PACKAGE_TAG_MAP: Record<string, string[]> = {
-  django: ["django", "web"],
-  flask: ["flask", "web"],
-  fastapi: ["fastapi", "web"],
-  pytorch: ["pytorch", "ml"],
-  torch: ["pytorch", "ml"],
-  tensorflow: ["tensorflow", "ml"],
-  numpy: ["numpy"],
-  pandas: ["pandas"],
-  sqlalchemy: ["sqlalchemy", "database"],
-  pytest: ["testing"],
-  celery: ["celery", "async"],
-  scrapy: ["scrapy", "scraping"],
-  playwright: ["playwright", "testing"],
-  requests: ["requests"],
-  httpx: ["httpx"],
-};
+import {
+  GO_MODULE_TAG_MAP,
+  PACKAGE_TAG_MAP,
+  PYTHON_PACKAGE_TAG_MAP,
+  infraTags,
+  typeAndLang,
+  type ProjectContext,
+} from "./stack-tags.js";
 
 function readJsonSafe<T>(filePath: string): T | null {
   try {
@@ -119,18 +27,11 @@ function readTextSafe(filePath: string): string | null {
 }
 
 function detectTypeAndLang(cwd: string): { type: string; lang: string; name: string } {
-  const name = basename(cwd);
-  if (existsSync(join(cwd, "go.mod"))) return { name, type: "Go", lang: "go" };
-  if (existsSync(join(cwd, "Cargo.toml"))) return { name, type: "Rust", lang: "rust" };
-  if (existsSync(join(cwd, "requirements.txt")) || existsSync(join(cwd, "pyproject.toml")))
-    return { name, type: "Python", lang: "python" };
-  if (existsSync(join(cwd, "package.json"))) {
-    const pkg = readJsonSafe<Record<string, Record<string, string> | undefined>>(join(cwd, "package.json"));
-    if (pkg?.dependencies?.next || pkg?.devDependencies?.next) return { name, type: "Next.js", lang: "typescript" };
-    if (pkg?.dependencies?.react || pkg?.devDependencies?.react) return { name, type: "React", lang: "typescript" };
-    return { name, type: "Node.js", lang: "typescript" };
-  }
-  return { name, type: "Unknown", lang: "general" };
+  const pkg = existsSync(join(cwd, "package.json"))
+    ? readJsonSafe<Record<string, Record<string, string> | undefined>>(join(cwd, "package.json"))
+    : null;
+  const deps = new Set([...Object.keys(pkg?.dependencies ?? {}), ...Object.keys(pkg?.devDependencies ?? {})]);
+  return { name: basename(cwd), ...typeAndLang((path) => existsSync(join(cwd, path)), deps) };
 }
 
 function extractNpmTags(cwd: string): string[] {
@@ -206,30 +107,6 @@ function extractPythonTags(cwd: string): string[] {
   return [...tags];
 }
 
-function extractInfraTags(cwd: string): string[] {
-  const tags: string[] = [];
-  if (
-    existsSync(join(cwd, "Dockerfile")) ||
-    existsSync(join(cwd, "docker-compose.yml")) ||
-    existsSync(join(cwd, "docker-compose.yaml"))
-  ) {
-    tags.push("docker");
-  }
-  if (existsSync(join(cwd, ".github", "workflows"))) {
-    tags.push("ci-cd", "github-actions");
-  }
-  if (existsSync(join(cwd, ".gitlab-ci.yml"))) {
-    tags.push("ci-cd", "gitlab-ci");
-  }
-  if (existsSync(join(cwd, "k8s")) || existsSync(join(cwd, "kubernetes"))) {
-    tags.push("kubernetes");
-  }
-  if (existsSync(join(cwd, "terraform")) || existsSync(join(cwd, "main.tf"))) {
-    tags.push("terraform");
-  }
-  return tags;
-}
-
 function extractPreferences(claudeMdContent: string): string[] {
   const prefs: string[] = [];
   const lines = claudeMdContent.split("\n");
@@ -282,7 +159,7 @@ export function detectProjectContext(cwd: string): ProjectContext {
   if (lang === "python" || type === "Python") {
     extractPythonTags(cwd).forEach((t) => tagSet.add(t));
   }
-  extractInfraTags(cwd).forEach((t) => tagSet.add(t));
+  infraTags((path) => existsSync(join(cwd, path))).forEach((t) => tagSet.add(t));
 
   // Read CLAUDE.md
   const claudeMdPath = join(cwd, "CLAUDE.md");

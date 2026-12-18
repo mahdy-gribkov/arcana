@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { scoreSkill, rankSkills } from "./scoring.js";
+import { scoreSkill, rankSkills, fillBudget, type RecommendVerdict } from "./scoring.js";
 import type { SkillInfo } from "../types.js";
-import type { ProjectContext } from "./project-context.js";
+import type { ProjectContext } from "./stack-tags.js";
 
 function makeSkill(overrides: Partial<SkillInfo> = {}): SkillInfo {
   return {
@@ -538,5 +538,46 @@ describe("rankSkills", () => {
     expect(ranked).toHaveLength(1);
     expect(ranked[0]!.skill).toBe("only-one");
     expect(ranked[0]!.score).toBe(20);
+  });
+});
+
+describe("fillBudget", () => {
+  const verdict = (skill: string, score: number, v: RecommendVerdict["verdict"] = "recommended"): RecommendVerdict => ({
+    skill,
+    verdict: v,
+    score,
+    reasons: [`r-${skill}`],
+  });
+
+  it("takes forced names first, then ranked ones while the budget lasts, skipping conflicts and low scores", () => {
+    const candidates = new Map([
+      ["a", { tokens: 400, conflicts: [] }],
+      ["b", { tokens: 300, conflicts: ["a"] }],
+      ["c", { tokens: 200, conflicts: [] }],
+      ["d", { tokens: 500, conflicts: [] }],
+      ["e", { tokens: null, conflicts: [] }],
+      ["f", { tokens: 10, conflicts: [] }],
+    ]);
+    const ranked = [verdict("b", 80), verdict("c", 60), verdict("d", 50), verdict("e", 45), verdict("f", 5, "skip")];
+    const fill = fillBudget(ranked, candidates, 1000, { forced: ["a", "zzz"] });
+    expect(fill.selected.map((s) => s.name)).toEqual(["a", "c"]);
+    expect(fill.totalTokens).toBe(600);
+    expect(fill.skipped).toEqual([
+      { name: "zzz", reason: "Not found" },
+      { name: "b", reason: "Conflicts with selected a" },
+      { name: "d", reason: "Over budget (+500 tokens)" },
+      { name: "e", reason: "Content unreadable" },
+      { name: "f", reason: "Not relevant to this project (score 5)" },
+    ]);
+  });
+
+  it("names a missing forced skill with the caller's reason and refuses a forced skill over budget", () => {
+    const candidates = new Map([["big", { tokens: 5000, conflicts: [] }]]);
+    const fill = fillBudget([], candidates, 1000, { forced: ["big", "gone"], missingReason: "Not installed" });
+    expect(fill.selected).toEqual([]);
+    expect(fill.skipped).toEqual([
+      { name: "big", reason: "Force-included but exceeds budget (5000 tokens)" },
+      { name: "gone", reason: "Not installed" },
+    ]);
   });
 });

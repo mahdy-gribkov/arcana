@@ -1,112 +1,19 @@
-import { ui, glyph, printJson } from "../utils/ui.js";
+import { CliError } from "../utils/errors.js";
 
-export async function mcpCommand(
-  action: string,
-  name: string | undefined,
-  opts: { tool?: string; json?: boolean },
-): Promise<void> {
-  if (action === "list") {
-    const { listRegistry } = await import("../mcp/registry.js");
-    const servers = listRegistry();
-    if (opts.json) {
-      printJson(servers);
-      return;
-    }
-    /* v8 ignore start */
-    console.log(ui.bold("  Available MCP Servers\n"));
-    for (const s of servers) {
-      console.log(`  ${ui.accent(s.name)} ${s.description}`);
-      console.log(ui.dim(`       ${s.command} ${s.args.join(" ")}`));
-    }
-    console.log();
-    return;
-    /* v8 ignore stop */
+/**
+ * `arcana mcp`: serve the bundled skills to an agent over stdio. stdout carries only the protocol;
+ * events go to stderr as JSON lines. A bundle that fails to load is a build bug and exits 1.
+ */
+export async function mcpCommand(opts: { skillsDir?: string }): Promise<void> {
+  const { startStdioServer } = await import("../mcp/server.js");
+  try {
+    await startStdioServer({ skillsDir: opts.skillsDir });
+  } catch (err) {
+    throw new CliError(
+      `the skill bundle did not load: ${err instanceof Error ? err.message : String(err)}`,
+      "MCP_BUNDLE_INVALID",
+      1,
+      opts.skillsDir ? "check the folder passed to --skills-dir" : "reinstall @sporesec/arcana",
+    );
   }
-
-  if (action === "install") {
-    if (!name) {
-      console.error("Usage: arcana mcp install <name>");
-      process.exit(1);
-    }
-    const { installMcpServer } = await import("../mcp/install.js");
-    const tool = (opts.tool ?? "claude") as "claude" | "cursor";
-    const result = installMcpServer(name, tool, process.cwd());
-    if (!result.installed) process.exitCode = 1;
-    if (opts.json) {
-      printJson(result);
-      return;
-    }
-    if (!result.installed) {
-      console.error(`${glyph.fail} ${result.error}`);
-      return;
-    }
-    console.log(`${glyph.ok} ${name} configured in ${result.path}`);
-    if (result.error) console.log(ui.dim(`  Note: ${result.error}`));
-    for (const key of result.envKeys ?? []) {
-      console.log(ui.dim(`  Set ${key} in the environment that starts ${tool}; the config only references it.`));
-    }
-    return;
-  }
-
-  if (action === "remove") {
-    if (!name) {
-      console.error("Usage: arcana mcp remove <name>");
-      process.exit(1);
-    }
-    const { removeMcpServer } = await import("../mcp/install.js");
-    const tool = (opts.tool ?? "claude") as "claude" | "cursor";
-    let ok: boolean;
-    try {
-      ok = removeMcpServer(name, tool, process.cwd());
-    } catch (err) {
-      process.exitCode = 1;
-      const error = err instanceof Error ? err.message : String(err);
-      if (opts.json) printJson({ removed: false, name, error });
-      else console.error(`${glyph.fail} ${error}`);
-      return;
-    }
-    if (!ok) process.exitCode = 1;
-    if (opts.json) {
-      printJson({ removed: ok, name });
-      return;
-    }
-    /* v8 ignore start */
-    console.log(ok ? `${glyph.ok} Removed ${name}` : `${glyph.warn} ${name} not found`);
-    return;
-    /* v8 ignore stop */
-  }
-
-  if (action === "status") {
-    const { listConfiguredServers } = await import("../mcp/install.js");
-    const tool = (opts.tool ?? "claude") as "claude" | "cursor";
-    let servers: string[];
-    try {
-      servers = listConfiguredServers(tool, process.cwd());
-    } catch (err) {
-      process.exitCode = 1;
-      const error = err instanceof Error ? err.message : String(err);
-      if (opts.json) printJson({ tool, servers: [], error });
-      else console.error(`${glyph.fail} ${error}`);
-      return;
-    }
-    if (opts.json) {
-      printJson({ tool, servers });
-      return;
-    }
-    /* v8 ignore start */
-    console.log(ui.bold(`  MCP Status (${tool})\n`));
-    if (servers.length === 0) {
-      console.log(ui.dim("  No MCP servers configured."));
-    } else {
-      for (const s of servers) {
-        console.log(`  ${glyph.ok} ${s}`);
-      }
-    }
-    console.log();
-    return;
-    /* v8 ignore stop */
-  }
-
-  console.error("Usage: arcana mcp <list|install|remove|status> [name]");
-  process.exit(1);
 }
