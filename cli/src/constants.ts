@@ -1,7 +1,10 @@
 import { createRequire } from "node:module";
 
+const pkg = createRequire(import.meta.url)("../package.json") as { version: string; engines: { node: string } };
 /** This CLI's own version, from its package.json. */
-export const CLI_VERSION = (createRequire(import.meta.url)("../package.json") as { version: string }).version;
+export const CLI_VERSION = pkg.version;
+/** The Node.js range this CLI runs on: package.json `engines.node`, the one copy of the floor. */
+export const NODE_RANGE = pkg.engines.node;
 
 // Retention & pruning
 export const AGENT_LOG_MAX_AGE_DAYS = 7;

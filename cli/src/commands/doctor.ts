@@ -10,6 +10,7 @@ import {
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
+import semver from "semver";
 import { spawnSync } from "node:child_process";
 import { ui, glyph, suggest, printJson } from "../utils/ui.js";
 import { getInstallDir, getDirSize, listSymlinks, isOrphanedProject } from "../utils/fs.js";
@@ -18,7 +19,7 @@ import type { DoctorCheck } from "../types.js";
 import { claudePath } from "../utils/paths.js";
 import { configPath, resetConfigToDefaults } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
-import { LARGE_SKILL_KB_THRESHOLD, CLAUDE_AUXILIARY_DIRS, SKILL_NAME_REGEX } from "../constants.js";
+import { LARGE_SKILL_KB_THRESHOLD, CLAUDE_AUXILIARY_DIRS, SKILL_NAME_REGEX, NODE_RANGE } from "../constants.js";
 
 /** A fix that is an arcana command: `fix` is the text shown, `fixArgs` the argv the interactive menu runs. */
 function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix" | "fixArgs"> {
@@ -60,16 +61,15 @@ function autoFix(check: DoctorCheck): boolean {
   }
 }
 
-function checkNodeVersion(): DoctorCheck {
-  const major = parseInt(process.version.slice(1));
-  if (major >= 18) {
-    return { name: "Node.js", status: "pass", message: `${process.version}` };
+export function checkNodeVersion(version = process.version): DoctorCheck {
+  if (semver.satisfies(version, NODE_RANGE)) {
+    return { name: "Node.js", status: "pass", message: version };
   }
   return {
     name: "Node.js",
     status: "fail",
-    message: `${process.version} (need 18+)`,
-    fix: "Install Node.js 18 or later",
+    message: `${version} (need ${NODE_RANGE})`,
+    fix: `Install Node.js ${semver.minVersion(NODE_RANGE)?.version ?? NODE_RANGE} or later`,
   };
 }
 

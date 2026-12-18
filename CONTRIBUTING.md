@@ -5,7 +5,7 @@ issue. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Development setup
 
-Requirements: Node.js 22 or newer, pnpm 10 (`corepack enable` picks the version pinned in `cli/package.json`), and
+Requirements: Node.js 22.12.0 or newer, pnpm 10 (`corepack enable` picks the version pinned in `cli/package.json`), and
 Python 3.13 for the skill script tests.
 
 ```bash

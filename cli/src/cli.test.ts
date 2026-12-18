@@ -4,7 +4,7 @@ import { Command } from "commander";
 // Mock node:module before importing cli: constants.ts:CLI_VERSION reads package.json through createRequire
 vi.mock("node:module", () => ({
   createRequire: () => (id: string) => {
-    if (id.includes("package.json")) return { version: "1.0.0-test" };
+    if (id.includes("package.json")) return { version: "1.0.0-test", engines: { node: ">=22.12.0" } };
     return {};
   },
 }));

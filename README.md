@@ -28,7 +28,7 @@ mechanical, and eval cases that check the skill fires when it should and stays q
 
 ## Install
 
-Requirements: Node.js 22 or newer for the CLI. The skills themselves are plain markdown and need nothing.
+Requirements: Node.js 22.12.0 or newer for the CLI. The skills themselves are plain markdown and need nothing.
 
 ```bash
 # Claude Code: add the marketplace, then install the skills you want by name

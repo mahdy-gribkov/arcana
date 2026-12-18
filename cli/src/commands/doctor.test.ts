@@ -63,7 +63,18 @@ describe("doctor", () => {
   });
 
   describe("runDoctorChecks", () => {
-    it("should pass Node.js version check on Node 18+", async () => {
+    it("checks Node.js against engines.node", async () => {
+      const { checkNodeVersion } = await import("./doctor.js");
+      expect(checkNodeVersion("v22.12.0").status).toBe("pass");
+      expect(checkNodeVersion("v24.15.0").status).toBe("pass");
+      expect(checkNodeVersion("v22.11.0")).toMatchObject({
+        status: "fail",
+        message: "v22.11.0 (need >=22.12.0)",
+        fix: "Install Node.js 22.12.0 or later",
+      });
+    });
+
+    it("passes the Node.js check on the running Node", async () => {
       const { runDoctorChecks } = await import("./doctor.js");
       const checks = runDoctorChecks();
       const nodeCheck = checks.find((c) => c.name === "Node.js");
