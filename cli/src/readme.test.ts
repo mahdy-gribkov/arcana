@@ -27,6 +27,21 @@ function invokedCommands(markdown: string): string[] {
 }
 
 describe("README matches the code", () => {
+  it("states the exit codes the code uses: 2 only for a question with no terminal", () => {
+    expect(readme.replace(/\s+/g, " ")).toContain(
+      "Exit codes: 0 success; 1 failure, invalid input or a declined question; 2 a question with no terminal to answer it",
+    );
+    const srcDir = join(ROOT, "cli", "src");
+    const sources = readdirSync(srcDir, { recursive: true, encoding: "utf-8" })
+      .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
+      .map((f) => readFileSync(join(srcDir, f), "utf-8"));
+    const exitTwo = sources.flatMap((code) =>
+      [...code.matchAll(/new CliError\([^;]*?"(\w+)",\s*2\b/g)].map((m) => m[1]),
+    );
+    expect(exitTwo).toEqual(["NO_TTY"]);
+    expect(sources.some((code) => /process\.exit(?:Code\s*=\s*|\()2\b/.test(code))).toBe(false);
+  });
+
   it("names every skill and states the real count", () => {
     expect(skills.filter((name) => !readme.includes(`\`${name}\``))).toEqual([]);
     expect(readme).toContain(`${skills.length} focused, tested skills`);

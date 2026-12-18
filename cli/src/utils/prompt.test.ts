@@ -67,11 +67,11 @@ describe("confirm", () => {
 describe("text", () => {
   const validate = (v: string): string | undefined => (v.length < 3 ? "Too short" : undefined);
 
-  it("uses the flag value without asking, and rejects an invalid one with exit code 2", async () => {
+  it("uses the flag value without asking, and rejects an invalid one with exit code 1", async () => {
     setTTY(undefined, undefined);
     expect(await text("Description", { value: "abcd", validate, hint: "" })).toBe("abcd");
     await expect(text("Description", { value: "a", validate, hint: "" })).rejects.toMatchObject({
-      exitCode: 2,
+      exitCode: 1,
       message: "Description: Too short",
     });
     expect(clack.text).not.toHaveBeenCalled();

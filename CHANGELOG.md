@@ -32,9 +32,10 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
 - **`arcana init`** asks one question (curate now; `--yes` accepts it) and no longer offers an MCP server install or a
   global PreCompact hook in `~/.claude/settings.json`. Without a terminal and without `--yes` it exits 2 and writes
   nothing. The aider config uses only documented keys.
-- **Exit codes.** Every failure exits 1, including a declined or cancelled question, an unknown skill in `audit`,
-  `scan`, `validate` and `update`, and a relative `installDir`. Invalid input, or a question with no terminal to
-  answer it, exits 2 and changes nothing; the message names the flag to pass (usually `--yes`). Ctrl+C exits 130.
+- **Exit codes.** Every failure exits 1, including invalid input (an unknown flag or command, a bad skill name or
+  flag value), a declined or cancelled question, an unknown skill in `audit`, `scan`, `validate` and `update`, and a
+  relative `installDir`. A question with no terminal to answer it exits 2 and changes nothing; the message names the
+  flag to pass (usually `--yes`). Ctrl+C exits 130.
 - **`arcana curate` writes `.arcana/active.md` in each project** (git-ignored through `.arcana/.gitignore`) instead of
   one global `~/.agents/skills/_active.md`. The old global file is removed once, with a notice on stderr, the first
   time `curate` or an install refresh runs. Install and uninstall refresh only projects that already have the file.

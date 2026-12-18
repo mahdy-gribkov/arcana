@@ -162,7 +162,8 @@ arcana doctor                                  # check the setup and explain wha
 | Setup | `config`, `providers`, `clean [--yes]`, `import`, `completions` |
 
 `arcana <command> --help` shows the options. Most commands accept `--json`, and all of them respect `NO_COLOR`. Exit
-codes: 0 success, 1 failure or a declined question, 2 invalid input or a question with no terminal to answer it.
+codes: 0 success; 1 failure, invalid input or a declined question; 2 a question with no terminal to answer it (the
+message names the flag that answers it, usually `--yes`).
 
 `arcana init` writes the file each agent reads: `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex),
 `.cursor/rules/project.mdc` (Cursor), `GEMINI.md` (Gemini CLI), `.windsurfrules` (Windsurf), `AGENT.md`

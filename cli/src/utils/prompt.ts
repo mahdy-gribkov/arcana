@@ -6,8 +6,8 @@ import { ui } from "./ui.js";
  * The one place commands ask the user something. Without a terminal on both stdin and stdout a
  * prompt can never be answered (@clack/prompts then leaves the cursor hidden and Node exits 13), so
  * every question either takes the value its flag supplied or fails fast, before anything is drawn,
- * with exit code 2 and the flag that answers it. A command whose question is declined or cancelled
- * did not do what was asked, so it ends with exit code 1.
+ * with exit code 2 and the flag that answers it. Exit code 2 means only that. A command whose question
+ * is declined or cancelled, or whose flag value is invalid, did not do what was asked: exit code 1.
  */
 
 export function isInteractive(): boolean {
@@ -40,7 +40,7 @@ export async function text(
 ): Promise<string | null> {
   if (opts.value !== undefined) {
     const problem = opts.validate(opts.value);
-    if (problem) throw new CliError(`${message}: ${problem}`, "INVALID_INPUT", 2);
+    if (problem) throw new CliError(`${message}: ${problem}`, "INVALID_INPUT");
     return opts.value;
   }
   if (!isInteractive()) throw needsTerminal(message, opts.hint);
