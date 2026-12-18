@@ -1,4 +1,3 @@
-import * as p from "@clack/prompts";
 import type { Provider } from "../providers/base.js";
 import type { SkillFile, SkillInfo } from "../types.js";
 import { installSkill, isSkillInstalled, writeSkillMeta, readSkillMeta } from "./fs.js";
@@ -8,6 +7,7 @@ import { checkConflicts } from "./conflict-check.js";
 import { detectProjectContext } from "./project-context.js";
 import { LARGE_SKILL_KB_THRESHOLD, SKILL_NAME_REGEX } from "../constants.js";
 import { estimateTokens } from "./tokens.js";
+import { confirm, isInteractive } from "./prompt.js";
 
 export interface InstallOneResult {
   success: boolean;
@@ -97,13 +97,22 @@ export async function installOneCore(
     return { success: false, skillName, scanBlocked: true, error: "Blocked by security scan" };
   }
 
-  // When --force bypasses critical findings, require interactive confirmation
-  if (opts.force && scan.critical.length > 0 && process.stdout.isTTY) {
-    const confirmed = await p.confirm({
-      message: `${skillName} has ${scan.critical.length} CRITICAL finding(s). Install anyway?`,
-      initialValue: false,
-    });
-    if (!confirmed || p.isCancel(confirmed)) {
+  // When --force bypasses critical findings, a person must confirm at a terminal. Without one (piped stdin
+  // or stdout) the skill is not installed: --force alone never accepts a critical finding.
+  if (opts.force && scan.critical.length > 0) {
+    if (!isInteractive()) {
+      return {
+        success: false,
+        skillName,
+        scanBlocked: true,
+        error: "CRITICAL findings need confirmation at an interactive terminal; not installed",
+      };
+    }
+    const confirmed = await confirm(
+      `${skillName} has ${scan.critical.length} CRITICAL finding(s). Install anyway?`,
+      { initialValue: false, hint: "Run the install in an interactive terminal." },
+    );
+    if (!confirmed) {
       return { success: false, skillName, scanBlocked: true, error: "User declined forced install" };
     }
   }
