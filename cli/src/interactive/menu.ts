@@ -45,7 +45,9 @@ export async function showInteractiveMenu(): Promise<void> {
       );
     }
   } else if (availableCount > 0) {
-    console.log(`  ${ui.dim(`${countSkills(availableCount)} across ${Object.keys(SKILL_CATEGORIES).length} categories`)}`);
+    console.log(
+      `  ${ui.dim(`${countSkills(availableCount)} across ${Object.keys(SKILL_CATEGORIES).length} categories`)}`,
+    );
   } else {
     console.log(`  ${ui.dim(`${installedOnEntry} installed | offline mode`)}`);
   }
