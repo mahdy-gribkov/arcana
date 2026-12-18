@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { writeSkill } from "../testing/skill-fixture.js";
 import {
   SKILL_FILE_MAX_BYTES,
-  bundledSkillsDir,
   loadCatalog,
   readSkillFile,
   type Catalog,
@@ -19,10 +18,6 @@ const refusal = (read: SkillFileRead): string => (read.ok ? "" : read.error);
 
 const REPO_SKILLS = fileURLToPath(new URL("../../../skills", import.meta.url));
 describe("bundled catalog", () => {
-  it("resolves the bundle next to the package root", () => {
-    expect(bundledSkillsDir()).toBe(fileURLToPath(new URL("../../skills", import.meta.url)));
-  });
-
   it("loads the 22 repository skills with SKILL.md metadata and manifest digests that match the bytes", async () => {
     const catalog = await loadCatalog(REPO_SKILLS);
     expect(catalog.skills.size).toBe(22);

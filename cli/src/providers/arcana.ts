@@ -1,22 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Provider } from "./base.js";
 import { CLI_VERSION, OFFICIAL_REPO_SLUG, SKILL_NAME_REGEX } from "../constants.js";
 import { extractFrontmatter, parseFrontmatter, readSkillRelations } from "../utils/frontmatter.js";
 import { readSkillFiles } from "../utils/integrity.js";
+import { bundledSkillsDir } from "../utils/bundle.js";
 import { validateSlug } from "../utils/validate.js";
 import type { SkillFile, SkillInfo } from "../types.js";
-
-/**
- * The official skills that ship inside this package: <pkg>/skills, which prepack fills from the repo's
- * skills/ folder. A repo checkout has no <pkg>/skills, so the repo's own skills/ folder is used.
- * This file sits at <pkg>/src/providers or <pkg>/dist/providers, so both are fixed depths from here.
- */
-export function bundledSkillsDir(): string {
-  const packaged = fileURLToPath(new URL("../../skills", import.meta.url));
-  return existsSync(packaged) ? packaged : fileURLToPath(new URL("../../../skills", import.meta.url));
-}
 
 /**
  * evals/ holds the skill's test cases for claude plugin eval, which agents never read; dot files and

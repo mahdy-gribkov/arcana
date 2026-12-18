@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { extname, isAbsolute, join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
 import { relationsFromMetadata, validateSkillDir, type SkillRelations } from "../utils/frontmatter.js";
 import { estimateTokens } from "../utils/tokens.js";
@@ -39,11 +38,6 @@ export interface Catalog {
   /** The Skills extension (SEP-2640) serving the same folder: skills/list, skills/get, skill:// resources. */
   extension: SkillsExtensionCatalog;
   skills: ReadonlyMap<string, CatalogSkill>;
-}
-
-/** The bundled skills: `cli/skills`, which prepack copies from the repository and the npm tarball ships. */
-export function bundledSkillsDir(): string {
-  return fileURLToPath(new URL("../../skills", import.meta.url));
 }
 
 /** Text that counts toward a skill's load cost, the same parts `readSkillContent` joins for an install. */

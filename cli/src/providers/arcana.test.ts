@@ -3,7 +3,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from "node
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { ArcanaProvider, bundledSkillsDir } from "./arcana.js";
+import { ArcanaProvider } from "./arcana.js";
+import { bundledSkillsDir } from "../utils/bundle.js";
 import { CLI_VERSION } from "../constants.js";
 
 const REPO_SKILLS = fileURLToPath(new URL("../../../skills", import.meta.url));

@@ -48,6 +48,7 @@ describe("the built MCP server", () => {
       "mcp/recommend.js",
       "mcp/server.js",
       "mcp/tools.js",
+      "utils/bundle.js",
       "utils/frontmatter.js",
       "utils/scoring.js",
       "utils/stack-tags.js",

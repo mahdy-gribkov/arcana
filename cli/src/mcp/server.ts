@@ -1,7 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { CLI_VERSION } from "../constants.js";
-import { bundledSkillsDir, loadCatalog, type Catalog } from "./catalog.js";
+import { loadCatalog, type Catalog } from "./catalog.js";
+import { bundledSkillsDir } from "../utils/bundle.js";
 import { registerTools, type McpLog } from "./tools.js";
 
 const INSTRUCTIONS = [
