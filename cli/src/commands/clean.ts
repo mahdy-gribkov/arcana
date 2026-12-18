@@ -16,7 +16,7 @@ interface CleanResult {
 /**
  * Plan, and with --yes run, a cleanup of Arcana's own data: broken links in ~/.claude/skills that point
  * into Arcana's install dir, and ~/.arcana/cache. Other links are reported, never deleted. Nothing is
- * deleted without --yes.
+ * deleted without --yes. A removal that fails sets exit code 1.
  */
 export function cleanCommand(opts: { yes?: boolean; dryRun?: boolean; json?: boolean }): void {
   const dryRun = opts.dryRun === true || opts.yes !== true;
@@ -85,7 +85,10 @@ export function cleanCommand(opts: { yes?: boolean; dryRun?: boolean; json?: boo
   /* v8 ignore next */
   if (result.removedCacheFiles.length === 0 && !opts.json) console.log(ui.dim("    Empty"));
 
-  if (failedSymlinks.length > 0) result.failedSymlinks = failedSymlinks;
+  if (failedSymlinks.length > 0) {
+    result.failedSymlinks = failedSymlinks;
+    process.exitCode = 1;
+  }
 
   if (opts.json) {
     printJson({ ...result, reclaimedMB: Number((result.reclaimedBytes / (1024 * 1024)).toFixed(1)) }, { indent: true });

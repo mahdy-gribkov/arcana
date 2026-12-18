@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { parseJson } from "../testing/json.js";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync, lstatSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync, lstatSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -85,6 +85,22 @@ describe("cleanCommand", () => {
     expect(lstatSync(join(linkDir, "live")).isSymbolicLink()).toBe(true);
     expect(lstatSync(join(linkDir, "foreign")).isSymbolicLink()).toBe(true);
     expect(() => lstatSync(join(linkDir, "gone"))).toThrow();
+  });
+
+  it("exits 1 when a broken link cannot be removed", async () => {
+    const linkDir = join(tempHome, ".claude", "skills");
+    mkdirSync(join(tempHome, ".agents", "skills"), { recursive: true });
+    mkdirSync(linkDir, { recursive: true });
+    symlinkSync("../../.agents/skills/gone", join(linkDir, "gone"));
+    chmodSync(linkDir, 0o555);
+    try {
+      const out = await run({ yes: true });
+      expect(out.failedSymlinks).toEqual(["gone"]);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      chmodSync(linkDir, 0o755);
+      process.exitCode = undefined;
+    }
   });
 
   it("never touches Claude Code data, even with --yes", async () => {
