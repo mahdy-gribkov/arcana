@@ -2,13 +2,13 @@ import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { getInstallDir, isSkillInstalled } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
-import { verifySkillIntegrity } from "../utils/integrity.js";
+import { verifySkillIntegrity, type IntegrityStatus } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
 import { renderBanner } from "../utils/help.js";
 
 interface VerifyResult {
   skill: string;
-  status: "ok" | "modified" | "missing";
+  status: IntegrityStatus;
 }
 
 /** Resolve the skills to verify, or return the reason the input is unusable. */
@@ -60,12 +60,20 @@ export async function verifyCommand(skillNames: string[], opts: { all?: boolean;
   for (const { skill, status } of results) {
     if (status === "ok") p.log.info(`${chalk.green("[OK]")} ${skill}`);
     else if (status === "modified") p.log.warn(`${chalk.yellow("[MODIFIED]")} ${skill}`);
+    else if (status === "stale") p.log.warn(`${chalk.yellow("[STALE LOCK]")} ${skill}`);
     else p.log.info(`${chalk.dim("[MISSING]")} ${skill}`);
   }
 
   const s = summarize(results);
   console.log();
-  p.outro(`${s.total} skills verified, ${s.ok} OK, ${s.modified} modified, ${s.missing} not tracked`);
+  if (s.stale > 0) {
+    p.log.info(
+      `${s.stale} lock ${s.stale === 1 ? "entry was" : "entries were"} written by an older Arcana that also hashed its install metadata. The skill files are unchanged. Run \`arcana lock\` to rewrite the lockfile.`,
+    );
+  }
+  p.outro(
+    `${s.total} skills verified, ${s.ok} OK, ${s.modified} modified, ${s.stale} stale lock, ${s.missing} not tracked`,
+  );
 
   if (s.modified > 0) process.exit(1);
 }
@@ -75,11 +83,18 @@ function runVerify(skills: string[]): VerifyResult[] {
   return skills.map((skill) => ({ skill, status: verifySkillIntegrity(skill, installDir) }));
 }
 
-function summarize(results: VerifyResult[]): { total: number; ok: number; modified: number; missing: number } {
+function summarize(results: VerifyResult[]): {
+  total: number;
+  ok: number;
+  modified: number;
+  stale: number;
+  missing: number;
+} {
   return {
     total: results.length,
     ok: results.filter((r) => r.status === "ok").length,
     modified: results.filter((r) => r.status === "modified").length,
+    stale: results.filter((r) => r.status === "stale").length,
     missing: results.filter((r) => r.status === "missing").length,
   };
 }
@@ -87,6 +102,7 @@ function summarize(results: VerifyResult[]): { total: number; ok: number; modifi
 function verifyJson(skills: string[]): void {
   const results = runVerify(skills);
   const summary = summarize(results);
-  console.log(JSON.stringify({ results, summary }));
+  const hint = summary.stale > 0 ? { hint: "Stale lock entries hash the install metadata too; run `arcana lock`." } : {};
+  console.log(JSON.stringify({ results, summary, ...hint }));
   if (summary.modified > 0) process.exit(1);
 }

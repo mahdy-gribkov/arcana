@@ -8,7 +8,7 @@ describe("verifyCommand", () => {
     overrides: {
       installDirContents?: string[];
       isSkillInstalled?: (name: string) => boolean;
-      verifySkillIntegrity?: (skill: string, dir: string) => "ok" | "modified" | "missing";
+      verifySkillIntegrity?: (skill: string, dir: string) => "ok" | "modified" | "missing" | "stale";
       validateSlug?: (slug: string, label: string) => void;
     } = {},
   ) {
@@ -126,6 +126,31 @@ describe("verifyCommand", () => {
     expect(processExitSpy).not.toHaveBeenCalled();
   });
 
+  it("explains a stale lock entry, suggests arcana lock and exits 0", async () => {
+    setupMocks({ verifySkillIntegrity: () => "stale" });
+    const p = await import("@clack/prompts");
+    const { verifyCommand } = await import("./verify.js");
+
+    await verifyCommand(["my-skill"], {});
+
+    const warned = vi.mocked(p.log.warn).mock.calls.map((c) => String(c[0]));
+    const info = vi.mocked(p.log.info).mock.calls.map((c) => String(c[0]));
+    expect(warned.some((m) => m.includes("[STALE LOCK]") && m.includes("my-skill"))).toBe(true);
+    expect(info.some((m) => m.includes("arcana lock") && m.includes("unchanged"))).toBe(true);
+    expect(processExitSpy).not.toHaveBeenCalled();
+  });
+
+  it("JSON mode carries the arcana lock hint for stale entries", async () => {
+    setupMocks({ verifySkillIntegrity: () => "stale" });
+    const { verifyCommand } = await import("./verify.js");
+
+    await verifyCommand(["my-skill"], { json: true });
+
+    const out = JSON.parse(String(consoleLogSpy.mock.calls[0]![0]));
+    expect(out.summary.stale).toBe(1);
+    expect(out.hint).toContain("arcana lock");
+  });
+
   it("JSON output format matches spec", async () => {
     vi.resetModules();
 
@@ -203,7 +228,7 @@ describe("verifyCommand", () => {
     expect(output.results[0]).toEqual({ skill: "alpha", status: "ok" });
     expect(output.results[1]).toEqual({ skill: "beta", status: "modified" });
     expect(output.results[2]).toEqual({ skill: "gamma", status: "missing" });
-    expect(output.summary).toEqual({ total: 3, ok: 1, modified: 1, missing: 1 });
+    expect(output.summary).toEqual({ total: 3, ok: 1, modified: 1, stale: 0, missing: 1 });
 
     // Should exit 1 because there's a modified skill
     expect(processExitSpy).toHaveBeenCalledWith(1);
