@@ -3,6 +3,7 @@ import * as p from "@clack/prompts";
 import { getSkillDir, isInside, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
+import { removeLockEntry } from "../utils/integrity.js";
 import { confirm, spinner } from "../utils/prompt.js";
 import { ui, printJson, countSkills } from "../utils/ui.js";
 
@@ -59,10 +60,12 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
   const spin = spinner();
   spin.start(`Backing up and removing ${skillName}...`);
 
-  backupSkill(skillName);
-  rmSync(skillDir, { recursive: true, force: true });
-
-  const symlinksRemoved = removeSymlinksFor(skillName);
+  const result = uninstallSkill(skillName);
+  if (!result.success) {
+    spin.fail(`Failed to remove ${skillName}: ${result.error ?? "unknown error"}`);
+    process.exit(1);
+  }
+  const symlinksRemoved = result.symlinksRemoved;
 
   // Refresh this project's active curation
   try {
@@ -111,13 +114,14 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
 
   const spin = spinner();
   let totalSymlinks = 0;
+  const failed: string[] = [];
 
   for (let i = 0; i < toRemove.length; i++) {
     const skillName = toRemove[i]!;
     spin.start(`Removing ${ui.bold(skillName)} (${i + 1}/${toRemove.length})...`);
-    backupSkill(skillName);
-    rmSync(getSkillDir(skillName), { recursive: true, force: true });
-    totalSymlinks += removeSymlinksFor(skillName);
+    const result = uninstallSkill(skillName);
+    if (result.success) totalSymlinks += result.symlinksRemoved;
+    else failed.push(skillName);
   }
 
   // Refresh this project's active curation
@@ -128,15 +132,53 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     /* best-effort */
   }
 
-  spin.stop(`Removed ${countSkills(toRemove.length)}`);
+  spin.stop(`Removed ${countSkills(toRemove.length - failed.length)}`);
 
   if (totalSymlinks > 0) {
     p.log.info(`Removed ${totalSymlinks} symlink${totalSymlinks > 1 ? "s" : ""}`);
+  }
+  if (failed.length > 0) {
+    p.log.warn(`Could not remove: ${failed.join(", ")}`);
+    process.exit(1);
   }
 
   p.outro(`Next: ${ui.accent("arcana list --installed")}`);
 }
 /* v8 ignore stop */
+
+export interface UninstallResult {
+  name: string;
+  success: boolean;
+  version?: string;
+  backupPath?: string;
+  error?: string;
+  symlinksRemoved: number;
+}
+
+/**
+ * The one uninstall: back the folder up to ~/.arcana/backups, delete it, delete the links that point at it,
+ * and drop its lock entry. Every uninstall path (single, several, --json, the menu) runs this.
+ */
+export function uninstallSkill(skillName: string): UninstallResult {
+  const skillDir = getSkillDir(skillName);
+  if (!existsSync(skillDir)) return { name: skillName, success: false, error: "Not installed", symlinksRemoved: 0 };
+  const version = readSkillMeta(skillName)?.version;
+  try {
+    const backupPath = backupSkill(skillName) ?? undefined;
+    rmSync(skillDir, { recursive: true, force: true });
+    const symlinksRemoved = removeSymlinksFor(skillName);
+    removeLockEntry(skillName);
+    return { name: skillName, success: true, version, backupPath, symlinksRemoved };
+  } catch (err) {
+    return {
+      name: skillName,
+      success: false,
+      version,
+      error: err instanceof Error ? err.message : "Failed to remove",
+      symlinksRemoved: 0,
+    };
+  }
+}
 
 /** Remove the links in ~/.claude/skills that point at this skill's folder (relative targets included). */
 export function removeSymlinksFor(skillName: string): number {
@@ -160,7 +202,7 @@ function uninstallJson(skillNames: string[]): void {
     process.exit(1);
   }
 
-  const results: { name: string; success: boolean; version?: string; error?: string; symlinksRemoved: number }[] = [];
+  const results: UninstallResult[] = [];
 
   for (const skillName of skillNames) {
     try {
@@ -174,32 +216,7 @@ function uninstallJson(skillNames: string[]): void {
       });
       continue;
     }
-
-    const skillDir = getSkillDir(skillName);
-
-    if (!existsSync(skillDir)) {
-      results.push({ name: skillName, success: false, error: "Not installed", symlinksRemoved: 0 });
-      continue;
-    }
-
-    // Read meta before deleting
-    const meta = readSkillMeta(skillName);
-
-    try {
-      rmSync(skillDir, { recursive: true, force: true });
-    } catch (err) {
-      results.push({
-        name: skillName,
-        success: false,
-        version: meta?.version,
-        error: err instanceof Error ? err.message : "Failed to remove",
-        symlinksRemoved: 0,
-      });
-      continue;
-    }
-
-    const symlinksRemoved = removeSymlinksFor(skillName);
-    results.push({ name: skillName, success: true, version: meta?.version, symlinksRemoved });
+    results.push(uninstallSkill(skillName));
   }
 
   if (results.length === 1) {
@@ -210,6 +227,7 @@ function uninstallJson(skillNames: string[]): void {
       symlinksRemoved: r.symlinksRemoved,
     };
     if (r.version) output.version = r.version;
+    if (r.backupPath) output.backupPath = r.backupPath;
     if (r.error) output.error = r.error;
     printJson(output);
   } else {

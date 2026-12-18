@@ -108,6 +108,9 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
   against the current folder, not the link's) and links other tools made. A link's target is now resolved from its own
   folder, and only a broken link into Arcana's install folder is removed. `uninstall` finds relative links too.
 - `arcana clean --yes` exits 1 when a link could not be removed (it exited 0).
+- `arcana uninstall` left the skill in `arcana-lock.json`, so `lock --ci` failed and `import` reinstalled it, and
+  `uninstall --json` kept no backup. Every uninstall path (one, several, `--json`, the menu) now backs up, removes the
+  folder and its links, and drops the lock entry.
 - `arcana diff` no longer reports Arcana's `.arcana-meta.json` as a change.
 - Skills from `anthropics/skills` bundle entries list and install instead of being rejected.
 - `arcana doctor` tells a missing git identity apart from missing git, and `doctor --fix` keeps an invalid config as

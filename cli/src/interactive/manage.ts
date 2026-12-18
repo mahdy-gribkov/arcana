@@ -9,7 +9,8 @@ import { updateLockEntry } from "../utils/integrity.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel } from "./helpers.js";
 import { SKILL_CATEGORIES } from "./categories.js";
-import { skillDetailFlow, doUninstall } from "./skill-detail.js";
+import { skillDetailFlow } from "./skill-detail.js";
+import { uninstallSkill } from "../commands/uninstall.js";
 
 export async function manageInstalled(allSkills: SkillInfo[], providerName: string): Promise<void> {
   while (true) {
@@ -128,7 +129,7 @@ async function bulkUninstall(installedNames: string[]): Promise<void> {
 
   let removed = 0;
   for (const name of names) {
-    if (doUninstall(name).success) removed++;
+    if (uninstallSkill(name).success) removed++;
   }
   p.log.success(`Removed ${removed} skill${removed !== 1 ? "s" : ""}`);
 }

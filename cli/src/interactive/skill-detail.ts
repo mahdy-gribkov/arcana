@@ -1,10 +1,8 @@
-import { existsSync, rmSync } from "node:fs";
 import * as p from "@clack/prompts";
 import { isSkillInstalled, readSkillMeta, getSkillDir, getDirSize } from "../utils/fs.js";
 import { installOneCore } from "../utils/install-core.js";
-import { backupSkill } from "../utils/backup.js";
 import type { SkillInfo } from "../types.js";
-import { removeSymlinksFor } from "../commands/uninstall.js";
+import { uninstallSkill } from "../commands/uninstall.js";
 import { ui } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import { getProvider } from "../registry.js";
@@ -29,19 +27,6 @@ async function doInstall(skillName: string, providerName: string): Promise<boole
     s.fail(`Failed to install ${skillName}`);
     if (err instanceof Error) p.log.error(ui.dim(err.message));
     return false;
-  }
-}
-
-function doUninstall(skillName: string): { success: boolean; backupPath?: string } {
-  const skillDir = getSkillDir(skillName);
-  if (!existsSync(skillDir)) return { success: false };
-  try {
-    const backupPath = backupSkill(skillName);
-    rmSync(skillDir, { recursive: true, force: true });
-    removeSymlinksFor(skillName);
-    return { success: true, backupPath: backupPath ?? undefined };
-  } catch {
-    return { success: false };
   }
 }
 
@@ -139,7 +124,7 @@ export async function skillDetailFlow(
       const ok = await p.confirm({ message: `Uninstall ${ui.bold(skillName)}?` });
       handleCancel(ok);
       if (ok) {
-        const result = doUninstall(skillName);
+        const result = uninstallSkill(skillName);
         if (result.success) {
           p.log.success(`Removed ${ui.bold(skillName)}`);
           if (result.backupPath) {
@@ -156,4 +141,3 @@ export async function skillDetailFlow(
   }
 }
 
-export { doUninstall };
