@@ -1,5 +1,108 @@
 # Changelog
 
+## 5.2.0 (2026-12-18)
+
+A safer, stricter CLI. Commands that change files now preview or ask first, fail with a nonzero exit code, and never
+crash without a terminal. No skill was added or removed. Read "Behavior changes" before you upgrade scripts or CI.
+
+### Security
+- **`arcana mcp` installs real packages, pinned.** The registry points at
+  `@modelcontextprotocol/server-filesystem@2.4.3`, `@modelcontextprotocol/server-memory@2.2.3` and
+  `@upstash/context7-mcp@4.9.14`, exact versions only. The filesystem and memory entries named npm packages that do
+  not exist (`@anthropic/mcp-filesystem`, `@anthropic/mcp-memory`), names anyone could register; context7 was
+  unpinned.
+- **`~/.claude.json` and Cursor's config are handled safely.** A file that does not parse, or whose `mcpServers` is not
+  an object, is never rewritten: install, remove and status stop with exit 1 and leave it as it was. The file keeps its
+  mode; a new `~/.claude.json` is created owner-only (0600). API keys are written as environment references (`${KEY}`
+  for Claude Code, `${env:KEY}` for Cursor), never as values.
+- **Official skills come from the release tag.** The arcana provider reads skills from the `v<CLI version>` tag, not
+  from `master`, so a CLI version always installs the skills it shipped with. `ARCANA_SKILLS_REF` (a branch or tag)
+  is the one override. A missing ref fails with `SKILLS_REF_NOT_FOUND`; a truncated GitHub tree is refused; the cache
+  is keyed by ref.
+- `install --force` on a skill with a critical scan finding needs a terminal on stdin and stdout and asks (default No).
+  A piped or CI run never installs it.
+- Arcana writes its own data owner-only: 0600 files, 0700 directories.
+- The `doctor` health menu runs only Arcana's own fixes, as an argument list with no shell. A skill name that is not a
+  valid skill name gets a by-hand fix instead.
+- The npm package is published only by the tagged GitHub workflow through npm trusted publishing (OIDC), with a
+  provenance attestation, from a commit on `master`, without a dependency cache and after `pnpm audit --prod`.
+- CI: every action pinned by commit SHA, least-privilege tokens, harden-runner, dependency review on pull requests,
+  CodeQL (JavaScript/TypeScript, Python, Actions), OpenSSF Scorecard and a full-history gitleaks scan.
+- `semver` 7.8.6 (GHSA-rfgr-cjwv-66j6). `pnpm audit` reports no known vulnerabilities.
+- `scripts/security-scan.sh` knows provider token shapes (Anthropic, AWS, GitHub, Stripe, Google, OpenAI), scans every
+  tracked text file and anchors its exclusions to exact paths.
+
+### Behavior changes
+These can change what a script or CI job sees.
+- **Node.js 22.12.0 or later** is required (`engines` `>=22.12.0`). `arcana doctor` checks the same range.
+- **Exit codes.** Every failure exits 1, including a declined or cancelled question, an unknown skill or memory in
+  `load`, `forget`, `audit`, `scan`, `validate` and `mcp remove`, and a relative `installDir`. A question with no
+  terminal attached exits 2 and changes nothing; the message names the flag to pass (usually `--yes`).
+- **`arcana clean` previews by default.** It deletes only with `--yes`. The default scope is broken links in
+  `~/.claude/skills` and `~/.arcana/cache`. Claude Code's own data under `~/.claude` (transcripts, session logs,
+  caches) is included only with `--claude-data`; `--aggressive` and `--keep-days` need `--claude-data`.
+- **`arcana init` asks first.** It asks which detected tools to configure and confirms before writing. `--yes` takes
+  the defaults (detected tools, curate now, no MCP server). Without a terminal and without `--yes` it exits 2 and
+  writes nothing. It no longer adds a global PreCompact hook to `~/.claude/settings.json`, and the aider config uses
+  only documented keys.
+- **`arcana curate` writes `.arcana/active.md` in each project** (git-ignored through `.arcana/.gitignore`) instead
+  of one global `~/.agents/skills/_active.md`. The old global file is removed once, with a notice on stderr, the first
+  time `curate` or an install refresh runs. Install and uninstall refresh only projects that already have the file.
+- **`arcana verify` prints `[STALE LOCK]`** for lock entries written by `arcana lock` before 5.2.0 (they hashed
+  Arcana's install metadata). The skill is not modified; run `arcana lock` once to rewrite the lockfile.
+- Whole-number options (`--budget`, `--limit`, `--keep-days`, `--min-score` and others) reject anything outside their
+  range: "Expected a whole number from X to Y.", exit 1.
+- `audit` and `validate` report one quality score: percent of the audit maximum.
+- `arcana compress` returns the command's own exit code (128 plus the signal number when killed, 127 when it cannot
+  start). Arcana options go before the command; everything after it is passed through unchanged.
+
+### Fixed
+- `arcana verify` reported every fresh install as modified: install, lock and verify now share one hash. It also takes
+  a list of skill names (`arcana verify ts-dev testing`) and rejects names that are not installed, in JSON mode too.
+- `arcana curate` skipped every installed skill and selected nothing. It now ranks the installed skills, resolves
+  conflicts among the selected ones and lists the rest with the reason.
+- `arcana compress` dropped content lines, stderr and the exit code. It keeps every content line, compresses stdout and
+  stderr separately, reads stdin, and keeps the failure report for vitest, jest, go test and npm test. `git status`
+  output lists up to 30 files, then "+N more". `--json` adds `exitCode`, `stdout` and `stderr`.
+- `arcana create` wrote the description unquoted into YAML, so `: ` or `#` broke it. It now writes valid frontmatter
+  into `./skills/<name>` or `--dir <path>`, takes `--description` to skip the prompt, and enforces the validator's
+  length range.
+- Prompts crashed (exit 13, cursor hidden) without a terminal; they now fail fast with exit 2 and the flag to pass.
+- Spinner frames and cursor codes no longer appear in piped or CI output.
+- `arcana diff` no longer reports Arcana's `.arcana-meta.json` as a change.
+- Skills from `anthropics/skills` bundle entries list and install instead of being rejected.
+- `arcana doctor` tells a missing git identity apart from missing git, and `doctor --fix` keeps an invalid config as
+  `config.json.bak` (0600) and writes the defaults atomically, owner-only. `config reset` uses the same path.
+- `clean --claude-data` counted a removed project folder again for each log inside it.
+- `arcana mcp` errors go to stderr with exit 1.
+
+### Changed
+- One look in the terminal: one banner, one color switch (`NO_COLOR` and `FORCE_COLOR` respected), status glyphs, and
+  errors as `error:` plus a `hint:` line. A mistyped command or flag suggests the closest one.
+- Flags are consistent: `install -n/--dry-run`, `-j/--json` on `providers` and `clean`. Shell completions (bash, zsh,
+  fish) are generated from the command list, so they match the CLI.
+- Toolchain: TypeScript 7.1 (native compiler), oxlint with type-aware rules replaces ESLint, oxfmt replaces Prettier,
+  commander 15.1 and vitest 5.1. CI tests on Node 22.12.0 and 24.
+- Runtime dependencies: chalk and ora are removed. Colors use `node:util` `styleText`; the spinner is the one from
+  `@clack/prompts`, already a dependency.
+- Smaller package: 90 files instead of 169. The tarball carries README, LICENSE and NOTICE and no `.d.ts` files.
+- Skills:
+  - ts-dev and testing default to TypeScript 7.1 with oxlint type-aware and name their allowed tools.
+  - database-design supports PostgreSQL 15 to 19; `lint-migration.sh` ignores comments and string bodies and catches
+    more unsafe operations.
+  - llm-integration: Anthropic API version 2026-10-21 rejects sampling parameters.
+  - bugbounty-report's scanner masks URL passwords, finds more token shapes and does not follow symlinks.
+  - git-workflow pairs `--force-with-lease` with `--force-if-includes`.
+  - i18n-localization, accessibility-wcag, api-design and codebase-analysis examples corrected.
+  - Every scripted skill has an eval that runs its script; design-doc pins Pillow 13.0.0.
+- Docs: SECURITY.md (GitHub private reporting first, 5.x supported), CONTRIBUTING.md with setup and a skill checklist,
+  the Contributor Covenant 2.1, issue forms, and a README that states only what the CLI does.
+
+### Removed
+- The write-only `usage.json`, `history.json` and `compression-stats.json` stores under `~/.arcana`. Nothing read them.
+- The global `~/.agents/skills/_active.md` (replaced by per-project `.arcana/active.md`).
+- The global PreCompact hook that `init` offered.
+
 ## 5.1.0 (2026-12-17)
 
 Every skill refined, and the first npm release of the 5.x line. 5.0.0 was tagged but never reached npm (its publish

@@ -26,17 +26,20 @@ version disagree with the code.
 
 ## Steps
 
-1. Bump `cli/package.json` `version`, `.claude-plugin/marketplace.json` `metadata.version` and every entry `version`
-   to the same value. Claude Code uses the entry version as its update signal.
+1. Bump `cli/package.json` `version`, `.claude-plugin/marketplace.json` `metadata.version`, every entry `version` and
+   `CITATION.cff` `version` to the same value. Claude Code uses the entry version as its update signal.
 2. Add the `CHANGELOG.md` entry and set `CITATION.cff` `date-released`. The release date is the day the tag is
    pushed.
 3. `pnpm run ci` in `cli/`.
 4. Commit `chore: release vX.Y.Z`, push it to `master` and wait until every CI job on that commit is green. Never tag
    a commit that is red or not on `master`.
-5. Tag `vX.Y.Z` on that commit and push the tag. `.github/workflows/publish.yml` checks that the tag matches the
-   package version, runs the gates again and publishes with `npm publish --provenance`.
-6. Create the GitHub Release for the tag with the CHANGELOG section as its notes:
-   `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <section.md>`.
+5. Tag `vX.Y.Z` on that commit and push the tag. `.github/workflows/publish.yml` checks that the tag is on `master`
+   and matches the package version, runs `pnpm audit --prod` and the gates again, publishes with
+   `npm publish --provenance`, then creates the GitHub Release from the CHANGELOG section. That section must start
+   with `## X.Y.Z (YYYY-MM-DD)`; the job fails when it finds none.
+
+The CLI installs official skills from the `vX.Y.Z` tag of its own version (`ARCANA_SKILLS_REF` overrides it), so the
+tag must exist before the package does. Publishing from the tag keeps that order; never delete or move a release tag.
 
 ## Publishing
 
