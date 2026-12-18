@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { extname, isAbsolute, join, resolve, sep } from "node:path";
-import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
+import { SkillsExtension, type SkillCatalog, type SkillFiles } from "@modelcontextprotocol/server/ext/skills";
+import { nodeSkillFiles } from "@modelcontextprotocol/server/ext/skills/node";
+import { isBundled } from "../utils/bundle.js";
 import { relationsFromMetadata, validateSkillDir, type SkillRelations } from "../utils/frontmatter.js";
 import { estimateTokens } from "../utils/tokens.js";
 
@@ -30,13 +32,11 @@ export interface CatalogSkill extends SkillRelations {
   tokens: number;
 }
 
-type SkillsExtensionCatalog = Awaited<ReturnType<typeof loadSkills>>;
-
 export interface Catalog {
   /** Absolute folder of skill folders. */
   root: string;
   /** The Skills extension (SEP-2640) serving the same folder: skills/list, skills/get, skill:// resources. */
-  extension: SkillsExtensionCatalog;
+  extension: SkillCatalog;
   skills: ReadonlyMap<string, CatalogSkill>;
 }
 
@@ -45,15 +45,24 @@ function isLoadedText(path: string): boolean {
   return path === "SKILL.md" || (/^(references|rules)\//.test(path) && path.endsWith(".md"));
 }
 
+/** The skills folder as the Skills extension sees it: without what the npm tarball leaves out (evals). */
+function bundleFiles(root: string): SkillFiles {
+  const files = nodeSkillFiles(root);
+  return {
+    list: async (dir) => (await files.list(dir)).filter((e) => isBundled(e.name)),
+    read: (path) => files.read(path),
+  };
+}
+
 /**
- * Read the skills under `root` once. The bundle is ours, so any problem is a build bug: a skill the
+ * Read the skills under `root` once, as the tarball ships them, so a repo checkout serves the same files. The bundle is ours, so any problem is a build bug: a skill the
  * extension would skip (symlink, name and folder differ, over the size limits) or one that fails
  * `validateSkillDir` throws here and the server does not start.
  */
 export async function loadCatalog(root: string): Promise<Catalog> {
   const absRoot = resolve(root);
   const problems: string[] = [];
-  const extension = await loadSkills(absRoot, {
+  const extension = await SkillsExtension.load(bundleFiles(absRoot), {
     strict: true,
     onWarning: (w) => problems.push(`${w.path}: ${w.message}`),
   });

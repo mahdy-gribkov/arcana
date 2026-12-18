@@ -1,15 +1,15 @@
 // Copies what the npm tarball ships from the repository root into cli/: README.md, LICENSE, NOTICE and
-// the skills the MCP server serves. The root files are the source; the copies are git-ignored.
-// Evals are authoring tests, not agent content, so they stay out of the tarball.
+// the skills the MCP server serves. The root files are the source; the copies are git-ignored and
+// `postpack` (this script with --clean) removes them, so a checkout keeps serving the repo's skills/.
+// Runs after the build, so it filters with the same isBundled the MCP catalog uses.
 import { copyFileSync, cpSync, rmSync } from "node:fs";
 import { basename } from "node:path";
+import { isBundled } from "../dist/utils/bundle.js";
 
-const SKIPPED = new Set(["evals", "__pycache__", ".DS_Store"]);
+const COPIES = ["README.md", "LICENSE", "NOTICE"];
 
-for (const file of ["README.md", "LICENSE", "NOTICE"]) copyFileSync(`../${file}`, file);
-rmSync("skills", { recursive: true, force: true });
-cpSync("../skills", "skills", {
-  recursive: true,
-  verbatimSymlinks: true,
-  filter: (src) => !SKIPPED.has(basename(src)) && !src.endsWith(".pyc"),
-});
+for (const path of [...COPIES, "skills"]) rmSync(path, { recursive: true, force: true });
+if (!process.argv.includes("--clean")) {
+  for (const file of COPIES) copyFileSync(`../${file}`, file);
+  cpSync("../skills", "skills", { recursive: true, verbatimSymlinks: true, filter: (src) => isBundled(basename(src)) });
+}

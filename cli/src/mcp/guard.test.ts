@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const CLI = fileURLToPath(new URL("../..", import.meta.url));
 /** Bare modules the server may load. Anything else (node:http, node:child_process, node:net...) fails. */
 const ALLOWED_BARE =
-  /^(?:node:(?:fs|path|crypto|url|module)|zod|yaml|@modelcontextprotocol\/server(?:\/stdio|\/ext\/skills\/node)?)$/;
+  /^(?:node:(?:fs|path|crypto|url|module)|zod|yaml|@modelcontextprotocol\/server(?:\/stdio|\/ext\/skills(?:\/node)?)?)$/;
 /** Write, exec and network calls; none may appear in the built server's own files (comments may name them). */
 const FORBIDDEN =
   /\b(?:writeFile|appendFile|mkdir|rm|unlink|rename|createWriteStream|copyFile|symlink|chmod|chown|truncate|spawn|exec|execFile|fork|fetch|XMLHttpRequest|WebSocket|atomicWrite)\w*\s*\(/;

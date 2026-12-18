@@ -4,18 +4,9 @@ import { Provider } from "./base.js";
 import { CLI_VERSION, OFFICIAL_AUTHOR, OFFICIAL_REPO_SLUG, SKILL_NAME_REGEX } from "../constants.js";
 import { extractFrontmatter, parseFrontmatter, readSkillRelations } from "../utils/frontmatter.js";
 import { readSkillFiles } from "../utils/integrity.js";
-import { bundledSkillsDir } from "../utils/bundle.js";
+import { bundledSkillsDir, isBundled } from "../utils/bundle.js";
 import { validateSlug } from "../utils/validate.js";
 import type { SkillFile, SkillInfo } from "../types.js";
-
-/**
- * evals/ holds the skill's test cases for claude plugin eval, which agents never read; dot files and
- * __pycache__ are local leftovers (a script test run, Finder) in a repo checkout, never skill content.
- */
-function isShippedFile(path: string): boolean {
-  const segments = path.split("/");
-  return segments[0] !== "evals" && !segments.some((s) => s.startsWith(".") || s === "__pycache__");
-}
 
 /** The official provider: reads the skills bundled with this CLI version from disk, never the network. */
 export class ArcanaProvider extends Provider {
@@ -69,7 +60,7 @@ export class ArcanaProvider extends Provider {
     validateSlug(skillName, "skill name");
     const skillDir = join(this.dir, skillName);
     if (!existsSync(join(skillDir, "SKILL.md"))) throw new Error(`Skill "${skillName}" not found in ${this.name}`);
-    return readSkillFiles(skillDir).filter((f) => isShippedFile(f.path));
+    return readSkillFiles(skillDir).filter((f) => f.path.split("/").every(isBundled));
   }
 
   clearCache(): void {

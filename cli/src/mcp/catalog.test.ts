@@ -28,6 +28,15 @@ describe("bundled catalog", () => {
       }
     }
   });
+
+  // A checkout's skills/ holds evals/ (authoring tests) that the npm tarball leaves out; the server
+  // must serve the same files either way.
+  it("leaves out what the tarball leaves out: evals, Python caches, .pyc and .DS_Store", async () => {
+    const catalog = await loadCatalog(REPO_SKILLS);
+    const paths = [...catalog.skills.values()].flatMap((s) => s.files.map((f) => f.path));
+    expect(paths.length).toBeGreaterThan(100);
+    expect(paths.filter((p) => /(^|\/)(evals|__pycache__|\.DS_Store)(\/|$)|\.pyc$/.test(p))).toEqual([]);
+  });
 });
 
 describe("loadCatalog refuses a bad bundle", () => {
@@ -48,6 +57,17 @@ describe("loadCatalog refuses a bad bundle", () => {
     mkdirSync(join(root, "thin-skill"));
     writeFileSync(join(root, "thin-skill", "SKILL.md"), "---\nname: thin-skill\ndescription: Too short\n---\nbody\n");
     await expect(loadCatalog(root)).rejects.toThrow(/thin-skill: Description too short/);
+  });
+
+  it("serves neither evals nor caches of a fixture skill, over the manifest or get_skill_file", async () => {
+    writeSkill(root, "good-skill");
+    for (const path of ["evals/case/prompt.md", "scripts/__pycache__/x.pyc", "scripts/y.pyc", ".DS_Store"]) {
+      mkdirSync(join(root, "good-skill", path, ".."), { recursive: true });
+      writeFileSync(join(root, "good-skill", path), "x");
+    }
+    const catalog = await loadCatalog(root);
+    expect(catalog.skills.get("good-skill")!.files.map((f) => f.path)).toEqual(["SKILL.md"]);
+    expect(refusal(readSkillFile(catalog, "good-skill", "evals/case/prompt.md"))).toMatch(/is not a file of/);
   });
 
   it("throws when a skill holds a symlink", async () => {

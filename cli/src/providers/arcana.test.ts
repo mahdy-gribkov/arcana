@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { ArcanaProvider } from "./arcana.js";
 import { bundledSkillsDir } from "../utils/bundle.js";
 import { CLI_VERSION } from "../constants.js";
@@ -31,12 +31,17 @@ describe("ArcanaProvider (official skills bundled with the CLI, read from disk)"
     }
   }
 
-  it("resolves to the repo's skills/ folder in a checkout without <pkg>/skills", () => {
-    expect(bundledSkillsDir()).toBe(REPO_SKILLS);
+  // From <pkg>/dist/utils (or src/utils): <pkg>/skills when prepack filled it, else the checkout's skills/.
+  // A fixture layout, so a cli/skills that `npm pack` left behind cannot change the answer.
+  it("resolves to <pkg>/skills when present, else to the repo's skills/ folder", () => {
+    const moduleUrl = pathToFileURL(join(dir, "repo", "cli", "dist", "utils", "bundle.js")).href;
+    expect(bundledSkillsDir(moduleUrl)).toBe(join(dir, "repo", "skills"));
+    mkdirSync(join(dir, "repo", "cli", "skills"), { recursive: true });
+    expect(bundledSkillsDir(moduleUrl)).toBe(join(dir, "repo", "cli", "skills"));
   });
 
   it("lists every bundled skill of the repo with this CLI's version, author, relations and verified", async () => {
-    const skills = await new ArcanaProvider().list();
+    const skills = await new ArcanaProvider(REPO_SKILLS).list();
     const folders = readdirSync(REPO_SKILLS, { withFileTypes: true }).filter((d) => d.isDirectory());
     expect(skills.map((s) => s.name)).toEqual(folders.map((d) => d.name).sort());
     const tsDev = skills.find((s) => s.name === "ts-dev")!;
