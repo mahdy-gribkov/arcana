@@ -19,6 +19,7 @@ import {
   printError,
   TAGLINE,
   printJson,
+  countSkills,
 } from "./ui.js";
 
 describe("ui formatting", () => {
@@ -361,5 +362,12 @@ describe("errorAndExit", () => {
 
     console.error = origError;
     mockExit.mockRestore();
+  });
+});
+
+// Regression: `arcana list` printed "1 skills installed".
+describe("countSkills", () => {
+  it("uses the singular only for one", () => {
+    expect([0, 1, 2].map(countSkills)).toEqual(["0 skills", "1 skill", "2 skills"]);
   });
 });

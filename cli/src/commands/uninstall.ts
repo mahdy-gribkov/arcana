@@ -5,7 +5,7 @@ import { getSkillDir, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
 import { confirm, spinner } from "../utils/prompt.js";
-import { ui, printJson } from "../utils/ui.js";
+import { ui, printJson, countSkills } from "../utils/ui.js";
 
 export async function uninstallCommand(
   skillNames: string[],
@@ -85,7 +85,7 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
 
 /* v8 ignore start */
 async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: boolean): Promise<void> {
-  p.intro(ui.bold(`Uninstall ${skillNames.length} skills`));
+  p.intro(ui.bold(`Uninstall ${countSkills(skillNames.length)}`));
 
   const missing: string[] = [];
   for (const name of skillNames) {
@@ -104,7 +104,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     process.exit(1);
   }
 
-  const question = `Uninstall ${toRemove.length} skills (${toRemove.join(", ")})?`;
+  const question = `Uninstall ${countSkills(toRemove.length)} (${toRemove.join(", ")})?`;
   if (!(await confirm(question, { yes: skipConfirm, hint: "pass --yes to confirm" }))) {
     p.cancel("Cancelled.");
     process.exit(1);
@@ -129,7 +129,7 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     /* best-effort */
   }
 
-  spin.stop(`Removed ${toRemove.length} skills`);
+  spin.stop(`Removed ${countSkills(toRemove.length)}`);
 
   if (totalSymlinks > 0) {
     p.log.info(`Removed ${totalSymlinks} symlink${totalSymlinks > 1 ? "s" : ""}`);

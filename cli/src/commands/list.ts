@@ -1,5 +1,5 @@
 import { spinner } from "../utils/prompt.js";
-import { ui, table, printErrorWithHint, printJson } from "../utils/ui.js";
+import { ui, table, printErrorWithHint, printJson, countSkills } from "../utils/ui.js";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProviders } from "../registry.js";
@@ -129,7 +129,7 @@ function listInstalled(json?: boolean): void {
     ]);
   }
 
-  console.log(ui.bold(`  ${rows.length} skills installed:`));
+  console.log(ui.bold(`  ${countSkills(rows.length)} installed:`));
   console.log();
   table(rows);
   console.log();

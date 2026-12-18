@@ -5,7 +5,7 @@ import * as p from "@clack/prompts";
 import { confirm } from "../utils/prompt.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import type { ProjectContext } from "../utils/stack-tags.js";
-import { ui } from "../utils/ui.js";
+import { ui, countSkills } from "../utils/ui.js";
 
 type ToolName = "claude" | "cursor" | "codex" | "gemini" | "antigravity" | "windsurf" | "aider";
 
@@ -302,7 +302,7 @@ export async function initCommand(opts: { tool?: string; yes?: boolean }): Promi
     if (result.selected.length === 0) {
       p.log.info("No installed skill fits this project yet; .arcana/active.md updates on each install");
     } else {
-      p.log.success(`Curated ${result.selected.length} skills (${result.totalTokens.toLocaleString()} tokens)`);
+      p.log.success(`Curated ${countSkills(result.selected.length)} (${result.totalTokens.toLocaleString()} tokens)`);
     }
   }
 

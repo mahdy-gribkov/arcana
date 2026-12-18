@@ -12,7 +12,7 @@ import {
 import { join } from "node:path";
 import semver from "semver";
 import { spawnSync } from "node:child_process";
-import { ui, glyph, suggest, printJson } from "../utils/ui.js";
+import { ui, glyph, suggest, printJson, countSkills } from "../utils/ui.js";
 import { getInstallDir, listSymlinks } from "../utils/fs.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
@@ -83,7 +83,7 @@ function checkInstallDir(): DoctorCheck {
     };
   }
   const skills = listInstalledSkills();
-  return { name: "Skills directory", status: "pass", message: `${skills.length} skills installed` };
+  return { name: "Skills directory", status: "pass", message: `${countSkills(skills.length)} installed` };
 }
 
 function checkBrokenSymlinks(): DoctorCheck {
@@ -178,7 +178,7 @@ function checkSkillValidity(): DoctorCheck {
 
   const invalid = missingMd.length + badFrontmatter.length;
   if (invalid === 0) {
-    return { name: "Skill health", status: "pass", message: `${total} skills valid` };
+    return { name: "Skill health", status: "pass", message: `${countSkills(total)} valid` };
   }
 
   const details: string[] = [];
@@ -238,7 +238,7 @@ function checkSkillSizes(): DoctorCheck {
   return {
     name: "Skill sizes",
     status: "warn",
-    message: `${large.length} skills >${LARGE_SKILL_KB_THRESHOLD} KB of loaded text (high token usage). Total: ${totalKB.toFixed(0)} KB (~${totalK}K tokens). Largest: ${top3}`,
+    message: `${countSkills(large.length)} >${LARGE_SKILL_KB_THRESHOLD} KB of loaded text (high token usage). Total: ${totalKB.toFixed(0)} KB (~${totalK}K tokens). Largest: ${top3}`,
   };
 }
 

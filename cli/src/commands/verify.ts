@@ -3,7 +3,7 @@ import { getInstallDir, isSkillInstalled } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { verifySkillIntegrity, type IntegrityStatus } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
-import { ui, glyph, printJson } from "../utils/ui.js";
+import { ui, glyph, printJson, countSkills } from "../utils/ui.js";
 
 interface VerifyResult {
   skill: string;
@@ -69,7 +69,7 @@ export function verifyCommand(skillNames: string[], opts: { all?: boolean; json?
     );
   }
   p.outro(
-    `${s.total} skills verified, ${s.ok} OK, ${s.modified} modified, ${s.stale} stale lock, ${s.missing} not tracked`,
+    `${countSkills(s.total)} verified, ${s.ok} OK, ${s.modified} modified, ${s.stale} stale lock, ${s.missing} not tracked`,
   );
 
   if (s.modified > 0) process.exit(1);

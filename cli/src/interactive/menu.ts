@@ -1,5 +1,5 @@
 import * as p from "@clack/prompts";
-import { ui } from "../utils/ui.js";
+import { ui, countSkills } from "../utils/ui.js";
 import { loadConfig } from "../utils/config.js";
 import { getProviders, clearProviderCache } from "../registry.js";
 import { getCliReference } from "../command-defs.js";
@@ -45,7 +45,7 @@ export async function showInteractiveMenu(): Promise<void> {
       );
     }
   } else if (availableCount > 0) {
-    console.log(`  ${ui.dim(`${availableCount} skills across ${Object.keys(SKILL_CATEGORIES).length} categories`)}`);
+    console.log(`  ${ui.dim(`${countSkills(availableCount)} across ${Object.keys(SKILL_CATEGORIES).length} categories`)}`);
   } else {
     console.log(`  ${ui.dim(`${installedOnEntry} installed | offline mode`)}`);
   }

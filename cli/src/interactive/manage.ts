@@ -3,7 +3,7 @@ import semver from "semver";
 import { isSkillInstalled, readSkillMeta, installSkill, writeSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider } from "../registry.js";
-import { ui } from "../utils/ui.js";
+import { ui, countSkills } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import { updateLockEntry } from "../utils/integrity.js";
 import type { SkillInfo } from "../types.js";
@@ -121,7 +121,7 @@ async function bulkUninstall(installedNames: string[]): Promise<void> {
   if (names.length === 0) return;
 
   const ok = await p.confirm({
-    message: `Uninstall ${names.length} skill${names.length > 1 ? "s" : ""}?`,
+    message: `Uninstall ${countSkills(names.length)}?`,
   });
   handleCancel(ok);
   if (!ok) return;
@@ -142,7 +142,7 @@ async function updateAll(providerName: string): Promise<void> {
   }
 
   const s = spinner();
-  s.start(`Checking ${installed.length} skill${installed.length !== 1 ? "s" : ""} for updates...`);
+  s.start(`Checking ${countSkills(installed.length)} for updates...`);
 
   const provider = getProvider(providerName);
   let remoteSkills: SkillInfo[];
@@ -167,7 +167,7 @@ async function updateAll(providerName: string): Promise<void> {
     }
   }
 
-  s.stop(`Checked ${installed.length} skills`);
+  s.stop(`Checked ${countSkills(installed.length)}`);
 
   if (updates.length === 0) {
     p.log.success("All skills are up to date.");

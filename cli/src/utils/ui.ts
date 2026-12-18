@@ -234,3 +234,8 @@ export function errorAndExit(message: string, hint = "arcana doctor"): never {
 export function printJson(value: unknown, opts: { indent?: boolean } = {}): void {
   console.log(JSON.stringify(value, null, opts.indent || process.stdout.isTTY ? 2 : undefined));
 }
+
+/** "1 skill", "2 skills": every count of skills a person reads goes through here. */
+export function countSkills(n: number): string {
+  return `${n} skill${n === 1 ? "" : "s"}`;
+}

@@ -2,7 +2,7 @@ import * as p from "@clack/prompts";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { installOneCore } from "../utils/install-core.js";
-import { ui } from "../utils/ui.js";
+import { ui, countSkills } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel, truncate } from "./helpers.js";
@@ -13,7 +13,7 @@ async function doBatchInstall(names: string[], providerName: string): Promise<nu
   if (names.length === 0) return 0;
   const provider = getProvider(providerName);
   const s = spinner();
-  s.start(`Installing ${names.length} skill${names.length > 1 ? "s" : ""}...`);
+  s.start(`Installing ${countSkills(names.length)}...`);
   let installed = 0;
   for (const name of names) {
     try {
@@ -42,7 +42,7 @@ export async function browseByCategory(allSkills: SkillInfo[], providerName: str
       return {
         value: name,
         label: name,
-        hint: `${valid.length} skills, ${installedCount} installed`,
+        hint: `${countSkills(valid.length)}, ${installedCount} installed`,
       };
     });
 
@@ -88,7 +88,7 @@ async function categorySkillList(
       extraOptions.push({
         value: "__install_all",
         label: `Install all uninstalled`,
-        hint: `${notInstalled.length} skill${notInstalled.length > 1 ? "s" : ""}`,
+        hint: `${countSkills(notInstalled.length)}`,
       });
     }
     extraOptions.push({ value: "__back", label: "Back to categories" });

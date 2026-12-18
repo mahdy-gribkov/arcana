@@ -1,6 +1,6 @@
 import type { Provider } from "../providers/base.js";
 import * as p from "@clack/prompts";
-import { ui, printErrorWithHint, printJson } from "../utils/ui.js";
+import { ui, printErrorWithHint, printJson, countSkills } from "../utils/ui.js";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider, getProviders } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
@@ -127,7 +127,7 @@ async function installBatchInteractive(
   force?: boolean,
   noCheck?: boolean,
 ): Promise<void> {
-  p.intro(ui.bold(`Install ${skillNames.length} skills`));
+  p.intro(ui.bold(`Install ${countSkills(skillNames.length)}`));
 
   for (const name of skillNames) {
     try {
@@ -152,7 +152,7 @@ async function installBatchInteractive(
   }
 
   const spin = spinner();
-  spin.start(`Processing ${skillNames.length} skills...`);
+  spin.start(`Processing ${countSkills(skillNames.length)}...`);
   const installed: string[] = [];
   const skipped: string[] = [];
   const failed: string[] = [];
@@ -210,7 +210,7 @@ async function installAllInteractive(
         if (err instanceof Error) p.log.warn(`Failed to list ${prov.name}: ${err.message}`);
       }
     }
-    spin.stop(`Would install ${total} skills`);
+    spin.stop(`Would install ${countSkills(total)}`);
     p.outro("Dry run complete.");
     return;
   }
@@ -246,7 +246,7 @@ async function installAllInteractive(
     }
   }
 
-  spin.stop(`Installed ${installed.length} skills${failed.length > 0 ? `, ${failed.length} failed` : ""}`);
+  spin.stop(`Installed ${countSkills(installed.length)}${failed.length > 0 ? `, ${failed.length} failed` : ""}`);
   if (skipped.length > 0) {
     p.log.info(`Skipped ${skipped.length} already installed${force ? "" : " (use --force to reinstall)"}`);
   }
