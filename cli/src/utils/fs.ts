@@ -109,7 +109,8 @@ export function isSkillInstalled(skillName: string): boolean {
   return existsSync(join(getSkillDir(skillName), "SKILL.md"));
 }
 
-const META_FILE = ".arcana-meta.json";
+/** Arcana's install metadata, written next to each installed skill's files; not part of the skill. */
+export const META_FILE = ".arcana-meta.json";
 
 export function readSkillMeta(skillName: string): SkillMeta | null {
   const metaPath = join(getSkillDir(skillName), META_FILE);

@@ -41,6 +41,7 @@ describe("diffCommand", () => {
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
     }));
@@ -72,11 +73,41 @@ describe("diffCommand", () => {
     expect(consoleLogSpy).toHaveBeenCalledWith("  No differences found.");
   });
 
+  it("ignores Arcana's own .arcana-meta.json next to the skill files", async () => {
+    vi.doMock("../utils/validate.js", () => ({ validateSlug: vi.fn() }));
+    vi.doMock("../utils/fs.js", async (orig) => ({
+      ...(await orig<typeof import("../utils/fs.js")>()),
+      getInstallDir: vi.fn(() => INSTALL_DIR),
+      readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
+    }));
+    vi.doMock("../utils/config.js", () => ({ loadConfig: vi.fn(() => ({ defaultProvider: "arcana" })) }));
+    vi.doMock("../registry.js", () => ({
+      getProvider: vi.fn(() => ({
+        fetch: vi.fn(async () => [{ path: "SKILL.md", content: "# Hello" }]),
+        info: vi.fn(async () => ({ version: "1.0.0" })),
+      })),
+    }));
+    vi.doMock("node:fs", async (orig) => ({
+      ...(await orig<typeof import("node:fs")>()),
+      existsSync: vi.fn(() => true),
+      readFileSync: vi.fn((p: string) => (p.endsWith(".arcana-meta.json") ? '{"version":"1.0.0"}' : "# Hello")),
+      readdirSync: vi.fn((dir: string) => (dir === SKILL_DIR ? ["SKILL.md", ".arcana-meta.json"] : [])),
+      lstatSync: vi.fn(() => ({ isDirectory: () => false, isSymbolicLink: () => false })),
+    }));
+
+    const { diffCommand } = await import("./diff.js");
+    await diffCommand("my-skill", { json: true });
+
+    const out = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    expect(out.removed).toEqual([]);
+  });
+
   it("reports added, removed, and modified files", async () => {
     vi.doMock("../utils/validate.js", () => ({
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
     }));
@@ -124,6 +155,7 @@ describe("diffCommand", () => {
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
     }));
@@ -167,6 +199,7 @@ describe("diffCommand", () => {
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => null),
     }));
@@ -195,6 +228,7 @@ describe("diffCommand", () => {
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
     }));
@@ -243,6 +277,7 @@ describe("diffCommand", () => {
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
     }));
@@ -280,6 +315,7 @@ describe("diffCommand", () => {
       validateSlug: vi.fn(),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => ({ version: "1.0.0" })),
     }));
@@ -327,6 +363,7 @@ describe("diffCommand", () => {
       }),
     }));
     vi.doMock("../utils/fs.js", () => ({
+      META_FILE: ".arcana-meta.json",
       getInstallDir: vi.fn(() => INSTALL_DIR),
       readSkillMeta: vi.fn(() => null),
     }));
