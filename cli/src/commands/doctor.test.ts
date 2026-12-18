@@ -64,12 +64,14 @@ describe("doctor", () => {
   describe("runDoctorChecks", () => {
     it("checks Node.js against engines.node", async () => {
       const { checkNodeVersion } = await import("./doctor.js");
-      expect(checkNodeVersion("v22.12.0").status).toBe("pass");
-      expect(checkNodeVersion("v24.15.0").status).toBe("pass");
-      expect(checkNodeVersion("v22.11.0")).toMatchObject({
+      expect(checkNodeVersion("v22.21.0").status).toBe("pass");
+      expect(checkNodeVersion("v24.5.0").status).toBe("pass");
+      // Each floor is the first release with built-in proxy support (http.Agent proxyEnv) on its line.
+      for (const old of ["v22.20.0", "v23.11.0", "v24.4.1"]) expect(checkNodeVersion(old).status, old).toBe("fail");
+      expect(checkNodeVersion("v22.12.0")).toMatchObject({
         status: "fail",
-        message: "v22.11.0 (need >=22.12.0)",
-        fix: "Install Node.js 22.12.0 or later",
+        message: "v22.12.0 (need ^22.21.0 || >=24.5.0)",
+        fix: "Install Node.js 22.21.0 or later",
       });
     });
 

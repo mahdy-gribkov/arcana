@@ -5,7 +5,7 @@ import { Command } from "commander";
 vi.mock("node:module", () => ({
   createRequire: () => (id: string) => {
     if (id.includes("package.json"))
-      return { version: "1.0.0-test", author: { name: "Test Author" }, engines: { node: ">=22.12.0" } };
+      return { version: "1.0.0-test", author: { name: "Test Author" }, engines: { node: "^22.21.0 || >=24.5.0" } };
     return {};
   },
 }));

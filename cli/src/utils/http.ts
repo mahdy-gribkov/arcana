@@ -3,8 +3,8 @@ import https from "node:https";
 /**
  * proxyEnv: process.env routes requests through HTTPS_PROXY / HTTP_PROXY and honors NO_PROXY (lowercase
  * names win), Node's built-in proxy support (https://nodejs.org/docs/latest-v22.x/api/http.html#built-in-proxy-support,
- * Node 22.21.0 and 24.5.0 onward; older Node ignores the option and connects directly). The intersection type
- * carries the option until @types/node 22 declares it; no proxy agent dependency.
+ * Node 22.21.0 and 24.5.0 onward, which is why engines.node starts there). The intersection type carries the
+ * option until @types/node 22 declares it; no proxy agent dependency.
  */
 const agentOptions: https.AgentOptions & { proxyEnv?: NodeJS.ProcessEnv } = {
   keepAlive: true,

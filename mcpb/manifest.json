@@ -30,6 +30,6 @@
   "keywords": ["agent-skills", "mcp", "typescript", "go", "testing", "security"],
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],
-    "runtimes": { "node": ">=22.12.0" }
+    "runtimes": { "node": "^22.21.0 || >=24.5.0" }
   }
 }

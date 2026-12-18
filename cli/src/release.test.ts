@@ -5,7 +5,12 @@ import { parse } from "yaml";
 
 const text = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf-8");
 const read = (path: string): unknown => JSON.parse(text(path));
-const cli = read("../package.json") as { name: string; version: string; mcpName: string };
+const cli = read("../package.json") as {
+  name: string;
+  version: string;
+  mcpName: string;
+  engines: { node: string };
+};
 
 /** The npx argument every client config pins: the exact package version, then the subcommand. */
 const NPX_ARGS = ["-y", `${cli.name}@${cli.version}`, "mcp"];
@@ -42,8 +47,10 @@ describe("release versions", () => {
     expect(server.packages).toEqual([expect.objectContaining({ identifier: cli.name, version: cli.version })]);
   });
 
-  it("the MCP bundle manifest carries the version", () => {
-    expect((read("../../mcpb/manifest.json") as { version: string }).version).toBe(cli.version);
+  it("the MCP bundle manifest carries the version and the engines.node range", () => {
+    const mcpb = read("../../mcpb/manifest.json") as { version: string; compatibility: { runtimes: { node: string } } };
+    expect(mcpb.version).toBe(cli.version);
+    expect(mcpb.compatibility.runtimes.node).toBe(cli.engines.node);
   });
 
   // Commit 22c4f2e swapped these two fields: cff-version is the schema version, version is the release.
