@@ -13,6 +13,16 @@ const skills = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
   .map((d) => d.name);
 const commandNames = new Set(COMMANDS.map((c) => c.command.split(" ")[0]));
 
+/** `arcana <word>` where a reader would type it: fenced code blocks and inline code spans, at the start of a command. */
+function invokedCommands(markdown: string): string[] {
+  const fenced = [...markdown.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]!);
+  const prose = markdown.replace(/```[\s\S]*?```/g, "");
+  const inline = [...prose.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]!);
+  return [...fenced, ...inline].flatMap((code) =>
+    [...code.matchAll(/(?:^|[\s$|&;(])arcana ([a-z][a-z-]*)/gm)].map((m) => m[1]!),
+  );
+}
+
 describe("README matches the code", () => {
   it("names every skill and states the real count", () => {
     expect(skills.filter((name) => !readme.includes(`\`${name}\``))).toEqual([]);
@@ -21,7 +31,14 @@ describe("README matches the code", () => {
   });
 
   it("shows only registered commands", () => {
-    const shown = [...readme.matchAll(/\barcana ([a-z]+)/g)].map((m) => m[1]!);
+    const shown = invokedCommands(readme);
+    expect(shown.length).toBeGreaterThan(5);
     expect(shown.filter((name) => !commandNames.has(name))).toEqual([]);
+  });
+
+  it("reads commands from code only, so prose like 'arcana skills' is not a command", () => {
+    const sample =
+      "Arcana keeps arcana skills small.\n\n```bash\narcana install ts-dev  # then\n$ arcana curate\n```\nRun `arcana doctor`.";
+    expect(invokedCommands(sample)).toEqual(["install", "curate", "doctor"]);
   });
 });
