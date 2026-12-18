@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { Chalk, supportsColor, supportsColorStderr, type ChalkInstance } from "chalk";
 import ora, { type Ora } from "ora";
 
@@ -123,11 +124,9 @@ export function noopSpinner() {
   };
 }
 
-// eslint-disable-next-line no-control-regex
-const ANSI_REGEX = /\x1b\[[0-9;]*m/g;
-
-function stripAnsi(str: string): string {
-  return str.replace(ANSI_REGEX, "");
+/** The one ANSI stripper: colors, cursor moves, line clears and OSC links (node:util). */
+export function stripAnsi(str: string): string {
+  return stripVTControlCharacters(str);
 }
 
 function padWithAnsi(str: string, width: number): string {

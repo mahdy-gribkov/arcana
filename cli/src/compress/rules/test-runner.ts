@@ -1,8 +1,8 @@
-import { stripVTControlCharacters as plain } from "node:util";
+import { stripAnsi } from "../../utils/ui.js";
 import { registerRule } from "../engine.js";
 
 export function isVitestOutput(lines: string[]): boolean {
-  return lines.some((l) => /Test Files\s+\d+|Tests\s+\d+\s+(passed|failed)[^,]*\(\d+\)/.test(plain(l)));
+  return lines.some((l) => /Test Files\s+\d+|Tests\s+\d+\s+(passed|failed)[^,]*\(\d+\)/.test(stripAnsi(l)));
 }
 
 /**
@@ -18,7 +18,7 @@ export function compressVitest(lines: string[]): string[] {
   let afterFailedTest = false;
 
   for (const line of lines) {
-    const text = plain(line).trim();
+    const text = stripAnsi(line).trim();
     if (/^⎯+\s*(Failed Tests|Failed Suites|Unhandled Errors?)\b/.test(text)) {
       inReport = true;
       report.push(line);
@@ -52,7 +52,7 @@ export function compressVitest(lines: string[]): string[] {
 }
 
 export function isJestOutput(lines: string[]): boolean {
-  return lines.some((l) => /^(Test Suites|Tests):\s/.test(plain(l).trim()));
+  return lines.some((l) => /^(Test Suites|Tests):\s/.test(stripAnsi(l).trim()));
 }
 
 /**
@@ -65,7 +65,7 @@ export function compressJest(lines: string[]): string[] {
   let inFailure = false;
 
   for (const line of lines) {
-    const text = plain(line).trim();
+    const text = stripAnsi(line).trim();
     if (/^(Test Suites|Tests|Snapshots|Time):/.test(text)) {
       inFailure = false;
       summary.push(line);

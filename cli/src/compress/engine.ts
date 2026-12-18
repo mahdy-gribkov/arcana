@@ -4,6 +4,7 @@
  */
 
 import { estimateTokens } from "../utils/tokens.js";
+import { stripAnsi } from "../utils/ui.js";
 
 interface CompressRule {
   name: string;
@@ -17,12 +18,6 @@ const rules: CompressRule[] = [];
 
 export function registerRule(rule: CompressRule): void {
   rules.push(rule);
-}
-
-/** Strip ANSI CSI sequences (colors, cursor moves, line clears). */
-function stripAnsi(str: string): string {
-  // eslint-disable-next-line no-control-regex
-  return str.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
 }
 
 /**
