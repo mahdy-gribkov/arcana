@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { checkConflicts } from "./conflict-check.js";
 import type { SkillInfo } from "../types.js";
-import type { ProjectContext } from "./project-context.js";
+import type { ProjectContext } from "./stack-tags.js";
 
 function makeSkill(overrides: Partial<SkillInfo> = {}): SkillInfo {
   return {

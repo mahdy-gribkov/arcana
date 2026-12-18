@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 const state = vi.hoisted(() => ({ dir: "" }));
 vi.mock("./fs.js", () => ({ getInstallDir: () => state.dir }));
 
-import { listInstalledSkills, listSkillDirs, readSkillContent } from "./installed.js";
+import { listInstalledSkills, listSkillDirs, readSkillContent, skillTokenEstimate } from "./installed.js";
 
 describe("installed skills", () => {
   let root: string;
@@ -66,5 +66,12 @@ describe("installed skills", () => {
     expect(readSkillContent("../outside")).toBeNull();
     mkdirSync(join(state.dir, "empty"));
     expect(readSkillContent("empty")).toBeNull();
+  });
+
+  it("sizes a skill from the text an agent loads", () => {
+    mkdirSync(join(state.dir, "go-dev"));
+    writeFileSync(join(state.dir, "go-dev", "SKILL.md"), "x".repeat(4096));
+    expect(skillTokenEstimate("go-dev")).toEqual({ tokens: 1024, kb: 4 });
+    expect(skillTokenEstimate("missing")).toEqual({ tokens: 0, kb: 0 });
   });
 });

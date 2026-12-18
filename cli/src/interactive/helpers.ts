@@ -1,8 +1,7 @@
 import * as p from "@clack/prompts";
-import { listInstalledSkills } from "../utils/installed.js";
+import { listInstalledSkills, skillTokenEstimate } from "../utils/installed.js";
 import { clearProviderCache } from "../registry.js";
 import { ui } from "../utils/ui.js";
-import { skillTokenEstimate } from "../utils/tokens.js";
 
 function cancelAndExit(): never {
   clearProviderCache();

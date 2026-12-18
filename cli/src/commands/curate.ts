@@ -4,18 +4,11 @@ import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
 import { activeFilePath, retireLegacyActiveFile, writeActiveFile } from "../utils/active.js";
 import { detectProjectContext } from "../utils/project-context.js";
-import { rankSkills } from "../utils/scoring.js";
+import { fillBudget, rankSkills, type CuratedSkill } from "../utils/scoring.js";
 import { CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
 import { ui, glyph, printJson } from "../utils/ui.js";
 import type { SkillInfo } from "../types.js";
 import { estimateTokens } from "../utils/tokens.js";
-
-export interface CuratedSkill {
-  name: string;
-  score: number;
-  tokens: number;
-  reasons: string[];
-}
 
 export interface CurationResult {
   selected: CuratedSkill[];
@@ -87,64 +80,16 @@ export function curateForContext(
   const budgetPct = opts.budgetPct ?? CONTEXT_BUDGET_PCT;
   const budgetTokens = Math.floor((modelContext * budgetPct) / 100);
 
-  const selected: CuratedSkill[] = [];
-  const skipped: { name: string; reason: string }[] = [];
-  let totalTokens = 0;
-
-  // Force-included skills go first and are decided there, whatever their rank
-  const forced = new Set(opts.forceInclude ?? []);
-  for (const name of forced) {
-    const content = contents.get(name);
-    if (!content) {
-      skipped.push({ name, reason: installedNames.includes(name) ? "Content unreadable" : "Not installed" });
-      continue;
-    }
-    const tokens = estimateTokens(content.bytes);
-    if (totalTokens + tokens > budgetTokens) {
-      skipped.push({ name, reason: `Force-included but exceeds budget (${tokens} tokens)` });
-      continue;
-    }
-    totalTokens += tokens;
-    selected.push({ name, score: 999, tokens, reasons: ["Force-included"] });
-  }
-
-  const conflictsOf = new Map(infos.map((i) => [i.name, i.conflicts ?? []]));
-
-  // Fill remaining budget with ranked skills
-  for (const verdict of ranked) {
-    if (forced.has(verdict.skill)) continue;
-    if (verdict.verdict !== "recommended" && verdict.verdict !== "optional") {
-      skipped.push({ name: verdict.skill, reason: `Not relevant to this project (score ${verdict.score})` });
-      continue;
-    }
-    const clash = selected.find(
-      (s) => conflictsOf.get(verdict.skill)!.includes(s.name) || conflictsOf.get(s.name)?.includes(verdict.skill),
-    );
-    if (clash) {
-      skipped.push({ name: verdict.skill, reason: `Conflicts with selected ${clash.name}` });
-      continue;
-    }
-
-    const content = contents.get(verdict.skill);
-    if (!content) {
-      skipped.push({ name: verdict.skill, reason: "Content unreadable" });
-      continue;
-    }
-
-    const tokens = estimateTokens(content.bytes);
-    if (totalTokens + tokens > budgetTokens) {
-      skipped.push({ name: verdict.skill, reason: `Over budget (+${tokens} tokens)` });
-      continue;
-    }
-
-    totalTokens += tokens;
-    selected.push({
-      name: verdict.skill,
-      score: verdict.score,
-      tokens,
-      reasons: verdict.reasons,
-    });
-  }
+  const candidates = new Map(
+    infos.map((i) => {
+      const content = contents.get(i.name);
+      return [i.name, { tokens: content ? estimateTokens(content.bytes) : null, conflicts: i.conflicts ?? [] }];
+    }),
+  );
+  const { selected, skipped, totalTokens } = fillBudget(ranked, candidates, budgetTokens, {
+    forced: opts.forceInclude,
+    missingReason: "Not installed",
+  });
 
   return { selected, skipped, totalTokens, budgetTokens, budgetPct };
 }

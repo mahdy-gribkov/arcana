@@ -5,8 +5,8 @@ let cancelled = false;
 vi.mock("@clack/prompts", () => ({ cancel, isCancel: () => cancelled }));
 const clearProviderCache = vi.fn();
 vi.mock("../registry.js", () => ({ clearProviderCache }));
-vi.mock("../utils/installed.js", () => ({ listInstalledSkills: () => ["ts-dev", "testing"] }));
-vi.mock("../utils/tokens.js", () => ({
+vi.mock("../utils/installed.js", () => ({
+  listInstalledSkills: () => ["ts-dev", "testing"],
   skillTokenEstimate: (name: string) => (name === "ts-dev" ? { tokens: 900, kb: 3 } : { tokens: 300, kb: 1 }),
 }));
 

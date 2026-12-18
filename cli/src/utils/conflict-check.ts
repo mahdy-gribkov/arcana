@@ -1,5 +1,5 @@
 import type { SkillInfo } from "../types.js";
-import type { ProjectContext } from "./project-context.js";
+import type { ProjectContext } from "./stack-tags.js";
 
 interface ConflictWarning {
   type: "rule-overlap" | "skill-conflict" | "preference-clash";
