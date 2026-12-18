@@ -1,7 +1,6 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import semver from "semver";
-import { getInstallDir, readSkillMeta } from "../utils/fs.js";
+import { readSkillMeta } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { getProvider, getProviders } from "../registry.js";
 import { loadConfig } from "../utils/config.js";
 
@@ -18,35 +17,8 @@ interface OutdatedResult {
   total: number;
 }
 
-function listInstalledSkills(installDir: string): string[] {
-  if (!existsSync(installDir)) return [];
-
-  let entries: string[];
-  try {
-    entries = readdirSync(installDir);
-  } catch {
-    return [];
-  }
-
-  const results: string[] = [];
-  for (const entry of entries) {
-    const fullPath = join(installDir, entry);
-    try {
-      const stat = statSync(fullPath);
-      if (stat.isDirectory() && existsSync(join(fullPath, "SKILL.md"))) {
-        results.push(entry);
-      }
-    } catch {
-      // skip unreadable
-    }
-  }
-
-  return results;
-}
-
 export async function outdatedCommand(opts: { provider?: string; json?: boolean }): Promise<void> {
-  const installDir = getInstallDir();
-  const skills = listInstalledSkills(installDir);
+  const skills = listInstalledSkills();
 
   if (skills.length === 0) {
     if (opts.json) {

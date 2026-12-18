@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { scanSkillContentFull, formatScanResults } from "../utils/scanner.js";
 import type { ScanIssue } from "../utils/scanner.js";
 import { ui, banner } from "../utils/ui.js";
@@ -31,7 +32,7 @@ export async function scanCommand(
 
   let skills: string[];
   if (opts.all) {
-    skills = readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
+    skills = listInstalledSkills();
   } else if (skill) {
     skills = [skill];
   } else {

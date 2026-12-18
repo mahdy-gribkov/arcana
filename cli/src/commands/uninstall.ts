@@ -6,6 +6,7 @@ import { getSkillDir, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { renderBanner } from "../utils/help.js";
 import { validateSlug } from "../utils/validate.js";
 import { backupSkill } from "../utils/backup.js";
+import { confirm } from "../utils/prompt.js";
 
 export async function uninstallCommand(
   skillNames: string[],
@@ -53,15 +54,9 @@ async function uninstallOneInteractive(skillName: string, skipConfirm?: boolean)
     process.exit(1);
   }
 
-  if (!skipConfirm) {
-    const shouldContinue = await p.confirm({
-      message: `Uninstall ${chalk.bold(skillName)}?`,
-    });
-
-    if (!shouldContinue || p.isCancel(shouldContinue)) {
-      p.cancel("Cancelled.");
-      process.exit(0);
-    }
+  if (!(await confirm(`Uninstall ${chalk.bold(skillName)}?`, { yes: skipConfirm, hint: "Pass --yes to confirm." }))) {
+    p.cancel("Cancelled.");
+    process.exit(0);
   }
 
   const spin = p.spinner();
@@ -117,15 +112,10 @@ async function uninstallMultipleInteractive(skillNames: string[], skipConfirm?: 
     process.exit(1);
   }
 
-  if (!skipConfirm) {
-    const shouldContinue = await p.confirm({
-      message: `Uninstall ${toRemove.length} skills (${toRemove.join(", ")})?`,
-    });
-
-    if (!shouldContinue || p.isCancel(shouldContinue)) {
-      p.cancel("Cancelled.");
-      process.exit(0);
-    }
+  const question = `Uninstall ${toRemove.length} skills (${toRemove.join(", ")})?`;
+  if (!(await confirm(question, { yes: skipConfirm, hint: "Pass --yes to confirm." }))) {
+    p.cancel("Cancelled.");
+    process.exit(0);
   }
 
   const spin = p.spinner();

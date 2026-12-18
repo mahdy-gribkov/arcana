@@ -513,6 +513,16 @@ describe("rankSkills", () => {
     expect(ranked[1]!.skill).toBe("installed-skill");
   });
 
+  it("with installed = [], ranks installed skills by relevance instead of skipping them (curate)", () => {
+    const skills = [makeSkill({ name: "go-dev", tags: ["go", "golang"] }), makeSkill({ name: "ruby", tags: ["ruby"] })];
+    const context = makeContext({ installedSkills: ["go-dev", "ruby"] });
+
+    const ranked = rankSkills(skills, context, []);
+
+    expect(ranked[0]).toMatchObject({ skill: "go-dev", verdict: "recommended", score: 40 });
+    expect(ranked[1]).toMatchObject({ skill: "ruby", verdict: "skip", score: 0 });
+  });
+
   it("returns empty array for empty input", () => {
     const context = makeContext();
     const ranked = rankSkills([], context);

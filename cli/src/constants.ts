@@ -8,13 +8,14 @@ export const PRUNE_KEEP_NEWEST = 3;
 
 // Skill size warnings
 export const LARGE_SKILL_KB_THRESHOLD = 50;
-export const TOKENS_PER_KB = 256;
 export const CONTEXT_WINDOW_TOKENS = 200_000;
 
 // Progressive disclosure
 export const INDEX_FILENAME = "_index.md";
 export const LOADED_FILENAME = "_loaded.md";
 export const ACTIVE_FILENAME = "_active.md";
+/** Install metadata Arcana writes into each skill folder; not skill content, so never hashed. */
+export const SKILL_META_FILENAME = ".arcana-meta.json";
 
 // Context curation budget
 export const CONTEXT_BUDGET_PCT = 30; // Max % of model context for skills

@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
+import { listSkillDirs } from "../utils/installed.js";
 import { validateSkillDir, fixSkillFrontmatter } from "../utils/frontmatter.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { ui, banner } from "../utils/ui.js";
@@ -36,13 +37,7 @@ export async function validateCommand(
 
   let skills: string[];
   if (opts.all) {
-    skills = readdirSync(baseDir).filter((d) => {
-      try {
-        return statSync(join(baseDir, d)).isDirectory();
-      } catch {
-        return false;
-      }
-    });
+    skills = listSkillDirs(baseDir);
   } else if (skill) {
     skills = [skill];
   } else {
@@ -77,7 +72,7 @@ export async function validateCommand(
           const content = readFileSync(skillMd, "utf-8");
           const fixed = fixSkillFrontmatter(content);
           if (fixed !== content) {
-            atomicWriteSync(skillMd, fixed);
+            atomicWriteSync(skillMd, fixed, statSync(skillMd).mode & 0o777);
             result = validateSkillDir(skillDir, name);
             result.fixed = true;
           }

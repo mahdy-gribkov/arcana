@@ -43,6 +43,7 @@ describe("lockCommand", () => {
       readdirSync: mockReaddirSync,
       readFileSync: mockReadFileSync,
       lstatSync: mockLstatSync,
+      statSync: (...args: unknown[]) => mockLstatSync(...args),
     }));
 
     vi.doMock("node:os", () => ({
@@ -72,11 +73,15 @@ describe("lockCommand", () => {
       readSkillMeta: mockReadSkillMeta,
     }));
 
-    vi.doMock("../utils/integrity.js", () => ({
-      readLockfile: mockReadLockfile,
-      writeLockfile: mockWriteLockfile,
-      computeHash: mockComputeHash,
-    }));
+    vi.doMock("../utils/integrity.js", async () => {
+      const actual = await vi.importActual<typeof import("../utils/integrity.js")>("../utils/integrity.js");
+      return {
+        readLockfile: mockReadLockfile,
+        writeLockfile: mockWriteLockfile,
+        readSkillFiles: actual.readSkillFiles,
+        hashSkillFiles: (files: Array<{ content: string }>) => mockComputeHash(files.map((f) => f.content).join("")),
+      };
+    });
 
     vi.doMock("../utils/help.js", () => ({
       renderBanner: vi.fn(() => "Banner"),

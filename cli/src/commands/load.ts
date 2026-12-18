@@ -1,66 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
+import { readSkillContent } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { LOADED_FILENAME } from "../constants.js";
 import { ui, banner } from "../utils/ui.js";
-import { recordLoad } from "../utils/usage.js";
-
-/** Read full content of a skill (SKILL.md + references/ + rules/). */
-export function readSkillContent(skillName: string): { content: string; files: number; bytes: number } | null {
-  const installDir = getInstallDir();
-  const skillDir = join(installDir, skillName);
-  if (!existsSync(skillDir)) return null;
-
-  const skillMd = join(skillDir, "SKILL.md");
-  if (!existsSync(skillMd)) return null;
-
-  const parts: string[] = [];
-  let totalBytes = 0;
-  let fileCount = 0;
-
-  // Main SKILL.md
-  const mainContent = readFileSync(skillMd, "utf-8");
-  parts.push(mainContent);
-  totalBytes += mainContent.length;
-  fileCount++;
-
-  // References directory (if exists)
-  const refsDir = join(skillDir, "references");
-  if (existsSync(refsDir)) {
-    try {
-      for (const ref of readdirSync(refsDir).sort()) {
-        const refPath = join(refsDir, ref);
-        if (!statSync(refPath).isFile()) continue;
-        const refContent = readFileSync(refPath, "utf-8");
-        parts.push(`\n---\n\n## Reference: ${ref}\n\n${refContent}`);
-        totalBytes += refContent.length;
-        fileCount++;
-      }
-    } catch {
-      /* skip unreadable refs */
-    }
-  }
-
-  // Rules directory (if exists)
-  const rulesDir = join(skillDir, "rules");
-  if (existsSync(rulesDir)) {
-    try {
-      for (const rule of readdirSync(rulesDir).sort()) {
-        const rulePath = join(rulesDir, rule);
-        if (!statSync(rulePath).isFile()) continue;
-        const ruleContent = readFileSync(rulePath, "utf-8");
-        parts.push(`\n---\n\n## Rule: ${rule}\n\n${ruleContent}`);
-        totalBytes += ruleContent.length;
-        fileCount++;
-      }
-    } catch {
-      /* skip unreadable rules */
-    }
-  }
-
-  return { content: parts.join("\n"), files: fileCount, bytes: totalBytes };
-}
 
 export async function loadCommand(skillNames: string[], opts: { json?: boolean; append?: boolean }): Promise<void> {
   if (skillNames.length === 0) {
@@ -85,11 +29,6 @@ export async function loadCommand(skillNames: string[], opts: { json?: boolean; 
     }
     results.push({ name, files: result.files, bytes: result.bytes });
     loadedParts.push(result.content);
-    try {
-      recordLoad(name);
-    } catch {
-      /* best-effort */
-    }
   }
 
   if (opts.json) {

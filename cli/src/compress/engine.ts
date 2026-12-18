@@ -3,6 +3,8 @@
  * 4-stage pipeline: filter -> group -> truncate -> dedup
  */
 
+import { estimateTokens } from "../utils/tokens.js";
+
 export interface CompressRule {
   name: string;
   /** Tool names this rule applies to (e.g. "git", "npm") */
@@ -17,54 +19,60 @@ export function registerRule(rule: CompressRule): void {
   rules.push(rule);
 }
 
-/** Strip ANSI escape codes */
+/** Strip ANSI CSI sequences (colors, cursor moves, line clears). */
 function stripAnsi(str: string): string {
   // eslint-disable-next-line no-control-regex
-  return str.replace(/\x1b\[[0-9;]*m/g, "");
+  return str.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
 }
 
-/** Stage 1: Filter - remove noise lines */
+/**
+ * Stage 1: Filter - drop terminal animation, never content. A line redrawn with carriage returns
+ * keeps only its final frame; a line whose first glyph is a spinner frame (Braille, or the
+ * quarter circles @clack/prompts draws) is dropped; a
+ * line that is only a duration is dropped. Lines starting with "-", "/", "|" or "\\" are content
+ * (ls -l, paths, tables, diffs) and stay.
+ */
 function filterLines(lines: string[]): string[] {
-  return lines.filter((line) => {
+  const out: string[] = [];
+  for (const raw of lines) {
+    const line = raw.replace(/\r+$/, "").split("\r").pop()!;
     const clean = stripAnsi(line).trim();
-    // Remove empty lines in sequences of 2+
-    if (clean === "") return true; // keep single blanks, dedup handles runs
-    // Remove progress bars and spinners
-    if (/^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏|\\/-]/.test(clean)) return false;
-    // Remove timing-only lines
-    if (/^\s*\d+(\.\d+)?\s*(ms|s|sec|seconds)\s*$/.test(clean)) return false;
-    return true;
-  });
+    if (/^[\u2800-\u28ff\u25d0-\u25d3]/.test(clean)) continue;
+    if (/^\d+(\.\d+)?\s*(ms|s|sec|seconds)$/.test(clean)) continue;
+    out.push(line);
+  }
+  return out;
 }
 
-/** Stage 2: Group - collapse similar consecutive lines */
+/** A commit hash: 7 to 40 hex characters with at least one letter and one digit. */
+const HASH_RE = /\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g;
+const TIME_RE = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?/g;
+
+/**
+ * Stage 2: Group - collapse runs of consecutive lines that are identical once timestamps and
+ * commit hashes are masked. Other numbers are kept, so two errors at different lines stay two lines.
+ */
 function groupLines(lines: string[]): string[] {
   const result: string[] = [];
-  let lastPattern = "";
+  let lastPattern: string | null = null;
   let count = 0;
 
-  for (const line of lines) {
-    // Normalize for grouping: strip numbers, hashes, timestamps
-    const pattern = stripAnsi(line)
-      .replace(/\b[0-9a-f]{7,40}\b/g, "<hash>")
-      .replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/g, "<time>")
-      .replace(/\d+/g, "<n>")
-      .trim();
+  const flush = (): void => {
+    if (count > 1) result.push(`  ... (${count}x similar)`);
+  };
 
-    if (pattern === lastPattern && count < 100) {
+  for (const line of lines) {
+    const pattern = stripAnsi(line).replace(TIME_RE, "<time>").replace(HASH_RE, "<hash>").trim();
+    if (pattern === lastPattern && pattern !== "" && count < 100) {
       count++;
     } else {
-      if (count > 1) {
-        result.push(`  ... (${count}x similar)`);
-      }
+      flush();
       result.push(line);
       lastPattern = pattern;
       count = 1;
     }
   }
-  if (count > 1) {
-    result.push(`  ... (${count}x similar)`);
-  }
+  flush();
   return result;
 }
 
@@ -92,7 +100,9 @@ function dedupBlanks(lines: string[]): string[] {
 
 /** Run the full 4-stage compression pipeline. */
 export function compress(input: string, tool?: string, maxLines = 80): string {
-  let lines = input.split("\n");
+  // A final newline ends the last line; it is put back after the rules so output stays line-terminated.
+  const terminated = input.endsWith("\n");
+  let lines = (terminated ? input.slice(0, -1) : input).split("\n");
 
   // Apply tool-specific rules first
   if (tool) {
@@ -108,7 +118,7 @@ export function compress(input: string, tool?: string, maxLines = 80): string {
   lines = truncateLines(lines, maxLines);
   lines = dedupBlanks(lines);
 
-  return lines.join("\n");
+  return lines.join("\n") + (terminated ? "\n" : "");
 }
 
 /** Calculate compression stats. */
@@ -121,9 +131,8 @@ export function compressionStats(
   savedTokens: number;
   savedPct: number;
 } {
-  // ~4 chars per token approximation
-  const originalTokens = Math.round(original.length / 4);
-  const compressedTokens = Math.round(compressed.length / 4);
+  const originalTokens = estimateTokens(Buffer.byteLength(original, "utf-8"));
+  const compressedTokens = estimateTokens(Buffer.byteLength(compressed, "utf-8"));
   const savedTokens = originalTokens - compressedTokens;
   const savedPct = originalTokens > 0 ? Math.round((savedTokens / originalTokens) * 100) : 0;
   return { originalTokens, compressedTokens, savedTokens, savedPct };

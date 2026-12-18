@@ -25,11 +25,24 @@ describe("compress", () => {
     expect(result).toContain("Complete");
   });
 
-  it("groups similar consecutive lines", () => {
-    const lines = Array.from({ length: 10 }, (_, i) => `Downloading package ${i + 1}...`);
-    const input = lines.join("\n");
-    const result = compress(input);
-    expect(result).toContain("similar");
+  it("groups consecutive lines that differ only by timestamp or commit hash", () => {
+    const lines = Array.from({ length: 10 }, (_, i) => `2026-12-1${i % 10}T10:0${i}:00Z fetched ab${i}cdef1 ok`);
+    const result = compress(lines.join("\n"));
+    expect(result.split("\n")).toEqual([lines[0], "  ... (10x similar)"]);
+  });
+
+  it("keeps lines that differ only by a number (two compiler errors stay two lines)", () => {
+    const input = "src/a.ts(3,5): error TS2322: x\nsrc/a.ts(9,1): error TS2322: x";
+    expect(compress(input)).toBe(input);
+  });
+
+  it("keeps the final newline of terminated input", () => {
+    expect(compress("a\nb\n")).toBe("a\nb\n");
+    expect(compress("a\nb")).toBe("a\nb");
+  });
+
+  it("keeps only the last frame of a carriage-return redrawn line", () => {
+    expect(compress("Progress 10%\rProgress 100%\ndone")).toBe("Progress 100%\ndone");
   });
 
   it("truncates output beyond maxLines", () => {
@@ -80,11 +93,13 @@ describe("compress", () => {
     expect(result).not.toContain("omitted");
   });
 
-  it("filters pipe/slash/dash spinner chars", () => {
-    const input = "| progress\n/ loading\n- step\nreal content";
-    const result = compress(input);
-    expect(result).not.toContain("| progress");
-    expect(result).toContain("real content");
+  it("keeps content lines that start with |, /, - or \\", () => {
+    const input = "| a | b |\n/usr/local/bin/x\n-rw-r--r-- 1 u g 0 f\n\\ note\nreal content";
+    expect(compress(input)).toBe(input);
+  });
+
+  it("drops @clack/prompts spinner frames", () => {
+    expect(compress("\u25d2 Installing\n\u25d0 Installing\nInstalled")).toBe("Installed");
   });
 });
 

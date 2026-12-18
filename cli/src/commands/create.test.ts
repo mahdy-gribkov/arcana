@@ -7,9 +7,16 @@ describe("createCommand", () => {
   let mockMkdirSync: ReturnType<typeof vi.fn>;
   let mockAtomicWriteSync: ReturnType<typeof vi.fn>;
   let mockExistsSync: ReturnType<typeof vi.fn>;
+  const tty = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY };
+
+  function setTTY(value: boolean | undefined): void {
+    Object.defineProperty(process.stdin, "isTTY", { value, configurable: true, writable: true });
+    Object.defineProperty(process.stdout, "isTTY", { value, configurable: true, writable: true });
+  }
 
   beforeEach(async () => {
     vi.resetModules();
+    setTTY(true);
 
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as never);
@@ -59,6 +66,8 @@ describe("createCommand", () => {
 
   afterEach(() => {
     vi.resetModules();
+    Object.defineProperty(process.stdin, "isTTY", { value: tty.stdin, configurable: true, writable: true });
+    Object.defineProperty(process.stdout, "isTTY", { value: tty.stdout, configurable: true, writable: true });
     consoleLogSpy.mockRestore();
     processExitSpy.mockRestore();
   });
@@ -87,6 +96,25 @@ describe("createCommand", () => {
     );
     expect(skillMdCall).toBeDefined();
     expect(skillMdCall![1]).toContain("my-test-skill");
+  });
+
+  it("--description skips the prompt", async () => {
+    const { text } = await import("@clack/prompts");
+    await createCommand("my-test-skill", { description: "Reviews things for a test of the description flag" });
+    expect(text).not.toHaveBeenCalled();
+    expect(mockAtomicWriteSync.mock.calls[0]![1]).toContain("Reviews things for a test of the description flag");
+  });
+
+  it("without a terminal and without --description, fails fast with exit code 2 and never prompts", async () => {
+    setTTY(undefined);
+    const { text } = await import("@clack/prompts");
+    await expect(createCommand("my-test-skill")).rejects.toMatchObject({
+      code: "NO_TTY",
+      exitCode: 2,
+      message: expect.stringContaining('Pass --description "<text>".'),
+    });
+    expect(text).not.toHaveBeenCalled();
+    expect(mockMkdirSync).not.toHaveBeenCalled();
   });
 
   it("exits cleanly when user cancels description prompt", async () => {

@@ -111,12 +111,13 @@ describe("exportCommand", () => {
       {
         "my-skill": { version: "1.0.0", source: "arcana" },
         "third-party": { version: "0.2.0", source: "someone/their-skills" },
-        my_skill: null,
+        "old-skill": null,
+        "Bad;Name": null,
         "local-only": { version: "1.0.0", source: "local" },
       },
       [
         { skill: "my-skill", version: "1.0.0", hash: SHA256, source: "arcana" },
-        { skill: "my_skill", version: "3.0.0", hash: "unknown", source: "anthropics" },
+        { skill: "old-skill", version: "3.0.0", hash: "unknown", source: "anthropics" },
       ],
     );
 
@@ -140,7 +141,14 @@ describe("exportCommand", () => {
       ids.map((id) => ({ spdxElementId: "SPDXRef-DOCUMENT", relationshipType: "DESCRIBES", relatedSpdxElement: id })),
     );
 
-    const [official, slug, renamed, local] = doc.packages;
+    // A folder whose name is not a valid skill name is not listed.
+    expect(doc.packages.map((p: { name: string }) => p.name)).toEqual([
+      "local-only",
+      "my-skill",
+      "old-skill",
+      "third-party",
+    ]);
+    const [local, official, renamed, slug] = doc.packages;
     expect(official).toMatchObject({
       name: "my-skill",
       versionInfo: "1.0.0",
@@ -153,9 +161,9 @@ describe("exportCommand", () => {
     expect(slug.licenseDeclared).toBe("NOASSERTION");
     // No meta: the lockfile supplies version and source; a non-SHA-256 hash is left out.
     expect(renamed).toMatchObject({
-      SPDXID: "SPDXRef-Package-my-skill-2",
+      SPDXID: "SPDXRef-Package-old-skill",
       versionInfo: "3.0.0",
-      downloadLocation: "git+https://github.com/anthropics/skills.git#skills/my_skill",
+      downloadLocation: "git+https://github.com/anthropics/skills.git#skills/old-skill",
     });
     expect(renamed).not.toHaveProperty("checksums");
     expect(local.downloadLocation).toBe("NOASSERTION");

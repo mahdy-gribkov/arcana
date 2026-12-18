@@ -1,8 +1,7 @@
-import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { getInstallDir, isSkillInstalled } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { verifySkillIntegrity } from "../utils/integrity.js";
 import { validateSlug } from "../utils/validate.js";
 import { renderBanner } from "../utils/help.js";
@@ -12,130 +11,82 @@ interface VerifyResult {
   status: "ok" | "modified" | "missing";
 }
 
+/** Resolve the skills to verify, or return the reason the input is unusable. */
+function resolveSkills(skillNames: string[], all: boolean | undefined): { skills: string[] } | { error: string } {
+  if (all) return { skills: listInstalledSkills() };
+  if (skillNames.length === 0) return { error: "Specify a skill name or use --all" };
+  for (const name of skillNames) {
+    try {
+      validateSlug(name, "skill name");
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : `Invalid skill name: ${name}` };
+    }
+    if (!isSkillInstalled(name)) return { error: `Skill ${name} is not installed.` };
+  }
+  return { skills: skillNames };
+}
+
 export async function verifyCommand(skillNames: string[], opts: { all?: boolean; json?: boolean }): Promise<void> {
+  const resolved = resolveSkills(skillNames, opts.all);
+
   if (opts.json) {
-    return verifyJson(skillNames, opts);
+    if ("error" in resolved) {
+      console.log(JSON.stringify({ error: resolved.error }));
+      process.exit(1);
+      return;
+    }
+    return verifyJson(resolved.skills);
   }
 
-  /* v8 ignore start */
   console.log(renderBanner());
   console.log();
+  p.intro(chalk.bold("Verify skill integrity"));
 
-  const installDir = getInstallDir();
-
-  if (skillNames.length === 0 && !opts.all) {
-    p.intro(chalk.bold("Verify skill integrity"));
-    p.cancel("Specify a skill name or use --all");
+  if ("error" in resolved) {
+    p.cancel(resolved.error);
     p.log.info("Usage: arcana verify <skill-name> [skill2 ...]");
     p.log.info("       arcana verify --all");
     process.exit(1);
+    return;
   }
 
-  let skills: string[];
-
-  if (opts.all) {
-    try {
-      skills = readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
-    } catch {
-      skills = [];
-    }
-
-    if (skills.length === 0) {
-      p.intro(chalk.bold("Verify skill integrity"));
-      p.log.info("No installed skills found.");
-      p.outro("Nothing to verify.");
-      return;
-    }
-  } else {
-    for (const name of skillNames) {
-      try {
-        validateSlug(name, "skill name");
-      } catch (err) {
-        p.log.error(err instanceof Error ? err.message : `Invalid skill name: ${name}`);
-        process.exit(1);
-      }
-    }
-
-    for (const name of skillNames) {
-      if (!isSkillInstalled(name)) {
-        p.log.error(`Skill ${chalk.bold(name)} is not installed.`);
-        process.exit(1);
-      }
-    }
-
-    skills = skillNames;
+  if (resolved.skills.length === 0) {
+    p.log.info("No installed skills found.");
+    p.outro("Nothing to verify.");
+    return;
   }
 
-  p.intro(chalk.bold("Verify skill integrity"));
-
-  const results: VerifyResult[] = [];
-
-  for (const skill of skills) {
-    const status = verifySkillIntegrity(skill, installDir);
-    results.push({ skill, status });
-
-    if (status === "ok") {
-      p.log.info(`${chalk.green("[OK]")} ${skill}`);
-    } else if (status === "modified") {
-      p.log.warn(`${chalk.yellow("[MODIFIED]")} ${skill}`);
-    } else {
-      p.log.info(`${chalk.dim("[MISSING]")} ${skill}`);
-    }
+  const results = runVerify(resolved.skills);
+  for (const { skill, status } of results) {
+    if (status === "ok") p.log.info(`${chalk.green("[OK]")} ${skill}`);
+    else if (status === "modified") p.log.warn(`${chalk.yellow("[MODIFIED]")} ${skill}`);
+    else p.log.info(`${chalk.dim("[MISSING]")} ${skill}`);
   }
 
-  const total = results.length;
-  const okCount = results.filter((r) => r.status === "ok").length;
-  const modifiedCount = results.filter((r) => r.status === "modified").length;
-  const missingCount = results.filter((r) => r.status === "missing").length;
-
+  const s = summarize(results);
   console.log();
-  p.outro(`${total} skills verified, ${okCount} OK, ${modifiedCount} modified, ${missingCount} not tracked`);
+  p.outro(`${s.total} skills verified, ${s.ok} OK, ${s.modified} modified, ${s.missing} not tracked`);
 
-  if (modifiedCount > 0) {
-    process.exit(1);
-  }
-  /* v8 ignore stop */
+  if (s.modified > 0) process.exit(1);
 }
 
-async function verifyJson(skillNames: string[], opts: { all?: boolean }): Promise<void> {
+function runVerify(skills: string[]): VerifyResult[] {
   const installDir = getInstallDir();
+  return skills.map((skill) => ({ skill, status: verifySkillIntegrity(skill, installDir) }));
+}
 
-  let skills: string[];
+function summarize(results: VerifyResult[]): { total: number; ok: number; modified: number; missing: number } {
+  return {
+    total: results.length,
+    ok: results.filter((r) => r.status === "ok").length,
+    modified: results.filter((r) => r.status === "modified").length,
+    missing: results.filter((r) => r.status === "missing").length,
+  };
+}
 
-  if (opts.all) {
-    try {
-      skills = readdirSync(installDir).filter((d) => statSync(join(installDir, d)).isDirectory());
-    } catch {
-      skills = [];
-    }
-  } else if (skillNames.length === 0) {
-    console.log(JSON.stringify({ error: "Specify a skill name or use --all" }));
-    process.exit(1);
-    return;
-  } else {
-    skills = skillNames;
-  }
-
-  const results: VerifyResult[] = [];
-
-  for (const skill of skills) {
-    const status = verifySkillIntegrity(skill, installDir);
-    results.push({ skill, status });
-  }
-
-  const total = results.length;
-  const ok = results.filter((r) => r.status === "ok").length;
-  const modified = results.filter((r) => r.status === "modified").length;
-  const missing = results.filter((r) => r.status === "missing").length;
-
-  console.log(
-    JSON.stringify({
-      results: results.map((r) => ({ skill: r.skill, status: r.status })),
-      summary: { total, ok, modified, missing },
-    }),
-  );
-
-  if (modified > 0) {
-    process.exit(1);
-  }
+function verifyJson(skills: string[]): void {
+  const results = runVerify(skills);
+  const summary = summarize(results);
+  console.log(JSON.stringify({ results, summary }));
+  if (summary.modified > 0) process.exit(1);
 }

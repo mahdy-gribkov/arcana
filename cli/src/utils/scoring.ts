@@ -101,7 +101,16 @@ export function scoreSkill(
   return { skill: skill.name, verdict, score, reasons };
 }
 
-export function rankSkills(skills: SkillInfo[], context: ProjectContext): RecommendVerdict[] {
-  const verdicts = skills.map((s) => scoreSkill(s, context, context.installedSkills, skills));
+/**
+ * Rank skills for the project. `installed` lists skills that score as "Already installed" and that
+ * conflicts are checked against: recommend passes the installed set; curate ranks the installed
+ * skills themselves, so it passes [] and resolves conflicts among the skills it selects.
+ */
+export function rankSkills(
+  skills: SkillInfo[],
+  context: ProjectContext,
+  installed: string[] = context.installedSkills,
+): RecommendVerdict[] {
+  const verdicts = skills.map((s) => scoreSkill(s, context, installed, skills));
   return verdicts.sort((a, b) => b.score - a.score);
 }

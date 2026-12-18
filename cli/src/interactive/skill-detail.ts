@@ -2,7 +2,6 @@ import { existsSync, rmSync } from "node:fs";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { isSkillInstalled, readSkillMeta, getSkillDir, getDirSize } from "../utils/fs.js";
-import { appendHistory } from "../utils/history.js";
 import { installOneCore } from "../utils/install-core.js";
 import { backupSkill } from "../utils/backup.js";
 import type { SkillInfo } from "../types.js";
@@ -11,6 +10,7 @@ import { ui } from "../utils/ui.js";
 import { getProvider } from "../registry.js";
 import { handleCancel } from "./helpers.js";
 import { getCategoryFor, getRelatedSkills } from "./categories.js";
+import { skillTokenEstimate } from "../utils/tokens.js";
 
 async function doInstall(skillName: string, providerName: string): Promise<boolean> {
   const provider = getProvider(providerName);
@@ -24,7 +24,6 @@ async function doInstall(skillName: string, providerName: string): Promise<boole
       return false;
     }
     s.stop(`Installed ${chalk.bold(skillName)} (${result.files?.length ?? 0} files)`);
-    appendHistory("install", skillName);
     return true;
   } catch (err) {
     s.stop(`Failed to install ${skillName}`);
@@ -40,18 +39,10 @@ function doUninstall(skillName: string): { success: boolean; backupPath?: string
     const backupPath = backupSkill(skillName);
     rmSync(skillDir, { recursive: true, force: true });
     removeSymlinksFor(skillName);
-    appendHistory("uninstall", skillName);
     return { success: true, backupPath: backupPath ?? undefined };
   } catch {
     return { success: false };
   }
-}
-
-function getTokenEstimate(skillName: string): { tokens: number; kb: number } {
-  const dir = getSkillDir(skillName);
-  if (!existsSync(dir)) return { tokens: 0, kb: 0 };
-  const bytes = getDirSize(dir);
-  return { tokens: Math.round(bytes / 4), kb: Math.round(bytes / 1024) };
 }
 
 export async function skillDetailFlow(
@@ -74,7 +65,7 @@ export async function skillDetailFlow(
   // Status (most important, shown first)
   if (installed && meta) {
     const date = meta.installedAt ? new Date(meta.installedAt).toLocaleDateString() : "";
-    const est = getTokenEstimate(skillName);
+    const est = skillTokenEstimate(skillName);
     const tokenStr = est.tokens > 0 ? `  ~${(est.tokens / 1000).toFixed(1)}K tokens` : "";
     lines.push(`${chalk.green("Installed")}  v${meta.version}${date ? `  ${date}` : ""}${tokenStr}`);
   } else {

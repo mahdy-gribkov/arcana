@@ -325,7 +325,7 @@ describe("validateCommand", () => {
       existsSync: vi.fn(() => true),
       readdirSync: vi.fn(() => []),
       readFileSync: vi.fn(() => "old content"),
-      statSync: vi.fn(),
+      statSync: vi.fn(() => ({ mode: 0o100664 })),
     }));
 
     const frontmatter = await import("../utils/frontmatter.js");
@@ -356,7 +356,7 @@ describe("validateCommand", () => {
     await validateCommand("test-skill", { fix: true, json: true });
 
     expect(frontmatter.fixSkillFrontmatter).toHaveBeenCalledWith("old content");
-    expect(atomic.atomicWriteSync).toHaveBeenCalled();
+    expect(atomic.atomicWriteSync).toHaveBeenCalledWith(expect.stringContaining("SKILL.md"), "fixed content", 0o664);
     const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
     expect(output.results[0].fixed).toBe(true);
   });

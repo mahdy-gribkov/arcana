@@ -1,39 +1,73 @@
-import { compress, compressionStats, recordCompression } from "../compress/index.js";
+import { spawnSync } from "node:child_process";
+import { constants } from "node:os";
+import { basename } from "node:path";
+import { compress, compressionStats } from "../compress/index.js";
+
+const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+
+interface RunResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+}
+
+/**
+ * Run argv directly (no shell, so quoting survives) with stdin inherited. The exit code is the
+ * command's own; a signal maps to 128 + its number and a command that cannot start to 127.
+ */
+function run(command: string[]): RunResult {
+  const r = spawnSync(command[0]!, command.slice(1), {
+    encoding: "utf-8",
+    stdio: ["inherit", "pipe", "pipe"],
+    maxBuffer: MAX_OUTPUT_BYTES,
+  });
+  const stdout = r.stdout ?? "";
+  const stderr = r.stderr ?? "";
+  if (r.error) {
+    const code = (r.error as NodeJS.ErrnoException).code;
+    const reason = code === "ENOENT" ? "command not found" : r.error.message;
+    return {
+      stdout,
+      stderr: `${stderr}arcana compress: ${command[0]}: ${reason}\n`,
+      exitCode: code === "ENOENT" ? 127 : 1,
+    };
+  }
+  if (r.signal) return { stdout, stderr, exitCode: 128 + (constants.signals[r.signal] ?? 0) };
+  return { stdout, stderr, exitCode: r.status ?? 1 };
+}
+
+async function readStdin(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf-8");
+}
 
 export async function compressCommand(
   command: string[],
   opts: { stdin?: boolean; tool?: string; json?: boolean },
 ): Promise<void> {
-  let input: string;
+  let result: RunResult;
   if (opts.stdin) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-    input = Buffer.concat(chunks).toString("utf-8");
+    result = { stdout: await readStdin(), stderr: "", exitCode: 0 };
   } else if (command.length > 0) {
-    const { execSync } = await import("node:child_process");
-    try {
-      input = execSync(command.join(" "), {
-        encoding: "utf-8",
-        stdio: ["pipe", "pipe", "pipe"],
-        maxBuffer: 10 * 1024 * 1024,
-      });
-    } catch (err) {
-      input = (err as { stdout?: string; stderr?: string }).stdout ?? "" + ((err as { stderr?: string }).stderr ?? "");
-    }
+    result = run(command);
   } else {
-    console.error("Usage: arcana compress <command> or echo ... | arcana compress --stdin --tool git");
-    process.exit(1);
+    console.error("Usage: arcana compress [options] <command> [args...]");
+    console.error("       <command> | arcana compress --stdin --tool <name>");
+    process.exitCode = 1;
     return;
   }
 
-  const tool = opts.tool ?? command[0] ?? "unknown";
-  const compressed = compress(input, tool);
-  const stats = compressionStats(input, compressed);
-  recordCompression(tool, stats.originalTokens, stats.compressedTokens);
+  const tool = opts.tool ?? (command[0] ? basename(command[0]) : "unknown");
+  const stdout = result.stdout ? compress(result.stdout, tool) : "";
+  const stderr = result.stderr ? compress(result.stderr, tool) : "";
+  const stats = compressionStats(result.stdout + result.stderr, stdout + stderr);
 
   if (opts.json) {
-    console.log(JSON.stringify(stats));
+    console.log(JSON.stringify({ ...stats, exitCode: result.exitCode, stdout, stderr }));
   } else {
-    process.stdout.write(compressed);
+    process.stdout.write(stdout);
+    process.stderr.write(stderr);
   }
+  process.exitCode = result.exitCode;
 }

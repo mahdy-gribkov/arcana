@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
+import { claudePath } from "./paths.js";
 
 /** Find the most recent session JSONL for the current project. */
 export function findLatestSession(cwd: string): string | null {
-  const projectsDir = join(homedir(), ".claude", "projects");
+  const projectsDir = claudePath("projects");
   if (!existsSync(projectsDir)) return null;
 
   // Encode the project path the way Claude Code does

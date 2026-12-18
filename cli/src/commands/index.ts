@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getInstallDir } from "../utils/fs.js";
+import { listInstalledSkills } from "../utils/installed.js";
 import { atomicWriteSync } from "../utils/atomic.js";
 import { INDEX_FILENAME } from "../constants.js";
 import { ui, banner } from "../utils/ui.js";
@@ -32,23 +33,7 @@ function extractDescription(skillDir: string): string {
 
 /** Collect all installed skills with their descriptions. */
 function collectSkillEntries(): SkillEntry[] {
-  const installDir = getInstallDir();
-  if (!existsSync(installDir)) return [];
-
-  const entries: SkillEntry[] = [];
-  for (const name of readdirSync(installDir).sort()) {
-    const skillDir = join(installDir, name);
-    try {
-      if (!statSync(skillDir).isDirectory()) continue;
-    } catch {
-      continue;
-    }
-    // Skip index and loaded files
-    if (name.startsWith("_")) continue;
-    const description = extractDescription(skillDir);
-    entries.push({ name, description });
-  }
-  return entries;
+  return listInstalledSkills().map((name) => ({ name, description: extractDescription(join(getInstallDir(), name)) }));
 }
 
 /** Generate the index markdown content. */

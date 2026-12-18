@@ -3,7 +3,6 @@ import chalk from "chalk";
 import { isSkillInstalled } from "../utils/fs.js";
 import { getProvider } from "../registry.js";
 import { ui } from "../utils/ui.js";
-import { appendHistory } from "../utils/history.js";
 import type { SkillInfo } from "../types.js";
 import { handleCancel, truncate } from "./helpers.js";
 import { skillDetailFlow } from "./skill-detail.js";
@@ -29,7 +28,6 @@ export async function searchFlow(allSkills: SkillInfo[], providerName: string): 
       return;
     }
     s.stop(`${results.length} result${results.length !== 1 ? "s" : ""}`);
-    appendHistory("search", query as string);
 
     if (results.length === 0) {
       p.log.info("No skills matched. Try a different query.");

@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, mkdirSync } from "node:fs";
-import { join, basename } from "node:path";
-import { homedir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
 import { randomBytes } from "node:crypto";
+import { arcanaPath, ensureArcanaDir } from "./paths.js";
 
 export interface Memory {
   id: string;
@@ -15,7 +15,7 @@ export interface Memory {
 const MAX_MEMORIES = 200;
 
 function memoriesPath(): string {
-  return join(homedir(), ".arcana", "memories.json");
+  return arcanaPath("memories.json");
 }
 
 function readMemories(): Memory[] {
@@ -30,8 +30,7 @@ function readMemories(): Memory[] {
 }
 
 function writeMemories(memories: Memory[]): void {
-  const dir = join(homedir(), ".arcana");
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  ensureArcanaDir();
   atomicWriteSync(memoriesPath(), JSON.stringify(memories, null, 2));
 }
 

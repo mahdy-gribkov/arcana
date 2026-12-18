@@ -2,7 +2,8 @@ import { writeFileSync, renameSync, unlinkSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { randomBytes } from "node:crypto";
 
-export function atomicWriteSync(filePath: string, content: string, mode = 0o644): void {
+/** Write via temp file and rename. Default mode is owner-only (0600); pass 0o644 for files meant to be shared. */
+export function atomicWriteSync(filePath: string, content: string, mode = 0o600): void {
   const dir = dirname(filePath);
   mkdirSync(dir, { recursive: true });
 

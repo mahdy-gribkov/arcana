@@ -6,7 +6,8 @@ import { scanSkillContent } from "./scanner.js";
 import { updateLockEntry } from "./integrity.js";
 import { checkConflicts } from "./conflict-check.js";
 import { detectProjectContext } from "./project-context.js";
-import { LARGE_SKILL_KB_THRESHOLD, TOKENS_PER_KB, SKILL_NAME_REGEX } from "../constants.js";
+import { LARGE_SKILL_KB_THRESHOLD, SKILL_NAME_REGEX } from "../constants.js";
+import { estimateTokens } from "./tokens.js";
 
 export interface InstallOneResult {
   success: boolean;
@@ -128,6 +129,9 @@ export async function installOneCore(
     installedAt: new Date().toISOString(),
     source: provider.name,
     description: remote?.description,
+    tags: remote?.tags,
+    conflicts: remote?.conflicts,
+    companions: remote?.companions,
     fileCount: files.length,
     sizeBytes,
   });
@@ -154,7 +158,7 @@ export async function installOneCore(
 /** Compute size warning message if skill exceeds threshold. */
 export function sizeWarning(sizeKB: number): string | null {
   if (sizeKB <= LARGE_SKILL_KB_THRESHOLD) return null;
-  return `Large skill (${sizeKB.toFixed(0)} KB, ~${Math.round(sizeKB * TOKENS_PER_KB)} tokens). May use significant context.`;
+  return `Large skill (${sizeKB.toFixed(0)} KB, ~${estimateTokens(sizeKB * 1024)} tokens). May use significant context.`;
 }
 
 /** Check if a skill can be installed (not already present or force mode). */

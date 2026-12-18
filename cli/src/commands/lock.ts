@@ -1,29 +1,12 @@
-import { readdirSync, readFileSync, existsSync, lstatSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { getInstallDir, readSkillMeta } from "../utils/fs.js";
-import { readLockfile, writeLockfile, computeHash, type LockEntry } from "../utils/integrity.js";
+import { listInstalledSkills } from "../utils/installed.js";
+import { readLockfile, writeLockfile, hashSkillFiles, readSkillFiles, type LockEntry } from "../utils/integrity.js";
 import { renderBanner } from "../utils/help.js";
 import { printErrorWithHint } from "../utils/ui.js";
-
-function readSkillFiles(skillDir: string): Array<{ path: string; content: string }> {
-  const files: Array<{ path: string; content: string }> = [];
-  const queue = [skillDir];
-  while (queue.length > 0) {
-    const dir = queue.pop()!;
-    for (const entry of readdirSync(dir)) {
-      const full = join(dir, entry);
-      const stat = lstatSync(full);
-      if (stat.isDirectory()) queue.push(full);
-      else if (stat.isFile()) {
-        const relPath = full.slice(skillDir.length + 1).replace(/\\/g, "/");
-        files.push({ path: relPath, content: readFileSync(full, "utf-8") });
-      }
-    }
-  }
-  return files;
-}
 
 export async function lockCommand(opts: { ci?: boolean; json?: boolean }): Promise<void> {
   if (opts.ci) {
@@ -55,22 +38,13 @@ async function generateMode(json?: boolean): Promise<void> {
     /* v8 ignore stop */
   }
 
-  const dirs = readdirSync(installDir).filter((d) => {
-    try {
-      return lstatSync(join(installDir, d)).isDirectory();
-    } catch {
-      return false;
-    }
-  });
+  const dirs = listInstalledSkills();
 
   const entries: LockEntry[] = [];
 
   for (const name of dirs) {
     const skillDir = join(installDir, name);
-    const files = readSkillFiles(skillDir);
-    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
-    const concatenated = sorted.map((f) => f.content).join("");
-    const hash = computeHash(concatenated);
+    const hash = hashSkillFiles(readSkillFiles(skillDir));
 
     const meta = readSkillMeta(name);
     entries.push({
@@ -128,15 +102,7 @@ async function ciMode(json?: boolean): Promise<void> {
   }
 
   const installDir = getInstallDir();
-  const installedDirs = existsSync(installDir)
-    ? readdirSync(installDir).filter((d) => {
-        try {
-          return lstatSync(join(installDir, d)).isDirectory();
-        } catch {
-          return false;
-        }
-      })
-    : [];
+  const installedDirs = listInstalledSkills();
 
   const lockedNames = new Set(existing.map((e) => e.skill));
   const installedNames = new Set(installedDirs);
@@ -153,10 +119,7 @@ async function ciMode(json?: boolean): Promise<void> {
     }
 
     const skillDir = join(installDir, entry.skill);
-    const files = readSkillFiles(skillDir);
-    const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
-    const concatenated = sorted.map((f) => f.content).join("");
-    const hash = computeHash(concatenated);
+    const hash = hashSkillFiles(readSkillFiles(skillDir));
 
     if (hash !== entry.hash) {
       mismatches.push(entry.skill);

@@ -16,6 +16,11 @@ vi.mock("./utils/ui.js", () => ({
   },
 }));
 
+const verifyCommand = vi.fn(async () => {});
+vi.mock("./commands/verify.js", () => ({ verifyCommand }));
+const compressCommand = vi.fn(async () => {});
+vi.mock("./commands/compress.js", () => ({ compressCommand }));
+
 // Import after mocks
 const { createCli } = await import("./cli.js");
 
@@ -112,5 +117,24 @@ describe("createCli", () => {
     expect(optionFlags).toContain("-f, --force");
     expect(optionFlags).toContain("--dry-run");
     expect(optionFlags).toContain("-j, --json");
+  });
+  describe("argv wiring", () => {
+    beforeEach(() => verifyCommand.mockClear());
+
+    it("verify passes every skill name as one array", async () => {
+      await createCli().parseAsync(["node", "arcana", "verify", "ts-dev", "testing", "--json"]);
+      expect(verifyCommand).toHaveBeenCalledWith(["ts-dev", "testing"], { json: true });
+    });
+
+    it("compress gives options after the wrapped command to that command", async () => {
+      compressCommand.mockClear();
+      await createCli().parseAsync(["node", "arcana", "compress", "--json", "git", "status", "--json", "-s"]);
+      expect(compressCommand).toHaveBeenCalledWith(["git", "status", "--json", "-s"], { json: true });
+    });
+
+    it("verify --all passes an empty array, not undefined", async () => {
+      await createCli().parseAsync(["node", "arcana", "verify", "--all"]);
+      expect(verifyCommand).toHaveBeenCalledWith([], { all: true });
+    });
   });
 });
