@@ -5,7 +5,7 @@
   "version": "6.0.0",
   "description": "22 tested agent skills for TypeScript, Go, Python, testing, security and web work, served read-only over MCP.",
   "author": {
-    "name": "Mahdy Lorens Gribkov (SporeSec)",
+    "name": "Mahdy Lorens Gribkov",
     "email": "mahdyg@sporesec.com",
     "url": "https://sporesec.com/en"
   },

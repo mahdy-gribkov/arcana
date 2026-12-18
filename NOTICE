@@ -22,12 +22,6 @@ The CLI was inspired by the following open source projects:
 - RTK (https://github.com/rtk-ai/rtk)
   Tool output compression pipeline.
 
-- mem0 (https://github.com/mem0ai/mem0)
-  Cross-session memory persistence.
-
-- Context7 (https://github.com/upstash/context7)
-  MCP server for live documentation.
-
 ---
 
 cli/test/spdx-2.3.schema.json is the SPDX 2.3 JSON schema, copied unmodified from the SPDX

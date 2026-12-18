@@ -19,8 +19,9 @@ pnpm install --frozen-lockfile
 pnpm run ci
 ```
 
-`pnpm run ci` is the gate CI runs: lint (oxlint with type-aware rules, `cli/.oxlintrc.json`), the format check
-(oxfmt, `cli/.oxfmtrc.json`), the type check (TypeScript 7.1 `tsc`), the tests with coverage (Vitest), the build,
+`pnpm run ci` is the gate CI runs: lint (oxlint with type-aware rules, `cli/.oxlintrc.json`), dead code (knip), the
+format check (oxfmt, `cli/.oxfmtrc.json`), the type check (TypeScript 7.1 `tsc`), the tests with coverage (Vitest),
+the build,
 `scripts/check-skills.sh` (validate, cross-validate against the marketplace, the audit score floor, every skill
 script test) and `scripts/security-scan.sh`. It starts with `pnpm audit`. A pull request is merged only when it passes.
 `pnpm run lint:fix` and `pnpm run format` fix most lint and format findings in place.
@@ -32,7 +33,8 @@ Run the security scan before every commit with the bundled hook: `git config cor
 1. Fork, branch from `master`, keep one concern per pull request.
 2. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example
    `fix(compress): keep the wrapped command's exit code` or `docs(readme): ...`.
-3. A CLI change comes with tests and, when behaviour or flags change, the README and the command's `--help` text.
+3. A CLI or MCP server change comes with tests and, when behaviour, tools or flags change, the README and the
+   command's `--help` text.
 4. Note user-facing changes for the next CHANGELOG.md entry in the pull request description.
 5. AI-assisted contributions are fine; you are responsible for every line, and the checklist below applies in full.
 
@@ -62,7 +64,8 @@ Checklist (the gates enforce the first five):
 - [ ] No licence file or `license:` field of its own: every skill ships under the repository licence
 - [ ] `evals/` has at least two should-fire cases and one should-not-fire case (see `skills/go-dev/evals/`)
 - [ ] Every script has a test (`test_*.py` or `*.test.mjs`) and works on macOS, Linux and Windows where it applies
-- [ ] A new skill has an entry in `.claude-plugin/marketplace.json` whose description matches `SKILL.md`
+- [ ] `metadata` in `SKILL.md` holds its `tags` (subject first: the language for a language skill), `companions` and
+      `conflicts`, and a new skill is named in the README skills table
 - [ ] No secrets, personal paths or machine-specific configuration
 
 ## Writing style

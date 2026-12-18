@@ -10,6 +10,7 @@ const cli = read("../package.json") as {
   version: string;
   mcpName: string;
   engines: { node: string };
+  author: { name: string; email: string; url: string };
 };
 
 /** The npx argument every client config pins: the exact package version, then the subcommand. */
@@ -73,5 +74,20 @@ describe("release versions", () => {
     expect(readme).toContain(`code --add-mcp '${JSON.stringify({ name: "arcana", type: "stdio", ...npxConfig })}'`);
     expect([...readme.matchAll(/--ref (v\S+)/g)].map((m) => m[1])).toEqual([`v${cli.version}`]);
     expect(readme).toContain(`\`${cli.engines.node}\``);
+  });
+
+  // `arcana info` shows author.name for official skills, and the plugin directory and Claude Desktop show
+  // the manifests' author: one name everywhere.
+  it("every manifest names the package.json author", () => {
+    const plugin = read("../../.claude-plugin/plugin.json") as { author: typeof cli.author };
+    const market = read("../../.claude-plugin/marketplace.json") as {
+      owner: { name: string; email: string };
+      plugins: { author: { name: string; url: string } }[];
+    };
+    const mcpb = read("../../mcpb/manifest.json") as { author: typeof cli.author };
+    expect(plugin.author).toEqual(cli.author);
+    expect(mcpb.author).toEqual(cli.author);
+    expect(market.owner).toMatchObject({ name: cli.author.name, email: cli.author.email });
+    expect(market.plugins.map((p) => p.author)).toEqual([{ name: cli.author.name, url: cli.author.url }]);
   });
 });
