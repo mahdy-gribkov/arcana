@@ -23,7 +23,7 @@ export async function searchFlow(allSkills: SkillInfo[], providerName: string): 
     try {
       results = await provider.search(query);
     } catch (err) {
-      s.stop("Search failed");
+      s.fail("Search failed");
       if (err instanceof Error) p.log.error(ui.dim(err.message));
       return;
     }

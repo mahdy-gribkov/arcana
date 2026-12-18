@@ -19,14 +19,14 @@ async function doInstall(skillName: string, providerName: string): Promise<boole
   try {
     const result = await installOneCore(skillName, provider, {});
     if (!result.success) {
-      s.stop(`Failed to install ${skillName}`);
+      s.fail(`Failed to install ${skillName}`);
       if (result.error) p.log.error(ui.dim(result.error));
       return false;
     }
     s.stop(`Installed ${ui.bold(skillName)} (${result.files?.length ?? 0} files)`);
     return true;
   } catch (err) {
-    s.stop(`Failed to install ${skillName}`);
+    s.fail(`Failed to install ${skillName}`);
     if (err instanceof Error) p.log.error(ui.dim(err.message));
     return false;
   }

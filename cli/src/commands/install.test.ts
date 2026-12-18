@@ -22,7 +22,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -107,7 +107,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -175,7 +175,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -262,7 +262,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -342,7 +342,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -410,7 +410,7 @@ describe("installCommand JSON mode", () => {
       log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({

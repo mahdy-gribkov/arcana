@@ -90,7 +90,7 @@ async function installOneInteractive(
     const result = await installOneCore(skillName, provider, { force, noCheck });
 
     if (!result.success) {
-      spin.stop("Blocked.");
+      spin.fail("Blocked");
       if (result.scanBlocked) {
         p.log.error(`Security scan blocked ${ui.bold(skillName)}`);
         p.log.info(ui.dim("Use --force to install anyway (not recommended)."));
@@ -114,7 +114,7 @@ async function installOneInteractive(
 
     p.outro(`Next: ${ui.accent("arcana validate " + skillName)}`);
   } catch (err) {
-    spin.stop(`Failed to install ${skillName}`);
+    spin.fail(`Failed to install ${skillName}`);
     printErrorWithHint(err, true);
     process.exit(1);
   }

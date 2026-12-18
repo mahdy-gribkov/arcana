@@ -55,7 +55,7 @@ describe("lockCommand", () => {
       intro: vi.fn(),
       outro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/fs.js", () => ({

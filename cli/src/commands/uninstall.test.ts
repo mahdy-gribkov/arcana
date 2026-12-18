@@ -33,7 +33,7 @@ describe("uninstallCommand - JSON mode", () => {
       cancel: vi.fn(),
       confirm: vi.fn(),
       isCancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
     vi.doMock("../utils/fs.js", () => ({
@@ -124,7 +124,7 @@ describe("removeSymlinksFor", () => {
       cancel: vi.fn(),
       confirm: vi.fn(),
       isCancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
     vi.doMock("../utils/fs.js", () => ({
@@ -176,7 +176,7 @@ describe("uninstall - declined confirmation", () => {
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
       log: { info: vi.fn(), warn: vi.fn() },
     }));
     vi.doMock("../utils/prompt.js", () => ({ confirm: vi.fn(async () => false) }));

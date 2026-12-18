@@ -17,7 +17,7 @@ describe("verifyCommand", () => {
       intro: vi.fn(),
       cancel: vi.fn(),
       outro: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -145,7 +145,7 @@ describe("verifyCommand", () => {
       intro: vi.fn(),
       cancel: vi.fn(),
       outro: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({
@@ -235,7 +235,7 @@ describe("verifyCommand", () => {
       intro: vi.fn(),
       cancel: vi.fn(),
       outro: vi.fn(),
-      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn() })),
+      spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), message: vi.fn(), fail: vi.fn() })),
     }));
 
     vi.doMock("../utils/ui.js", async (importOriginal) => ({

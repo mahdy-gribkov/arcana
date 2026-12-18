@@ -149,7 +149,7 @@ async function updateAll(providerName: string): Promise<void> {
   try {
     remoteSkills = await provider.list();
   } catch (err) {
-    s.stop("Failed to fetch remote skill list");
+    s.fail("Failed to fetch remote skill list");
     if (err instanceof Error) p.log.error(ui.dim(err.message));
     return;
   }

@@ -23,7 +23,7 @@ async function doBatchInstall(names: string[], providerName: string): Promise<nu
         installed++;
       }
     } catch (err) {
-      s.stop(`Failed: ${name}`);
+      s.fail(`Failed: ${name}`);
       if (err instanceof Error) p.log.error(ui.dim(err.message));
       if (installed + 1 < names.length) s.start(`Installing next...`);
     }
