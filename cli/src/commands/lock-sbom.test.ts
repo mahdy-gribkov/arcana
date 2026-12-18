@@ -14,7 +14,7 @@ const validateSpdx = new Ajv({ allErrors: true }).compile(spdxSchema);
 const SPDX_ID = /^SPDXRef-[A-Za-z0-9.-]+$/;
 const SHA256 = "a".repeat(64);
 
-describe("exportCommand", () => {
+describe("lock --sbom", () => {
   let consoleLogSpy: MockInstance;
 
   beforeEach(() => {
@@ -30,60 +30,11 @@ describe("exportCommand", () => {
     vi.restoreAllMocks();
   });
 
-  it("exports manifest JSON for installed skills", async () => {
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      readSkillMeta: vi.fn((name: string) => {
-        if (name === "skill-a") return { version: "1.0.0", source: "arcana", description: "A skill" };
-        if (name === "skill-b") return { version: "2.0.0", source: "custom", description: "B skill" };
-        return null;
-      }),
-    }));
-    vi.doMock("../utils/integrity.js", () => ({
-      readLockfile: vi.fn(() => []),
-    }));
-    vi.doMock("node:fs", () => ({
-      readdirSync: vi.fn(() => ["skill-a", "skill-b"]),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-
-    const { exportCommand } = await import("./export-cmd.js");
-    exportCommand({});
-
-    const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = parseJson(output);
-    expect(parsed).toHaveProperty("exportedAt");
-    expect(parsed).toHaveProperty("skillCount", 2);
-    expect(parsed.skills).toHaveLength(2);
-    expect(parsed.skills[0].name).toBe("skill-a");
-    expect(parsed.skills[0].version).toBe("1.0.0");
-    expect(parsed.skills[1].name).toBe("skill-b");
-    expect(parsed.skills[1].source).toBe("custom");
-  });
-
-  it("outputs empty message when no skills installed", async () => {
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      readSkillMeta: vi.fn(() => null),
-    }));
-    vi.doMock("../utils/integrity.js", () => ({
-      readLockfile: vi.fn(() => []),
-    }));
-    vi.doMock("node:fs", () => ({
-      readdirSync: vi.fn(() => {
-        throw new Error("ENOENT");
-      }),
-      statSync: vi.fn(),
-    }));
-
-    const { exportCommand } = await import("./export-cmd.js");
-    exportCommand({});
-
-    const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = parseJson(output);
-    expect(parsed).toHaveProperty("skills");
-    expect(parsed.skills).toHaveLength(0);
-    expect(parsed).toHaveProperty("message", "No skills installed");
+  it("an empty install is an SBOM with no packages", async () => {
+    const doc = await runSbom({}, []);
+    expect(validateSpdx(doc), JSON.stringify(validateSpdx.errors, null, 2)).toBe(true);
+    expect(doc.packages).toEqual([]);
+    expect(doc.relationships).toEqual([]);
   });
 
   async function runSbom(
@@ -102,8 +53,8 @@ describe("exportCommand", () => {
       statSync: vi.fn(() => ({ isDirectory: () => true })),
     }));
 
-    const { exportCommand } = await import("./export-cmd.js");
-    exportCommand({ sbom: true });
+    const { lockCommand } = await import("./lock.js");
+    lockCommand({ sbom: true });
     return parseJson(consoleLogSpy.mock.calls[0]?.[0]);
   }
 
@@ -182,34 +133,5 @@ describe("exportCommand", () => {
       packages: [{ name: "my-skill", version: "1.0.0", source: "arcana", hash: SHA256 }],
     };
     expect(validateSpdx(old)).toBe(false);
-  });
-
-  it("defaults to JSON manifest format", async () => {
-    vi.doMock("../utils/fs.js", () => ({
-      getInstallDir: vi.fn(() => "/fake/skills"),
-      readSkillMeta: vi.fn(() => ({
-        version: "1.0.0",
-        source: "arcana",
-        description: "Test",
-      })),
-    }));
-    vi.doMock("../utils/integrity.js", () => ({
-      readLockfile: vi.fn(() => []),
-    }));
-    vi.doMock("node:fs", () => ({
-      readdirSync: vi.fn(() => ["test-skill"]),
-      statSync: vi.fn(() => ({ isDirectory: () => true })),
-    }));
-
-    const { exportCommand } = await import("./export-cmd.js");
-    exportCommand({ json: true });
-
-    const output = consoleLogSpy.mock.calls[0]?.[0] as string;
-    const parsed = parseJson(output);
-    // Default is manifest format with exportedAt, skillCount, skills
-    expect(parsed).toHaveProperty("exportedAt");
-    expect(parsed).toHaveProperty("skillCount", 1);
-    expect(parsed).toHaveProperty("skills");
-    expect(Array.isArray(parsed.skills)).toBe(true);
   });
 });

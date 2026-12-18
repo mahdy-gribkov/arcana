@@ -162,16 +162,6 @@ describe("createCli", () => {
     expect(inconsistent).toEqual([]);
   });
 
-  it("hidden aliases parse but stay out of help", () => {
-    const program = createCli();
-    const exp = program.commands.find((c) => c.name() === "export")!;
-    let out = "";
-    exp.configureOutput({ writeOut: (s) => (out += s) });
-    exp.outputHelp();
-    expect(out).not.toContain("--json");
-    expect(exp.options.some((o) => o.long === "--json" && o.hidden)).toBe(true);
-  });
-
   describe("argv wiring", () => {
     beforeEach(() => verifyCommand.mockClear());
 

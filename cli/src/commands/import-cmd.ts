@@ -6,37 +6,36 @@ import { updateLockEntry } from "../utils/integrity.js";
 import { isRecord, validateSlug } from "../utils/validate.js";
 import { printError, printJson } from "../utils/ui.js";
 
-interface ManifestSkill {
+interface LockedSkill {
   name: string;
   version?: string;
   source?: string;
-  description?: string;
 }
 
-interface Manifest {
-  skills: ManifestSkill[];
-}
-
-function parseManifest(raw: string): Manifest {
+/**
+ * Parse boundary for an Arcana lockfile (`arcana lock` writes ~/.arcana/arcana-lock.json): a JSON array of
+ * `{skill, version, source, ...}`. The 5.x `export` manifest is named in the error, since `export` is gone.
+ */
+function parseLockfile(raw: string): LockedSkill[] {
   const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed) || !Array.isArray(parsed.skills)) {
-    throw new Error("Invalid manifest: expected object with 'skills' array");
+  if (!Array.isArray(parsed)) {
+    const legacy = isRecord(parsed) && Array.isArray(parsed.skills);
+    throw new Error(
+      legacy
+        ? "This is a 5.x export manifest. Run `arcana lock` on that machine and import ~/.arcana/arcana-lock.json"
+        : "Invalid lockfile: expected a JSON array of skill entries",
+    );
   }
-  const skills = (parsed.skills as unknown[]).map((e, i) => {
-    if (!isRecord(e)) {
-      throw new Error(`Invalid manifest entry at index ${i}`);
-    }
-    if (typeof e.name !== "string" || e.name.length === 0) {
-      throw new Error(`Invalid manifest entry at index ${i}: missing name`);
+  return parsed.map((e: unknown, i) => {
+    if (!isRecord(e) || typeof e.skill !== "string" || e.skill.length === 0) {
+      throw new Error(`Invalid lockfile entry at index ${i}: missing skill`);
     }
     return {
-      name: e.name,
+      name: e.skill,
       version: typeof e.version === "string" ? e.version : undefined,
       source: typeof e.source === "string" ? e.source : undefined,
-      description: typeof e.description === "string" ? e.description : undefined,
-    } satisfies ManifestSkill;
+    } satisfies LockedSkill;
   });
-  return { skills };
 }
 
 export async function importCommand(file: string, opts: { json?: boolean; force?: boolean }): Promise<void> {
@@ -44,17 +43,16 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
     if (opts.json) {
       printJson({ error: `File not found: ${file}` });
     } else {
-      printError(`file not found: ${file}`, "arcana export > arcana-skills.json writes a manifest");
+      printError(`file not found: ${file}`, "arcana lock writes ~/.arcana/arcana-lock.json");
     }
     process.exit(1);
   }
 
-  let manifest: Manifest;
+  let entries: LockedSkill[];
   try {
-    const raw = readFileSync(file, "utf-8");
-    manifest = parseManifest(raw);
+    entries = parseLockfile(readFileSync(file, "utf-8"));
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to parse manifest";
+    const msg = err instanceof Error ? err.message : "Failed to parse lockfile";
     if (opts.json) {
       printJson({ error: msg });
     } else {
@@ -63,11 +61,11 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
     process.exit(1);
   }
 
-  if (manifest.skills.length === 0) {
+  if (entries.length === 0) {
     if (opts.json) {
-      printJson({ installed: [], skipped: [], failed: [], message: "No skills in manifest" });
+      printJson({ installed: [], skipped: [], failed: [], message: "No skills in lockfile" });
     } else {
-      console.log("No skills found in manifest.");
+      console.log("No skills found in lockfile.");
     }
     return;
   }
@@ -78,7 +76,7 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
   const failed: string[] = [];
   const errors: Record<string, string> = {};
 
-  for (const entry of manifest.skills) {
+  for (const entry of entries) {
     // Validate skill name
     try {
       validateSlug(entry.name, "skill name");
@@ -114,7 +112,7 @@ export async function importCommand(file: string, opts: { json?: boolean; force?
         version,
         installedAt: new Date().toISOString(),
         source: provider.name,
-        description: remote?.description ?? entry.description,
+        description: remote?.description,
         fileCount: files.length,
         sizeBytes: files.reduce((s, f) => s + f.content.length, 0),
       });

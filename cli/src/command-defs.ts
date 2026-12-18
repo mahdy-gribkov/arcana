@@ -3,8 +3,6 @@ export interface CommandOption {
   description: string;
   /** Parse the value as a whole number in [min, max]; anything else is rejected before the handler runs. */
   int?: { min: number; max: number };
-  /** Accepted but left out of help and completions: an old spelling kept so 5.x scripts keep working. */
-  hidden?: true;
 }
 
 /** Root help sections, in display order. */
@@ -305,9 +303,11 @@ export const COMMANDS: CommandDef[] = [
     group: "Security",
     options: [
       { flags: "--ci", description: "Validate lockfile matches installed skills (CI mode)" },
+      { flags: "--sbom", description: "Print the installed skills as an SPDX 2.3 JSON software bill of materials" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
-    examples: ["arcana lock", "arcana lock --ci", "arcana lock --json"],
+    details: "The lockfile (~/.arcana/arcana-lock.json) is the record of installed skills; `arcana import` reads it.",
+    examples: ["arcana lock", "arcana lock --ci", "arcana lock --sbom > arcana.spdx.json"],
     module: "./commands/lock.js",
     handler: "lockCommand",
   },
@@ -386,28 +386,15 @@ export const COMMANDS: CommandDef[] = [
     handler: "cleanCommand",
   },
 
-  // ── Portability ─────────────────────────────────────────────
-  {
-    command: "export",
-    description: "Export installed skills as a manifest",
-    group: "Setup",
-    options: [
-      { flags: "--sbom", description: "Export as an SPDX 2.3 JSON software bill of materials" },
-      { flags: "-j, --json", description: "Accepted for symmetry; export always writes JSON", hidden: true },
-    ],
-    examples: ["arcana export > arcana-skills.json", "arcana export --sbom > arcana.spdx.json"],
-    module: "./commands/export-cmd.js",
-    handler: "exportCommand",
-  },
   {
     command: "import <file>",
-    description: "Import and install skills from a manifest file",
+    description: "Install the skills listed in an Arcana lockfile",
     group: "Setup",
     options: [
       { flags: "-f, --force", description: "Reinstall even if already installed" },
       { flags: "-j, --json", description: "Output as JSON" },
     ],
-    examples: ["arcana import manifest.json", "arcana import manifest.json --force"],
+    examples: ["arcana import arcana-lock.json", "arcana import ~/.arcana/arcana-lock.json --force"],
     module: "./commands/import-cmd.js",
     handler: "importCommand",
   },
