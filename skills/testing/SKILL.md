@@ -59,7 +59,8 @@ fake. A component is never snapshotted to lift a number.
 2. **Write the behavior test first when fixing a bug.** Build the exact state of the bug, call the real entry, assert the corrected value,
    name the bug in a comment. It must go red on the old code.
 3. **Assert outcomes, not execution.** Replace `toBeTruthy`, `toHaveBeenCalled()` alone and tests with no `expect` (the table in
-   `references/regression-and-golden.md` lists the replacements). Lint rules from `@vitest/eslint-plugin` catch the worst of them.
+   `references/regression-and-golden.md` lists the replacements). The vitest lint rules (oxlint `vitest` plugin, or `@vitest/eslint-plugin`)
+   catch the worst of them.
 4. **Prove it can fail** (the mutation check in `references/regression-and-golden.md`): break the line under test, watch the right test go
    red, undo exactly that edit.
 5. **Run once.** The affected package's suite and coverage once; the integration suite when a database or binding is touched; the e2e

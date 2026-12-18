@@ -81,10 +81,11 @@ it('sends the coupon code once after the user applies it', async () => {
 
 ## Assertions the lint rules accept
 
-`@vitest/eslint-plugin` is worth turning on for test files: `expect-expect` (every test asserts; `assert*` helpers count), `valid-expect`,
-`no-standalone-expect`, `no-conditional-expect` (an `expect` reached only inside `if` or `try` is a test that can silently assert nothing),
-and `no-restricted-matchers` (ban `toBeTruthy` and `toBeFalsy`: assert the value with `toBe`, `toEqual`, `toContain`). `toBeDefined` is
-acceptable only as a guard before further assertions. `!` is fine in tests (`mock.calls[0]![0]`); do not replace it with `?`.
+The vitest lint rules are worth turning on for test files (oxlint `vitest/<rule>` with the `vitest` plugin, or `@vitest/eslint-plugin`):
+`expect-expect` (every test asserts; `assert*` helpers count), `valid-expect`, `no-standalone-expect`, `no-conditional-expect` (an `expect`
+reached only inside `if` or `try` is a test that can silently assert nothing), and `no-restricted-matchers` (ban `toBeTruthy` and
+`toBeFalsy`: assert the value with `toBe`, `toEqual`, `toContain`). `toBeDefined` is acceptable only as a guard before further assertions.
+`!` is fine in tests (`mock.calls[0]![0]`); do not replace it with `?`.
 
 ## Time, randomness and flake
 

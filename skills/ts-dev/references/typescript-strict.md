@@ -21,19 +21,22 @@ against them.
 
 - `tsconfig`: `strict`, `noImplicitReturns`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noImplicitOverride`,
   `noFallthroughCasesInSwitch`, `isolatedModules`, a current ES target, and `moduleResolution: bundler` for bundled apps. Framework apps
-  (Next.js) keep the framework's own tsconfig and layer these flags on. Use the newest TypeScript that typescript-eslint supports: its
-  `typescript` peer range decides (`npm view typescript-eslint peerDependencies`), not npm `latest`. On 2026-12-17 that range is
-  `>=4.8.4 <6.1.0`, so typed linting needs TypeScript 6.0.x while `latest` is 7.0.2; move to 7 when the range admits it.
+  (Next.js) keep the framework's own tsconfig and layer these flags on. Default: TypeScript 7.1 (the native compiler) with oxlint
+  type-aware linting (`oxlint` plus `oxlint-tsgolint`, `options.typeAware: true`), which runs on TypeScript 7. A project that lints with
+  typescript-eslint stays on the newest TypeScript its `typescript` peer range admits (`npm view typescript-eslint peerDependencies`), not
+  npm `latest`: on 2026-12-18 that range is `>=4.8.4 <6.1.0` (https://typescript-eslint.io/users/dependency-versions), and 8.x throws
+  "typescript-eslint does not support TS 7.0" when loaded with 7, so it keeps TypeScript 6.0.x until the range admits 7.
   `@total-typescript/ts-reset` is
   optional; it makes `JSON.parse` and `.json()` return `unknown`, not `any`.
 - TypeScript 6 changed defaults (`strict` on, `types: []`, `module: esnext`) and deprecated `moduleResolution: node10`, `baseUrl` as a
   lookup root, `target: es5` and `--outFile`; TypeScript 7, the native compiler, drops them. Write `strict` and `types` explicitly so
   the config means the same on every version, and replace `baseUrl` path tricks with `paths` or package `imports`.
-- ESLint: typescript-eslint `strictTypeChecked` plus `stylisticTypeChecked` (the typed presets). Rules worth keeping as errors in
-  non-test source: `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment`, `no-unsafe-type-assertion`,
-  `no-unsafe-assignment/member-access/call/return/argument`, `no-unnecessary-condition`, `explicit-module-boundary-types`,
-  `consistent-type-definitions: interface`, `prefer-nullish-coalescing`, `no-unnecessary-boolean-literal-compare`, `no-floating-promises`,
-  `only-throw-error`, `eqeqeq`, `no-console`, and an unused-imports rule. Test files may relax `!` (`mock.calls[0]![0]`) and `console`.
+- Lint: oxlint with `typeAware` on, or typescript-eslint `strictTypeChecked` plus `stylisticTypeChecked` (the typed presets). oxlint
+  carries every rule below under the same name (`typescript/<rule>`, `eslint/<rule>`; its `no-unused-vars` also reports unused imports).
+  Rules worth keeping as errors in non-test source: `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment`,
+  `no-unsafe-type-assertion`, `no-unsafe-assignment/member-access/call/return/argument`, `no-unnecessary-condition`,
+  `explicit-module-boundary-types`, `consistent-type-definitions: interface`, `prefer-nullish-coalescing`,
+  `no-unnecessary-boolean-literal-compare`, `no-floating-promises`, `only-throw-error`, `eqeqeq`, `no-console`, and an unused-imports rule. Test files may relax `!` (`mock.calls[0]![0]`) and `console`.
 - `exactOptionalPropertyTypes` means an optional property cannot be assigned `undefined`. Build the object conditionally
   (`...(value === undefined ? {} : { value })`) instead of passing `undefined`.
 - `noUncheckedIndexedAccess` means `array[i]` and `record[key]` are `T | undefined`. Narrow with an early return, `at()`, or a guard; do not
@@ -54,8 +57,8 @@ against them.
 | `a \|\| b` for a nullable left side | `a ?? b` (`||` also swallows `0`, `''`, `false`) |
 | `if (x === true)` on a boolean | `if (x)` |
 
-A real external boundary that needs a runtime-guarded cast is the one documented place for `eslint-disable-next-line <rule> -- <reason>`;
-every other use is a type that is wrong at its source, and the fix is at the source.
+A real external boundary that needs a runtime-guarded cast is the one documented place for `oxlint-disable-next-line <rule> -- <reason>` (or
+`eslint-disable-next-line`); every other use is a type that is wrong at its source, and the fix is at the source.
 
 `satisfies` keeps the narrow type and checks the shape. With `as const`, it freezes a config and still validates it:
 

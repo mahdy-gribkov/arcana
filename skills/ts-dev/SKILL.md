@@ -1,7 +1,7 @@
 ---
 name: ts-dev
-description: Writes and reviews TypeScript and React code against one senior checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked "is this idiomatic TypeScript" or "review my code", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a Next.js page, route or Server Action (nextjs-16), an API or a migration (api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).
-allowed-tools: Read, Glob, Grep, Bash(pnpm exec tsc *), Bash(pnpm exec eslint *), Bash(pnpm exec knip *), Bash(npx --no -- tsc *), Bash(npx --no -- eslint *), Bash(npx --no -- knip *)
+description: Writes and reviews TypeScript and React code against one senior checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked "is this idiomatic TypeScript" or "review my code", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc, oxlint or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a Next.js page, route or Server Action (nextjs-16), an API or a migration (api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).
+allowed-tools: Read, Glob, Grep, Bash(pnpm exec tsc *), Bash(pnpm exec oxlint *), Bash(pnpm exec eslint *), Bash(pnpm exec knip *), Bash(npx --no -- tsc *), Bash(npx --no -- oxlint *), Bash(npx --no -- eslint *), Bash(npx --no -- knip *)
 ---
 
 # TypeScript development and review
@@ -12,7 +12,9 @@ here covers only what a tool cannot decide.
 
 ## Baseline conventions
 
-- Strict compiler settings and typescript-eslint `strictTypeChecked` plus `stylisticTypeChecked` (details in `references/typescript-strict.md`).
+- Strict compiler settings and type-aware lint: TypeScript 7.1 with oxlint type-aware (`oxlint-tsgolint`) by default; a project on
+  typescript-eslint keeps `strictTypeChecked` plus `stylisticTypeChecked` and TypeScript below 6.1 (details in
+  `references/typescript-strict.md`).
 - Names say what a thing is or does, in domain words. Not the vendor (`postToSlackWebhook` for "notify the on-call team"), not an empty label (Manager, Helper, Util,
   Service, Data, Info). One concept, one name across code, database, screens and docs.
 - Reuse before writing: look in the shared modules and read the two nearest siblings first. A second copy of logic is extracted into one
@@ -25,8 +27,8 @@ here covers only what a tool cannot decide.
 1. **Know the target.** Read the touched package's README, `tsconfig` and the lint config. Grep the shared modules and read the two
    nearest siblings of the code under review.
 2. **Run the mechanical gates before judging anything.** The project's type-check and lint scripts (or `pnpm exec tsc --noEmit` and
-   `pnpm exec eslint .`; with npm, `npx --no -- tsc --noEmit`, where `--no` stops npx from downloading a package the project does not
-   have), plus any dead-code check such as knip. Report one line per gate: PASS, FAIL, or MISS (not run, with the reason).
+   `pnpm exec oxlint` or `pnpm exec eslint .`; with npm, `npx --no -- tsc --noEmit`, where `--no` stops npx from downloading a package the
+   project does not have), plus any dead-code check such as knip. Report one line per gate: PASS, FAIL, or MISS (not run, with the reason).
    Everything a tool reports is settled by the tool; never restate it as a finding. Do not call a change clean on a partial run.
 3. **Review the judgment items** in `references/review-checklist.md`.
 4. **Write the findings** in the format of `references/review-output.md` (location, impact, change with an effort estimate, basis).
@@ -43,8 +45,8 @@ here covers only what a tool cannot decide.
 
 ## Rules that bite
 
-- Fix the code, never the check. An escape is `eslint-disable-next-line <rule> -- <reason>`; a disable without a rule name and a reason is
-  a finding. A check that only repeats the compiler is wrong and is removed with proof, not bent around.
+- Fix the code, never the check. An escape is `oxlint-disable-next-line <rule> -- <reason>` (or the `eslint-` form); a disable without a
+  rule name and a reason is a finding. A check that only repeats the compiler is wrong and is removed with proof, not bent around.
 - A value a caller can forget (env, config, id, limit, timeout, locale, tenant) has no default. It is required, and a missing value fails at
   the boundary.
 
