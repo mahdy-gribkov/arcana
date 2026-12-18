@@ -1,6 +1,6 @@
 ---
 name: python-best-practices
-description: "Writes, reviews and scaffolds modern Python (3.14 and newer): strict type hints with PEP 695 generics, uv projects with pyproject.toml and a src layout, ruff lint and format, mypy or pyright in strict mode, dataclasses versus Pydantic v2, asyncio with TaskGroup and timeouts, and pytest with fixtures and parametrize. Use when writing or reviewing a .py file, starting a Python project or package, choosing between a dataclass and a Pydantic model, configuring ruff, mypy, pyright or pytest, or fixing blocking calls in async code. Not for Python Dockerfiles (docker-kubernetes), CI workflows (ci-cd-pipelines), SQLAlchemy schema design (database-design) or other languages."
+description: "Writes, reviews and scaffolds Python 3.14 and newer: strict type hints with PEP 695 generics, uv projects with pyproject.toml and a src layout, ruff lint and format, mypy or pyright in strict mode, dataclasses versus Pydantic v2, asyncio with TaskGroup and timeouts, and pytest with fixtures and parametrize. Use when writing or reviewing a .py file, starting a Python project or package, choosing between a dataclass and a Pydantic model, configuring ruff, mypy, pyright or pytest, or fixing blocking calls in async code. Not for Python Dockerfiles (docker-kubernetes), CI workflows (ci-cd-pipelines), SQLAlchemy schema design (database-design) or other languages."
 ---
 
 # Modern Python

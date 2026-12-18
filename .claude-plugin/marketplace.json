@@ -334,7 +334,7 @@
     {
       "name": "python-best-practices",
       "source": "./skills/python-best-practices",
-      "description": "Writes, reviews and scaffolds modern Python (3.14 and newer): strict type hints with PEP 695 generics, uv projects with pyproject.toml and a src layout, ruff lint and format, mypy or pyright in strict mode, dataclasses versus Pydantic v2, asyncio with TaskGroup and timeouts, and pytest with fixtures and parametrize. Use when writing or reviewing a .py file, starting a Python project or package, choosing between a dataclass and a Pydantic model, configuring ruff, mypy, pyright or pytest, or fixing blocking calls in async code. Not for Python Dockerfiles (docker-kubernetes), CI workflows (ci-cd-pipelines), SQLAlchemy schema design (database-design) or other languages.",
+      "description": "Writes, reviews and scaffolds Python 3.14 and newer: strict type hints with PEP 695 generics, uv projects with pyproject.toml and a src layout, ruff lint and format, mypy or pyright in strict mode, dataclasses versus Pydantic v2, asyncio with TaskGroup and timeouts, and pytest with fixtures and parametrize. Use when writing or reviewing a .py file, starting a Python project or package, choosing between a dataclass and a Pydantic model, configuring ruff, mypy, pyright or pytest, or fixing blocking calls in async code. Not for Python Dockerfiles (docker-kubernetes), CI workflows (ci-cd-pipelines), SQLAlchemy schema design (database-design) or other languages.",
       "version": "5.2.0",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",
@@ -458,7 +458,7 @@
     {
       "name": "ts-dev",
       "source": "./skills/ts-dev",
-      "description": "Writes and reviews TypeScript and React code against one senior checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked \"is this idiomatic TypeScript\" or \"review my code\", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc, oxlint or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a Next.js page, route or Server Action (nextjs-16), an API or a migration (api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).",
+      "description": "Writes and reviews TypeScript and React code against one review checklist (outcome, what becomes dead, reuse, names, types parsed once, one error model, boundaries, required config values, comments) and one findings format. Use when reviewing a TypeScript or TSX diff or a PR, asked \"is this idiomatic TypeScript\" or \"review my code\", designing a type, an error shape or a function signature, replacing any, a non-null assertion or a type cast, fixing a tsc, oxlint or typescript-eslint complaint, or deciding whether to extract a helper or add a layer. Not for building a Next.js page, route or Server Action (nextjs-16), an API or a migration (api-design, database-design), writing tests (testing), Go (go-dev) or design notes (design-doc).",
       "version": "5.2.0",
       "author": {
         "name": "Mahdy Lorens Gribkov (SporeSec)",

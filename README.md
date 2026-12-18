@@ -49,7 +49,7 @@ Then, in a project:
 ```bash
 arcana init          # detect the project, ask which agents to set up, write their config files
 arcana install go-dev testing security-review
-arcana curate        # write .arcana/active.md in this project: the skills that fit it and your token budget
+arcana curate        # write .arcana/active.md: the skills that fit this project and your token budget
 ```
 
 The CLI installs skills to `~/.agents/skills/`. The `CLAUDE.md` and `AGENTS.md` that `arcana init` writes tell Claude
