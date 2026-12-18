@@ -109,8 +109,8 @@ describe("scoreSkill", () => {
 
     const result = scoreSkill(skill, context, [], [skill]);
 
-    // 4 tags * 20 = 80, capped at 60
-    expect(result.score).toBe(60);
+    // 4 tags * 20 = 80, capped at 60, plus 10 because "go" is the project's language
+    expect(result.score).toBe(70);
   });
 
   it("gives no tag score when skill has no tags", () => {
@@ -469,8 +469,8 @@ describe("scoreSkill", () => {
 
     const result = scoreSkill(candidate, context, context.installedSkills, [installed, candidate]);
 
-    // 2 tags * 20 = 40 (tag) + 15 (companion) + 10 (preference "strict") = 65
-    expect(result.score).toBe(65);
+    // 2 tags * 20 = 40 (tag) + 10 (project language) + 15 (companion) + 10 (preference "strict") = 75
+    expect(result.score).toBe(75);
     expect(result.verdict).toBe("recommended");
   });
 });
@@ -519,7 +519,7 @@ describe("rankSkills", () => {
 
     const ranked = rankSkills(skills, context, []);
 
-    expect(ranked[0]).toMatchObject({ skill: "go-dev", verdict: "recommended", score: 40 });
+    expect(ranked[0]).toMatchObject({ skill: "go-dev", verdict: "recommended", score: 50 });
     expect(ranked[1]).toMatchObject({ skill: "ruby", verdict: "skip", score: 0 });
   });
 
@@ -527,6 +527,19 @@ describe("rankSkills", () => {
     const context = makeContext();
     const ranked = rankSkills([], context);
     expect(ranked).toEqual([]);
+  });
+
+  it("ranks the project's language skill above an infra skill that matches one tag too", () => {
+    const skills = [
+      makeSkill({ name: "docker-kubernetes", tags: ["docker", "kubernetes", "devops"] }),
+      makeSkill({ name: "go-dev", tags: ["go", "golang-lint"] }),
+    ];
+    const ranked = rankSkills(skills, makeContext({ tags: ["go", "docker"] }));
+    expect(ranked.map((r) => [r.skill, r.score])).toEqual([
+      ["go-dev", 30],
+      ["docker-kubernetes", 20],
+    ]);
+    expect(ranked[0]!.reasons).toContain("Project language: go");
   });
 
   it("handles single skill", () => {
@@ -537,7 +550,7 @@ describe("rankSkills", () => {
 
     expect(ranked).toHaveLength(1);
     expect(ranked[0]!.skill).toBe("only-one");
-    expect(ranked[0]!.score).toBe(20);
+    expect(ranked[0]!.score).toBe(30);
   });
 });
 
@@ -565,7 +578,7 @@ describe("fillBudget", () => {
     expect(fill.skipped).toEqual([
       { name: "zzz", reason: "Not found" },
       { name: "b", reason: "Conflicts with selected a" },
-      { name: "d", reason: "Over budget (+500 tokens)" },
+      { name: "d", reason: "Over budget by 100 tokens (needs 500)" },
       { name: "e", reason: "Content unreadable" },
       { name: "f", reason: "Not relevant to this project (score 5)" },
     ]);
@@ -576,7 +589,7 @@ describe("fillBudget", () => {
     const fill = fillBudget([], candidates, 1000, { forced: ["big", "gone"], missingReason: "Not installed" });
     expect(fill.selected).toEqual([]);
     expect(fill.skipped).toEqual([
-      { name: "big", reason: "Force-included but exceeds budget (5000 tokens)" },
+      { name: "big", reason: "Force-included but exceeds budget by 4000 tokens (needs 5000)" },
       { name: "gone", reason: "Not installed" },
     ]);
   });

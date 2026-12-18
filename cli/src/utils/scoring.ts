@@ -45,13 +45,18 @@ export function scoreSkill(
     }
   }
 
-  // Tag match (+20 per tag, max +60)
+  // Tag match (+20 per tag, max +60), and +10 when a matching tag is the project's own language, so a
+  // language skill outranks an infra skill that matches one tag too (go-dev over docker-kubernetes in a Go repo).
   if (skill.tags && skill.tags.length > 0) {
     const matchingTags = skill.tags.filter((t) => context.tags.includes(t));
     if (matchingTags.length > 0) {
       const tagScore = Math.min(matchingTags.length * 20, 60);
       score += tagScore;
       reasons.push(`Tags: ${matchingTags.join(", ")}`);
+    }
+    if (matchingTags.includes(context.lang)) {
+      score += 10;
+      reasons.push(`Project language: ${context.lang}`);
     }
   }
 
@@ -159,7 +164,8 @@ export function fillBudget(
       continue;
     }
     if (totalTokens + candidate.tokens > budgetTokens) {
-      skipped.push({ name, reason: `Force-included but exceeds budget (${candidate.tokens} tokens)` });
+      const over = totalTokens + candidate.tokens - budgetTokens;
+      skipped.push({ name, reason: `Force-included but exceeds budget by ${over} tokens (needs ${candidate.tokens})` });
       continue;
     }
     totalTokens += candidate.tokens;
@@ -185,7 +191,8 @@ export function fillBudget(
       continue;
     }
     if (totalTokens + candidate.tokens > budgetTokens) {
-      skipped.push({ name: verdict.skill, reason: `Over budget (+${candidate.tokens} tokens)` });
+      const over = totalTokens + candidate.tokens - budgetTokens;
+      skipped.push({ name: verdict.skill, reason: `Over budget by ${over} tokens (needs ${candidate.tokens})` });
       continue;
     }
     totalTokens += candidate.tokens;

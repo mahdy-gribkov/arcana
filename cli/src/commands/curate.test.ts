@@ -181,7 +181,7 @@ describe("curateForContext", () => {
 
     const result = curateForContext("/project", {});
     expect(result.selected.map((s) => s.name)).toEqual(["ts-dev", "testing"]);
-    expect(result.selected[0]!.reasons).toEqual(["Tags: typescript, react"]);
+    expect(result.selected[0]!.reasons).toEqual(["Tags: typescript, react", "Project language: typescript"]);
   });
 
   it("without saved tags, ranks by project tags named in the SKILL.md description", () => {

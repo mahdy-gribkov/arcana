@@ -46,7 +46,7 @@ describe("recommendSkills", () => {
   it("stays inside the budget and is deterministic", () => {
     const first = recommendSkills(catalog, input);
     expect(first.totalTokens).toBeLessThanOrEqual(15000);
-    expect(first.selected.map((s) => s.name)).toEqual(["docker-kubernetes", "go-dev"]);
+    expect(first.selected.map((s) => s.name)).toEqual(["go-dev", "docker-kubernetes"]);
     const tight = recommendSkills(catalog, { ...input, budgetTokens: 6000 });
     expect(tight.totalTokens).toBeLessThanOrEqual(6000);
     expect(tight.skipped.find((s) => s.name === "go-dev")?.reason).toMatch(/^Over budget/);
