@@ -5,13 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeSkill } from "../testing/skill-fixture.js";
-import {
-  SKILL_FILE_MAX_BYTES,
-  loadCatalog,
-  readSkillFile,
-  type Catalog,
-  type SkillFileRead,
-} from "./catalog.js";
+import { SKILL_FILE_MAX_BYTES, loadCatalog, readSkillFile, type Catalog, type SkillFileRead } from "./catalog.js";
 
 /** The refusal message, or "" when the read succeeded. */
 const refusal = (read: SkillFileRead): string => (read.ok ? "" : read.error);
