@@ -259,7 +259,7 @@ describe("integrity", () => {
       });
       mockFs.existsSync.mockReturnValue(true);
       mockFs.readdirSync.mockReturnValue(["SKILL.md"]);
-      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false });
+      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
 
       const { verifySkillIntegrity } = await import("./integrity.js");
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("ok");
@@ -284,7 +284,7 @@ describe("integrity", () => {
       });
       mockFs.existsSync.mockReturnValue(true);
       mockFs.readdirSync.mockReturnValue(["SKILL.md"]);
-      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false });
+      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
 
       const { verifySkillIntegrity } = await import("./integrity.js");
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("modified");

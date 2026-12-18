@@ -14,6 +14,8 @@ export const CONTEXT_WINDOW_TOKENS = 200_000;
 export const INDEX_FILENAME = "_index.md";
 export const LOADED_FILENAME = "_loaded.md";
 export const ACTIVE_FILENAME = "_active.md";
+/** Install metadata Arcana writes into each skill folder; not skill content, so never hashed. */
+export const SKILL_META_FILENAME = ".arcana-meta.json";
 
 // Context curation budget
 export const CONTEXT_BUDGET_PCT = 30; // Max % of model context for skills

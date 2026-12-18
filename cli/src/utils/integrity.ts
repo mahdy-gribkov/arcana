@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { atomicWriteSync } from "./atomic.js";
 import { arcanaPath, ensureArcanaDir } from "./paths.js";
+import { SKILL_META_FILENAME } from "../constants.js";
 
 export interface LockEntry {
   skill: string;
@@ -14,6 +15,35 @@ export interface LockEntry {
 
 export function computeHash(content: string): string {
   return createHash("sha256").update(content).digest("hex");
+}
+
+/**
+ * The one skill content hash: files sorted by path (as install has always sorted them), contents
+ * concatenated, SHA-256. Install, lock and verify all hash through here so their results agree.
+ */
+export function hashSkillFiles(files: Array<{ path: string; content: string }>): string {
+  const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
+  return computeHash(sorted.map((f) => f.content).join(""));
+}
+
+/** Every regular file under skillDir except Arcana's own install metadata, with "/" paths. */
+export function readSkillFiles(skillDir: string): Array<{ path: string; content: string }> {
+  const files: Array<{ path: string; content: string }> = [];
+  const queue = [skillDir];
+  while (queue.length > 0) {
+    const dir = queue.pop()!;
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      const stat = lstatSync(full);
+      if (stat.isDirectory()) queue.push(full);
+      else if (stat.isFile()) {
+        const relPath = full.slice(skillDir.length + 1).replace(/\\/g, "/");
+        if (relPath === SKILL_META_FILENAME) continue;
+        files.push({ path: relPath, content: readFileSync(full, "utf-8") });
+      }
+    }
+  }
+  return files;
 }
 
 export function getLockfilePath(): string {
@@ -43,9 +73,7 @@ export function updateLockEntry(
   source: string,
   files: Array<{ path: string; content: string }>,
 ): void {
-  const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
-  const concatenated = sorted.map((f) => f.content).join("");
-  const hash = computeHash(concatenated);
+  const hash = hashSkillFiles(files);
 
   const entries = readLockfile();
   const idx = entries.findIndex((e) => e.skill === skill);
@@ -72,21 +100,6 @@ export function removeLockEntry(skill: string): void {
   writeLockfile(filtered);
 }
 
-function readDirRecursive(dir: string): string[] {
-  const results: string[] = [];
-  const items = readdirSync(dir);
-  for (const item of items) {
-    const fullPath = join(dir, item);
-    const stat = lstatSync(fullPath);
-    if (stat.isDirectory()) {
-      results.push(...readDirRecursive(fullPath));
-    } else {
-      results.push(fullPath);
-    }
-  }
-  return results;
-}
-
 export function verifySkillIntegrity(skillName: string, installDir: string): "ok" | "modified" | "missing" {
   const entries = readLockfile();
   const entry = entries.find((e) => e.skill === skillName);
@@ -95,10 +108,5 @@ export function verifySkillIntegrity(skillName: string, installDir: string): "ok
   const skillDir = join(installDir, skillName);
   if (!existsSync(skillDir)) return "modified";
 
-  const filePaths = readDirRecursive(skillDir);
-  const relativePaths = filePaths.map((fp) => fp.slice(skillDir.length + 1)).sort();
-  const concatenated = relativePaths.map((rel) => readFileSync(join(skillDir, rel), "utf-8")).join("");
-  const hash = computeHash(concatenated);
-
-  return hash === entry.hash ? "ok" : "modified";
+  return hashSkillFiles(readSkillFiles(skillDir)) === entry.hash ? "ok" : "modified";
 }

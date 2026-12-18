@@ -14,6 +14,7 @@ import type { SkillFile, SkillMeta } from "../types.js";
 import { loadConfig } from "../utils/config.js";
 import { atomicWriteSync } from "./atomic.js";
 import { claudePath } from "./paths.js";
+import { SKILL_META_FILENAME } from "../constants.js";
 
 export function getInstallDir(): string {
   return loadConfig().installDir;
@@ -109,10 +110,8 @@ export function isSkillInstalled(skillName: string): boolean {
   return existsSync(join(getSkillDir(skillName), "SKILL.md"));
 }
 
-const META_FILE = ".arcana-meta.json";
-
 export function readSkillMeta(skillName: string): SkillMeta | null {
-  const metaPath = join(getSkillDir(skillName), META_FILE);
+  const metaPath = join(getSkillDir(skillName), SKILL_META_FILENAME);
   if (!existsSync(metaPath)) return null;
   try {
     return JSON.parse(readFileSync(metaPath, "utf-8")) as SkillMeta;
@@ -124,7 +123,7 @@ export function readSkillMeta(skillName: string): SkillMeta | null {
 export function writeSkillMeta(skillName: string, meta: SkillMeta): void {
   const skillDir = getSkillDir(skillName);
   mkdirSync(skillDir, { recursive: true });
-  atomicWriteSync(join(skillDir, META_FILE), JSON.stringify(meta, null, 2) + "\n", 0o644);
+  atomicWriteSync(join(skillDir, SKILL_META_FILENAME), JSON.stringify(meta, null, 2) + "\n", 0o644);
 }
 
 export interface SymlinkInfo {
