@@ -165,6 +165,10 @@ jobs:
         run: pnpm run lint
         working-directory: cli
 
+      - name: Dead code check
+        run: pnpm run knip
+        working-directory: cli
+
       - name: Format check
         run: pnpm run format:check
         working-directory: cli

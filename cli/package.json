@@ -14,12 +14,13 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint --deny-warnings src/ vitest.config.ts",
+    "knip": "knip",
     "lint:fix": "oxlint --fix src/ vitest.config.ts",
     "format:check": "oxfmt --check \"src/**/*.ts\" vitest.config.ts",
     "format": "oxfmt \"src/**/*.ts\" vitest.config.ts",
     "prepack": "node -e \"for (const f of ['README.md', 'LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../' + f, f)\"",
     "prepublishOnly": "pnpm run build",
-    "ci": "pnpm audit && pnpm run lint && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
+    "ci": "pnpm audit && pnpm run lint && pnpm run knip && pnpm run format:check && pnpm run build:check && vitest run --coverage && pnpm run build && bash ../scripts/check-skills.sh && bash ../scripts/security-scan.sh"
   },
   "keywords": [
     "sporesec",
@@ -80,6 +81,7 @@
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
+    "knip": "6.56.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.1.2000",
