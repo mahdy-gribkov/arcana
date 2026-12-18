@@ -1,4 +1,5 @@
 import { registerRule } from "../engine.js";
+import { compressJest, compressVitest, isJestOutput, isVitestOutput } from "./test-runner.js";
 
 registerRule({
   name: "npm-install",
@@ -49,6 +50,9 @@ registerRule({
     // Compact test runner output: keep failures and summary
     const hasSummary = lines.some((l) => /Tests?\s+\d+/.test(l) || /\d+ (passed|failed|skipped)/.test(l));
     if (!hasSummary) return lines;
+    // `npm test` usually runs vitest or jest: their rules keep the full failure report.
+    if (isVitestOutput(lines)) return compressVitest(lines);
+    if (isJestOutput(lines)) return compressJest(lines);
 
     const result: string[] = [];
     const failures: string[] = [];

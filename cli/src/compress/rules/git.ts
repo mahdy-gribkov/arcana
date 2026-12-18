@@ -1,5 +1,14 @@
 import { registerRule } from "../engine.js";
 
+/** Files named per git-status section before the rest is counted: enough to act on, bounded for huge trees. */
+const STATUS_FILES_SHOWN = 30;
+
+function listFiles(files: string[]): string {
+  const shown = files.slice(0, STATUS_FILES_SHOWN).join(", ");
+  const rest = files.length - STATUS_FILES_SHOWN;
+  return rest > 0 ? `${shown} +${rest} more` : shown;
+}
+
 registerRule({
   name: "git-status",
   tools: ["git"],
@@ -36,18 +45,9 @@ registerRule({
     }
 
     if (branch) result.push(`branch: ${branch}`);
-    if (staged.length > 0)
-      result.push(
-        `staged (${staged.length}): ${staged.slice(0, 5).join(", ")}${staged.length > 5 ? ` +${staged.length - 5}` : ""}`,
-      );
-    if (unstaged.length > 0)
-      result.push(
-        `modified (${unstaged.length}): ${unstaged.slice(0, 5).join(", ")}${unstaged.length > 5 ? ` +${unstaged.length - 5}` : ""}`,
-      );
-    if (untracked.length > 0)
-      result.push(
-        `untracked (${untracked.length}): ${untracked.slice(0, 3).join(", ")}${untracked.length > 3 ? ` +${untracked.length - 3}` : ""}`,
-      );
+    if (staged.length > 0) result.push(`staged (${staged.length}): ${listFiles(staged)}`);
+    if (unstaged.length > 0) result.push(`modified (${unstaged.length}): ${listFiles(unstaged)}`);
+    if (untracked.length > 0) result.push(`untracked (${untracked.length}): ${listFiles(untracked)}`);
     if (result.length === 0) result.push("clean");
 
     return result.length > 0 ? result : lines;
