@@ -279,7 +279,7 @@ export const COMMANDS: CommandDef[] = [
     handler: "scanCommand",
   },
   {
-    command: "verify [skill]",
+    command: "verify [skills...]",
     description: "Verify installed skill integrity against lockfile",
     group: "SECURITY",
     options: [

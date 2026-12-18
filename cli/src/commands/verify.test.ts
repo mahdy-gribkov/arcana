@@ -324,4 +324,14 @@ describe("verifyCommand", () => {
     expect(output.results[0]).toEqual({ skill: "skill-a", status: "ok" });
     expect(output.summary).toMatchObject({ total: 1, ok: 1, modified: 0, missing: 0 });
   });
+  it("JSON mode rejects a skill that is not installed instead of reporting it", async () => {
+    setupMocks({ isSkillInstalled: () => false });
+    const { verifyCommand } = await import("./verify.js");
+
+    await expect(verifyCommand(["nope"], { json: true })).rejects.toThrow("process.exit");
+
+    const output = JSON.parse(consoleLogSpy.mock.calls[0]![0] as string);
+    expect(output).toEqual({ error: "Skill nope is not installed." });
+    expect(processExitSpy).toHaveBeenCalledWith(1);
+  });
 });
