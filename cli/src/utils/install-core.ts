@@ -21,13 +21,6 @@ export interface InstallOneResult {
   alreadyInstalled?: boolean;
 }
 
-export interface InstallBatchResult {
-  installed: string[];
-  skipped: string[];
-  failed: string[];
-  failedErrors: Record<string, string>;
-}
-
 /** Scan fetched files for security threats. Returns true if install should proceed. */
 export function preInstallScan(
   _skillName: string,

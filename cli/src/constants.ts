@@ -32,7 +32,7 @@ export const MODEL_CONTEXTS: Record<string, number> = {
 };
 
 // Official skill repository: the one home for its location (provider, default config, help text).
-export const OFFICIAL_REPO = { owner: "mahdy-gribkov", name: "arcana" } as const;
+const OFFICIAL_REPO = { owner: "mahdy-gribkov", name: "arcana" } as const;
 export const OFFICIAL_REPO_SLUG = `${OFFICIAL_REPO.owner}/${OFFICIAL_REPO.name}`;
 /** Where the help footer invites a talk with SporeSec, the maker of Arcana. */
 export const SPORESEC_TALK_URL = "https://sporesec.com/en/book";

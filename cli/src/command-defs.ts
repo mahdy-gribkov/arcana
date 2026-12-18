@@ -1,4 +1,4 @@
-export interface CommandOption {
+interface CommandOption {
   flags: string;
   description: string;
   /** Parse the value as a whole number in [min, max]; anything else is rejected before the handler runs. */
@@ -7,7 +7,7 @@ export interface CommandOption {
 
 /** Root help sections, in display order. */
 export const COMMAND_GROUPS = ["Getting started", "Skills", "Context", "Security", "Authoring", "Setup"] as const;
-export type CommandGroup = (typeof COMMAND_GROUPS)[number];
+type CommandGroup = (typeof COMMAND_GROUPS)[number];
 
 export interface CommandDef {
   /** Commander command string, e.g. "install [skills...]" or "info <skill>" */

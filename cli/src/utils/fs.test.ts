@@ -8,7 +8,6 @@ import {
   readFileSync,
   symlinkSync,
   readdirSync,
-  utimesSync,
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -30,8 +29,6 @@ const {
   getDirSize,
   getSkillDir,
   getInstallDir,
-  listFilesByAge,
-  isOrphanedProject,
   listSymlinks,
 } = await import("./fs.js");
 
@@ -374,150 +371,6 @@ describe("getDirSize", () => {
     const size = getDirSize(testDir);
     // Should only count real.txt (100 bytes), not the symlink target
     expect(size).toBe(100);
-  });
-});
-
-// ──────────────────────────────────────────
-// listFilesByAge
-// ──────────────────────────────────────────
-
-describe("listFilesByAge", () => {
-  it("returns empty array for non-existent directory", () => {
-    const result = listFilesByAge("/non/existent/path", ".txt", 1);
-    expect(result).toEqual([]);
-  });
-
-  it("returns empty array when no files match the age threshold", () => {
-    const base = makeTempBase();
-    const dir = join(base, "young-files");
-    mkdirSync(dir, { recursive: true });
-
-    // Just-created files are 0 days old, threshold is 30 days
-    writeFileSync(join(dir, "new.txt"), "fresh", "utf-8");
-
-    const result = listFilesByAge(dir, ".txt", 30);
-    expect(result).toEqual([]);
-  });
-
-  it("returns old files matching the extension", () => {
-    const base = makeTempBase();
-    const dir = join(base, "old-files");
-    mkdirSync(dir, { recursive: true });
-
-    const filePath = join(dir, "old.log");
-    writeFileSync(filePath, "a".repeat(2048), "utf-8");
-
-    // Set mtime to 60 days ago
-    const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
-    utimesSync(filePath, sixtyDaysAgo, sixtyDaysAgo);
-
-    const result = listFilesByAge(dir, ".log", 30);
-    expect(result).toHaveLength(1);
-    expect(result[0]!.path).toBe(filePath);
-    expect(result[0]!.daysOld).toBeGreaterThanOrEqual(59);
-    expect(result[0]!.sizeMB).toBeCloseTo(2048 / (1024 * 1024), 4);
-  });
-
-  it("filters by extension", () => {
-    const base = makeTempBase();
-    const dir = join(base, "ext-filter");
-    mkdirSync(dir, { recursive: true });
-
-    const txtPath = join(dir, "file.txt");
-    const logPath = join(dir, "file.log");
-
-    writeFileSync(txtPath, "text", "utf-8");
-    writeFileSync(logPath, "log", "utf-8");
-
-    const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
-    utimesSync(txtPath, oldDate, oldDate);
-    utimesSync(logPath, oldDate, oldDate);
-
-    const result = listFilesByAge(dir, ".txt", 1);
-    expect(result).toHaveLength(1);
-    expect(result[0]!.path).toBe(txtPath);
-  });
-
-  it("recurses into subdirectories", () => {
-    const base = makeTempBase();
-    const dir = join(base, "recurse-test");
-    mkdirSync(join(dir, "sub"), { recursive: true });
-
-    const f1 = join(dir, "root.txt");
-    const f2 = join(dir, "sub", "nested.txt");
-
-    writeFileSync(f1, "root", "utf-8");
-    writeFileSync(f2, "nested", "utf-8");
-
-    const oldDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-    utimesSync(f1, oldDate, oldDate);
-    utimesSync(f2, oldDate, oldDate);
-
-    const result = listFilesByAge(dir, ".txt", 1);
-    expect(result).toHaveLength(2);
-  });
-
-  it("returns all file types when ext is empty string", () => {
-    const base = makeTempBase();
-    const dir = join(base, "all-types");
-    mkdirSync(dir, { recursive: true });
-
-    const f1 = join(dir, "file.txt");
-    const f2 = join(dir, "file.log");
-    const f3 = join(dir, "file.json");
-
-    writeFileSync(f1, "a", "utf-8");
-    writeFileSync(f2, "b", "utf-8");
-    writeFileSync(f3, "c", "utf-8");
-
-    const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
-    utimesSync(f1, oldDate, oldDate);
-    utimesSync(f2, oldDate, oldDate);
-    utimesSync(f3, oldDate, oldDate);
-
-    const result = listFilesByAge(dir, "", 1);
-    expect(result).toHaveLength(3);
-  });
-});
-
-// ──────────────────────────────────────────
-// isOrphanedProject
-// ──────────────────────────────────────────
-
-describe("isOrphanedProject", () => {
-  it("returns false for names that don't match the drive letter pattern", () => {
-    // No drive letter prefix, so can't decode
-    expect(isOrphanedProject("some-random-dir")).toBe(false);
-    expect(isOrphanedProject("")).toBe(false);
-    expect(isOrphanedProject("noDrivePrefix")).toBe(false);
-  });
-
-  it("returns false (not orphaned) when project directory exists", () => {
-    const base = makeTempBase();
-    // Create a project directory that matches the encoded name
-    const projectDir = join(base, "real-project");
-    mkdirSync(projectDir, { recursive: true });
-
-    // We can't easily test with real drive letters since the directory must exist.
-    // Instead, test the function's behavior with known-existing paths.
-    // The C drive root always exists on Windows, so C--Windows should not be orphaned.
-    if (process.platform === "win32") {
-      expect(isOrphanedProject("C--Windows")).toBe(false);
-    }
-  });
-
-  it("returns true (orphaned) when no path interpretation exists", () => {
-    // This encoded name points to a path that almost certainly doesn't exist
-    expect(isOrphanedProject("Z--zzz-nonexistent-path-xyz-abc")).toBe(true);
-  });
-
-  it("handles ambiguous hyphens in directory names", () => {
-    // The function tries all possible splits. If any interpretation leads to an
-    // existing path, the project is not orphaned.
-    if (process.platform === "win32") {
-      // "C--Users" should resolve to C:\Users which exists
-      expect(isOrphanedProject("C--Users")).toBe(false);
-    }
   });
 });
 
