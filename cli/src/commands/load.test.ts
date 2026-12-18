@@ -159,6 +159,8 @@ describe("loadCommand", () => {
 
     const errors = consoleErrorSpy.mock.calls.map((c) => c[0]).join("\n");
     expect(errors).toContain("not found");
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
   });
 
   it("writes to _loaded.md with --append", async () => {

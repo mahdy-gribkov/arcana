@@ -1,7 +1,8 @@
 export interface CommandOption {
   flags: string;
   description: string;
-  parseAs?: "int";
+  /** Parse the value as a whole number in [min, max]; anything else is rejected before the handler runs. */
+  int?: { min: number; max: number };
 }
 
 export interface CommandDef {
@@ -30,6 +31,7 @@ export const COMMANDS: CommandDef[] = [
         flags: "-t, --tool <name>",
         description: "Target tool (claude, cursor, codex, gemini, antigravity, windsurf, aider, all)",
       },
+      { flags: "-y, --yes", description: "Accept the defaults: detected tools, curate now, no MCP server" },
     ],
     module: "./commands/init.js",
     handler: "initCommand",
@@ -139,7 +141,7 @@ export const COMMANDS: CommandDef[] = [
     group: "SKILLS",
     options: [
       { flags: "-j, --json", description: "Output as JSON" },
-      { flags: "-l, --limit <n>", description: "Max results per category", parseAs: "int" },
+      { flags: "-l, --limit <n>", description: "Max results per category", int: { min: 1, max: 50 } },
       { flags: "-p, --provider <name>", description: "Limit to provider" },
     ],
     helpText: "\nExamples:\n  arcana recommend\n  arcana recommend --json\n  arcana recommend --limit 5",
@@ -153,7 +155,11 @@ export const COMMANDS: CommandDef[] = [
     description: "Write this project's .arcana/active.md with the relevant skills that fit the budget",
     group: "CONTEXT",
     options: [
-      { flags: "-b, --budget <pct>", description: "Max % of context window for skills (default: 30)", parseAs: "int" },
+      {
+        flags: "-b, --budget <pct>",
+        description: "Max % of context window for skills (default: 30)",
+        int: { min: 1, max: 100 },
+      },
       { flags: "-m, --model <name>", description: "Target model for context budget (e.g. claude-opus-4.6, gpt-5.4)" },
       { flags: "-i, --include <skills...>", description: "Force-include specific skills" },
       { flags: "-j, --json", description: "Output as JSON" },
@@ -230,7 +236,10 @@ export const COMMANDS: CommandDef[] = [
     command: "create <name>",
     description: "Create a new skill from template",
     group: "DEVELOPMENT",
-    options: [{ flags: "-d, --description <text>", description: "Skill description (skips the prompt)" }],
+    options: [
+      { flags: "-d, --description <text>", description: "Skill description (skips the prompt)" },
+      { flags: "--dir <path>", description: "Parent folder for the new skill (default: ./skills)" },
+    ],
     module: "./commands/create.js",
     handler: "createCommand",
   },
@@ -247,7 +256,7 @@ export const COMMANDS: CommandDef[] = [
       {
         flags: "--min-score <n>",
         description: "Minimum quality score (0-100), fail if any skill scores below",
-        parseAs: "int",
+        int: { min: 0, max: 100 },
       },
     ],
     module: "./commands/validate.js",
@@ -370,7 +379,7 @@ export const COMMANDS: CommandDef[] = [
       {
         flags: "--keep-days <days>",
         description: "With --claude-data: keep main session logs newer than N days (default: 30)",
-        parseAs: "int",
+        int: { min: 0, max: 3650 },
       },
       { flags: "--trim", description: "Trim bloat from the latest session (large tool results, base64)" },
       { flags: "--json", description: "Output as JSON" },

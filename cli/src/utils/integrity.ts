@@ -100,7 +100,13 @@ export function removeLockEntry(skill: string): void {
   writeLockfile(filtered);
 }
 
-export function verifySkillIntegrity(skillName: string, installDir: string): "ok" | "modified" | "missing" {
+/**
+ * "stale": the files match the lock entry only when Arcana's own install metadata is hashed too, which
+ * is how older releases built the entry. The skill is unchanged; `arcana lock` rewrites the entry.
+ */
+export type IntegrityStatus = "ok" | "modified" | "missing" | "stale";
+
+export function verifySkillIntegrity(skillName: string, installDir: string): IntegrityStatus {
   const entries = readLockfile();
   const entry = entries.find((e) => e.skill === skillName);
   if (!entry) return "missing";
@@ -108,5 +114,12 @@ export function verifySkillIntegrity(skillName: string, installDir: string): "ok
   const skillDir = join(installDir, skillName);
   if (!existsSync(skillDir)) return "modified";
 
-  return hashSkillFiles(readSkillFiles(skillDir)) === entry.hash ? "ok" : "modified";
+  const files = readSkillFiles(skillDir);
+  if (hashSkillFiles(files) === entry.hash) return "ok";
+  const metaPath = join(skillDir, SKILL_META_FILENAME);
+  if (existsSync(metaPath)) {
+    const withMeta = [...files, { path: SKILL_META_FILENAME, content: readFileSync(metaPath, "utf-8") }];
+    if (hashSkillFiles(withMeta) === entry.hash) return "stale";
+  }
+  return "modified";
 }

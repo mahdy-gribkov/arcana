@@ -144,6 +144,8 @@ export async function auditCommand(
       console.log();
       /* v8 ignore stop */
     }
+    // A named skill that is not there is a not-found error; --all over an empty install is not.
+    if (skill && !opts.all) process.exitCode = 1;
     return;
   }
 
@@ -176,6 +178,7 @@ export async function auditCommand(
     }
     results.push(auditSkill(skillDir, name));
   }
+  if (results.some((r) => r.checks.some((c) => c.name === "Exists" && !c.passed))) process.exitCode = 1;
 
   if (opts.json) {
     console.log(JSON.stringify({ results }, null, 2));

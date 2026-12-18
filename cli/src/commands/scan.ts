@@ -27,6 +27,8 @@ export async function scanCommand(
       console.log();
       /* v8 ignore stop */
     }
+    // A named skill that is not there is a not-found error; --all over an empty install is not.
+    if (skill && !opts.all) process.exitCode = 1;
     return;
   }
 
@@ -95,6 +97,9 @@ export async function scanCommand(
     }
   }
 
+  const errorCount = results.filter((r) => r.error).length;
+  if (errorCount > 0) process.exitCode = 1;
+
   if (opts.json) {
     const jsonOutput: Record<string, unknown> = {
       summary: {
@@ -152,7 +157,9 @@ export async function scanCommand(
   if (totalSuppressed > 0 && !opts.strict) parts.push(ui.dim(`${totalSuppressed} suppressed`));
   console.log(`  ${parts.join(ui.dim(" | "))}`);
 
-  if (totalIssues === 0) {
+  if (errorCount > 0) {
+    console.log(ui.error(`  ${errorCount} skill(s) could not be scanned.`));
+  } else if (totalIssues === 0) {
     console.log(ui.success("  No security issues detected."));
   }
   if (!opts.strict) {

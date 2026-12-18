@@ -8,7 +8,8 @@ vi.mock("./installed.js", () => ({
   readSkillContent: (name: string) => ({ content: `# ${name} body`, bytes: 10 }),
 }));
 
-const { activeFilePath, writeActiveFile } = await import("./active.js");
+const { activeFilePath, writeActiveFile, retireLegacyActiveFile } = await import("./active.js");
+const { clearConfigCache } = await import("./config.js");
 const { regenerateActive } = await import("../commands/curate.js");
 
 let root: string;
@@ -22,8 +23,13 @@ const result = (names: string[]) => ({
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "arcana-active-"));
+  // Never read or touch the real ~/.agents/skills from a test.
+  vi.stubEnv("ARCANA_INSTALL_DIR", join(root, "install"));
+  clearConfigCache();
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
+  clearConfigCache();
   vi.restoreAllMocks();
   rmSync(root, { recursive: true, force: true });
 });
@@ -60,5 +66,23 @@ describe("per-project active file", () => {
     writeFileSync(activeFilePath(root), "old");
     expect(regenerateActive()).not.toBeNull();
     expect(readFileSync(activeFilePath(root), "utf-8")).toContain("# Active Skills (0)");
+  });
+});
+
+describe("the pre-5.2 global _active.md", () => {
+  it("is removed once, with a notice on stderr, the first time active files are refreshed", () => {
+    const legacy = join(root, "install", "_active.md");
+    mkdirSync(join(root, "install"), { recursive: true });
+    writeFileSync(legacy, "# Active Skills (old, shared)");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+
+    regenerateActive();
+    expect(existsSync(legacy)).toBe(false);
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(String(err.mock.calls[0]![0])).toContain(".arcana/active.md");
+
+    expect(retireLegacyActiveFile()).toBeNull();
+    expect(err).toHaveBeenCalledTimes(1);
   });
 });

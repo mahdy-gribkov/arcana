@@ -4,6 +4,7 @@ import { join, dirname } from "node:path";
 import * as p from "@clack/prompts";
 import chalk from "chalk";
 import { renderBanner } from "../utils/help.js";
+import { confirm } from "../utils/prompt.js";
 import { detectProjectContext } from "../utils/project-context.js";
 
 type ToolName = "claude" | "cursor" | "codex" | "gemini" | "antigravity" | "windsurf" | "aider";
@@ -204,10 +205,14 @@ export const SKILL_SUGGESTIONS_DEFAULT = ["codebase-analysis", "security-review"
 
 /**
  * Pick the tools to write config for. --tool <name> or --tool all decide directly. Without --tool, a terminal
- * session is asked (detected tools preselected); a non-interactive run writes nothing and says how to choose.
- * Returns null when nothing should be written.
+ * session is asked (detected tools preselected) and --yes takes the detected tools; a non-interactive run
+ * with neither writes nothing and says how to choose. Returns null when nothing should be written.
  */
-async function chooseTools(opts: { tool?: string }, cwd: string, interactive: boolean): Promise<ToolName[] | null> {
+async function chooseTools(
+  opts: { tool?: string; yes?: boolean },
+  cwd: string,
+  interactive: boolean,
+): Promise<ToolName[] | null> {
   if (opts.tool === "all") return TOOL_NAMES;
   if (opts.tool) {
     if (opts.tool in TOOL_FILES) return [opts.tool as ToolName];
@@ -217,6 +222,7 @@ async function chooseTools(opts: { tool?: string }, cwd: string, interactive: bo
   }
 
   const detected = detectInstalledTools(cwd);
+  if (opts.yes && detected.length > 0) return detected;
   if (!interactive) {
     p.log.warn(
       `No --tool given${detected.length > 0 ? ` (detected: ${detected.join(", ")})` : ""}. Nothing was written.\n` +
@@ -234,6 +240,7 @@ async function chooseTools(opts: { tool?: string }, cwd: string, interactive: bo
   });
   if (p.isCancel(picked)) {
     p.cancel("Cancelled");
+    process.exitCode = 1;
     return null;
   }
   if (picked.length === 0) {
@@ -271,7 +278,7 @@ function writeToolFiles(tools: ToolName[], cwd: string, proj: ProjectInfo): void
   if (skipped > 0) p.log.info(`${skipped} skipped (already exist)`);
 }
 
-export async function initCommand(opts: { tool?: string }): Promise<void> {
+export async function initCommand(opts: { tool?: string; yes?: boolean }): Promise<void> {
   console.log(renderBanner());
   console.log();
   p.intro(chalk.bold("Initialize arcana"));
@@ -284,38 +291,43 @@ export async function initCommand(opts: { tool?: string }): Promise<void> {
 
   const tools = await chooseTools(opts, cwd, interactive);
   if (!tools) return;
+
+  // Every question is answered before anything is written, so a run without a terminal and without
+  // --yes fails (exit 2, from confirm) with the project untouched.
+  const hint = "Pass --yes to accept the defaults (curate now, no MCP server).";
+  const doCurate = await confirm("Curate skills for this project now? (writes .arcana/active.md)", {
+    yes: opts.yes,
+    initialValue: true,
+    hint,
+  });
+  const doMcp = await confirm("Add the Context7 MCP server to Claude Code? (live library docs)", {
+    yes: opts.yes,
+    initialValue: false,
+    hint,
+  });
+
   writeToolFiles(tools, cwd, proj);
 
   const suggestions = SKILL_SUGGESTIONS[proj.type] || SKILL_SUGGESTIONS_DEFAULT;
   p.note(suggestions.map((s) => `arcana install ${s}`).join("\n"), "Recommended skills");
 
-  if (interactive) {
-    const doCurate = await p.confirm({
-      message: "Curate skills for this project now? (writes .arcana/active.md)",
-      initialValue: true,
-    });
-    if (!p.isCancel(doCurate) && doCurate) {
-      const { curateForContext } = await import("./curate.js");
-      const { writeActiveFile } = await import("../utils/active.js");
-      const result = curateForContext(cwd, {});
-      if (result.selected.length === 0) {
-        p.log.info("No installed skill fits this project yet. Run arcana curate after installing skills.");
-      } else {
-        writeActiveFile(cwd, result);
-        p.log.success(`Curated ${result.selected.length} skills (${result.totalTokens.toLocaleString()} tokens)`);
-      }
+  if (doCurate) {
+    const { curateForContext } = await import("./curate.js");
+    const { writeActiveFile } = await import("../utils/active.js");
+    const result = curateForContext(cwd, {});
+    if (result.selected.length === 0) {
+      p.log.info("No installed skill fits this project yet. Run arcana curate after installing skills.");
+    } else {
+      writeActiveFile(cwd, result);
+      p.log.success(`Curated ${result.selected.length} skills (${result.totalTokens.toLocaleString()} tokens)`);
     }
+  }
 
-    const doMcp = await p.confirm({
-      message: "Add the Context7 MCP server to Claude Code? (live library docs)",
-      initialValue: false,
-    });
-    if (!p.isCancel(doMcp) && doMcp) {
-      const { installMcpServer } = await import("../mcp/install.js");
-      const result = installMcpServer("context7", "claude", cwd);
-      if (result.installed) p.log.success(`Context7 MCP configured in ${result.path}`);
-      else p.log.warn(`MCP setup: ${result.error}`);
-    }
+  if (doMcp) {
+    const { installMcpServer } = await import("../mcp/install.js");
+    const result = installMcpServer("context7", "claude", cwd);
+    if (result.installed) p.log.success(`Context7 MCP configured in ${result.path}`);
+    else p.log.warn(`MCP setup: ${result.error}`);
   }
 
   p.outro(`Next: ${chalk.cyan("arcana install <skill>")} or ${chalk.cyan("arcana install --all")}`);

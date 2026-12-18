@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { addMemory, searchMemories, listMemories, removeMemory, getProjectMemories } from "./memory.js";
+import { addMemory, searchMemories, listMemories, removeMemory } from "./memory.js";
+import * as memoryModule from "./memory.js";
 
 // Mock the file system and homedir
 vi.mock("node:fs", async () => {
@@ -152,13 +153,8 @@ describe("removeMemory", () => {
   });
 });
 
-describe("getProjectMemories", () => {
-  it("returns memories for current project", () => {
-    addMemory("relevant", { project: "arcana" });
-    addMemory("other", { project: "other-project" });
-
-    const mems = getProjectMemories("arcana");
-    expect(mems.length).toBe(1);
-    expect(mems[0]!.content).toBe("relevant");
+describe("memory module surface", () => {
+  it("exports no uncalled helper (getProjectMemories was removed; listMemories({ project }) does its job)", () => {
+    expect(Object.keys(memoryModule)).not.toContain("getProjectMemories");
   });
 });

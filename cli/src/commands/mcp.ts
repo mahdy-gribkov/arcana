@@ -66,6 +66,7 @@ export async function mcpCommand(
       else console.error(`${ui.error("[XX]")} ${error}`);
       return;
     }
+    if (!ok) process.exitCode = 1;
     if (opts.json) {
       console.log(JSON.stringify({ removed: ok, name }));
       return;

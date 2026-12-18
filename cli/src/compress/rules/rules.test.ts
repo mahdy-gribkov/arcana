@@ -72,25 +72,27 @@ describe("git-status rule", () => {
     expect(result).toContain("modified (3)");
   });
 
-  it("truncates staged files when > 5", () => {
+  it("lists every staged file up to 30", () => {
     const stagedFiles = Array.from({ length: 8 }, (_, i) => `\tnew file:   file${i}.ts`);
     const input = ["On branch main", "Changes to be committed:", "", ...stagedFiles].join("\n");
 
     const result = compress(input, "git");
     expect(result).toContain("staged (8)");
-    expect(result).toContain("+3"); // 8 - 5 = 3 truncated
+    expect(result).toContain("file7.ts");
+    expect(result).not.toContain("more");
   });
 
-  it("truncates unstaged files when > 5", () => {
-    const unstagedFiles = Array.from({ length: 7 }, (_, i) => `\tmodified:   src/file${i}.ts`);
+  it("truncates unstaged files past 30 and says how many", () => {
+    const unstagedFiles = Array.from({ length: 35 }, (_, i) => `\tmodified:   src/file${i}.ts`);
     const input = ["On branch main", "Changes not staged for commit:", "", ...unstagedFiles].join("\n");
 
     const result = compress(input, "git");
-    expect(result).toContain("modified (7)");
-    expect(result).toContain("+2"); // 7 - 5 = 2 truncated
+    expect(result).toContain("modified (35)");
+    expect(result).toContain("src/file29.ts +5 more");
+    expect(result).not.toContain("src/file30.ts");
   });
 
-  it("truncates untracked files when > 3", () => {
+  it("lists every untracked file up to 30", () => {
     const untrackedFiles = Array.from({ length: 6 }, (_, i) => `\tuntk${i}.ts`);
     const input = [
       "On branch main",
@@ -101,7 +103,7 @@ describe("git-status rule", () => {
 
     const result = compress(input, "git");
     expect(result).toContain("untracked (6)");
-    expect(result).toContain("+3"); // 6 - 3 = 3 truncated
+    expect(result).toContain("untk5.ts");
   });
 
   it("outputs branch info when no changes detected", () => {
@@ -695,6 +697,85 @@ describe("test-runner rules", () => {
     const result = compress(input, "go");
     expect(result).toContain("FAIL");
     expect(result).toContain("ok");
+  });
+
+  it("keeps the t.Error message under a go --- FAIL line", () => {
+    const input = [
+      "=== RUN   TestAdd",
+      "--- FAIL: TestAdd (0.00s)",
+      "    add_test.go:9: Add(1, 1) = 3, want 2",
+      "=== RUN   TestSub",
+      "--- PASS: TestSub (0.00s)",
+      "FAIL",
+      "FAIL\texample.com/m\t0.2s",
+    ].join("\n");
+
+    const result = compress(input, "go");
+    expect(result).toContain("add_test.go:9: Add(1, 1) = 3, want 2");
+    expect(result).not.toContain("TestSub");
+  });
+
+  it("keeps the vitest failure report: diff and file:line", () => {
+    const input = [
+      " ❯ a.test.ts (2 tests | 1 failed) 6ms",
+      "   × adds 5ms",
+      "   ✓ ok 1ms",
+      "",
+      "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+      "",
+      " FAIL  a.test.ts > adds",
+      "AssertionError: expected 2 to be 3 // Object.is equality",
+      "",
+      "- Expected",
+      "+ Received",
+      "",
+      "- 3",
+      "+ 2",
+      "",
+      " ❯ a.test.ts:2:34",
+      '      2| it("adds", () => { expect(1 + 1).toBe(3); });',
+      "",
+      "⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯",
+      "",
+      " Test Files  1 failed (1)",
+      "      Tests  1 failed | 1 passed (2)",
+    ].join("\n");
+
+    for (const tool of ["vitest", "npm"]) {
+      const result = compress(input, tool);
+      expect(result).toContain("- Expected");
+      expect(result).toContain("+ Received");
+      expect(result).toContain("a.test.ts:2:34");
+      expect(result).toContain("Tests  1 failed | 1 passed (2)");
+      expect(result).not.toContain("✓ ok");
+    }
+  });
+
+  it("keeps the whole jest failure block and drops node_modules frames", () => {
+    const input = [
+      "PASS src/ok.test.js",
+      "FAIL src/sum.test.js",
+      "  ● sum › adds",
+      "",
+      "    expect(received).toBe(expected) // Object.is equality",
+      "",
+      "    Expected: 3",
+      "    Received: 2",
+      "",
+      "      at Object.<anonymous> (src/sum.test.js:4:17)",
+      "      at Promise.then (node_modules/jest-circus/build/utils.js:1:1)",
+      "",
+      "Test Suites: 1 failed, 1 passed, 2 total",
+      "Tests:       1 failed, 3 passed, 4 total",
+    ].join("\n");
+
+    const result = compress(input, "jest");
+    expect(result).toContain("● sum › adds");
+    expect(result).toContain("Expected: 3");
+    expect(result).toContain("Received: 2");
+    expect(result).toContain("src/sum.test.js:4:17");
+    expect(result).not.toContain("node_modules");
+    expect(result).not.toContain("PASS src/ok.test.js");
   });
 
   it("passes through non-go-test output unchanged", () => {

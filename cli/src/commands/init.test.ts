@@ -265,7 +265,7 @@ describe("initCommand", () => {
   });
 
   it("writes an aider config with only documented keys and no auto-commits", async () => {
-    await initCommand({ tool: "aider" });
+    await initCommand({ tool: "aider", yes: true });
     const conf = readFileSync(join(cwd, ".aider.conf.yml"), "utf-8");
     expect(conf).toContain("read: CONVENTIONS.md");
     expect(conf).toContain("auto-commits: false");
@@ -275,7 +275,7 @@ describe("initCommand", () => {
   });
 
   it("points agents at the project's .arcana/active.md and makes no claim about the codex sandbox", async () => {
-    await initCommand({ tool: "all" });
+    await initCommand({ tool: "all", yes: true });
     const agents = readFileSync(join(cwd, "AGENTS.md"), "utf-8");
     expect(agents).not.toMatch(/sandbox/i);
     expect(agents).toContain(".arcana/active.md");
@@ -283,14 +283,28 @@ describe("initCommand", () => {
   });
 
   it("rejects an unknown tool and writes nothing", async () => {
-    await initCommand({ tool: "nope" });
+    await initCommand({ tool: "nope", yes: true });
     expect(readdirSync(cwd)).toEqual([]);
     expect(process.exitCode).toBe(1);
   });
 
   it("never overwrites an existing config file", async () => {
     writeFileSync(join(cwd, "CLAUDE.md"), "mine");
-    await initCommand({ tool: "claude" });
+    await initCommand({ tool: "claude", yes: true });
     expect(readFileSync(join(cwd, "CLAUDE.md"), "utf-8")).toBe("mine");
+  });
+
+  it("without a terminal and without --yes, fails with exit 2 before writing anything", async () => {
+    await expect(initCommand({ tool: "claude" })).rejects.toMatchObject({ code: "NO_TTY", exitCode: 2 });
+    expect(readdirSync(cwd)).toEqual([]);
+    expect(prompts.confirm).not.toHaveBeenCalled();
+  });
+
+  it("--yes without --tool writes config for the detected tools only, and adds no MCP server", async () => {
+    writeFileSync(join(cwd, "GEMINI.md"), "mine");
+    await initCommand({ yes: true });
+    expect(readdirSync(cwd).sort()).toEqual(["GEMINI.md"]);
+    expect(process.exitCode).toBeUndefined();
+    expect(existsSync(join(cwd, ".mcp.json"))).toBe(false);
   });
 });

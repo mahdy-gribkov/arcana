@@ -148,7 +148,9 @@ export async function configCommand(
     }
     const { isAbsolute } = await import("node:path");
     if (!isAbsolute(value)) {
-      console.log(ui.warn(`  Warning: "${value}" is not an absolute path`));
+      console.log(ui.error(`  installDir must be an absolute path, got "${value}"`));
+      console.log();
+      process.exit(1);
     }
   }
   if (key === "defaultProvider") {

@@ -355,7 +355,9 @@ describe("install-core", () => {
 
       // Simulate TTY
       const origIsTTY = process.stdout.isTTY;
-      Object.defineProperty(process.stdout, "isTTY", { value: true, writable: true });
+      const origInTTY = process.stdin.isTTY;
+      Object.defineProperty(process.stdout, "isTTY", { value: true, writable: true, configurable: true });
+      Object.defineProperty(process.stdin, "isTTY", { value: true, writable: true, configurable: true });
 
       const mod = await import("./install-core.js");
       const mockProvider = {
@@ -371,7 +373,53 @@ describe("install-core", () => {
       expect(result.error).toBe("User declined forced install");
       expect(mockConfirm).toHaveBeenCalled();
 
-      Object.defineProperty(process.stdout, "isTTY", { value: origIsTTY, writable: true });
+      Object.defineProperty(process.stdout, "isTTY", { value: origIsTTY, writable: true, configurable: true });
+      Object.defineProperty(process.stdin, "isTTY", { value: origInTTY, writable: true, configurable: true });
+    });
+
+    it("--force with critical findings and piped stdin never prompts and never installs", async () => {
+      vi.resetModules();
+
+      const mockConfirm = vi.fn(async () => true);
+      const installSkill = vi.fn();
+      vi.doMock("@clack/prompts", () => ({ confirm: mockConfirm, isCancel: vi.fn(() => false) }));
+      vi.doMock("./scanner.js", () => ({
+        scanSkillContent: vi.fn(() => [{ level: "critical", category: "injection", detail: "dangerous", line: 1 }]),
+      }));
+      vi.doMock("./integrity.js", () => ({ updateLockEntry: vi.fn() }));
+      vi.doMock("./conflict-check.js", () => ({ checkConflicts: vi.fn(() => []) }));
+      vi.doMock("./project-context.js", () => ({
+        detectProjectContext: vi.fn(() => ({ type: "unknown", lang: "general", frameworks: [], hasTests: false })),
+      }));
+      vi.doMock("./fs.js", () => ({
+        installSkill,
+        isSkillInstalled: vi.fn(() => false),
+        writeSkillMeta: vi.fn(),
+        readSkillMeta: vi.fn(() => null),
+      }));
+
+      const origOut = process.stdout.isTTY;
+      const origIn = process.stdin.isTTY;
+      Object.defineProperty(process.stdout, "isTTY", { value: true, writable: true, configurable: true });
+      Object.defineProperty(process.stdin, "isTTY", { value: undefined, writable: true, configurable: true });
+      try {
+        const mod = await import("./install-core.js");
+        const mockProvider = {
+          name: "test-provider",
+          fetch: vi.fn(async () => [{ path: "SKILL.md", content: "---\nname: test\n---\nBody" }]),
+          info: vi.fn(async () => ({ name: "test", version: "1.0.0", description: "Test", tags: [], verified: false })),
+          list: vi.fn(async () => []),
+          search: vi.fn(async () => []),
+        };
+        const result = await mod.installOneCore("test", mockProvider, { force: true });
+        expect(result).toMatchObject({ success: false, scanBlocked: true });
+        expect(result.error).toContain("interactive terminal");
+        expect(mockConfirm).not.toHaveBeenCalled();
+        expect(installSkill).not.toHaveBeenCalled();
+      } finally {
+        Object.defineProperty(process.stdout, "isTTY", { value: origOut, writable: true, configurable: true });
+        Object.defineProperty(process.stdin, "isTTY", { value: origIn, writable: true, configurable: true });
+      }
     });
 
     it("proceeds with --force on critical findings when user confirms", async () => {
@@ -398,7 +446,9 @@ describe("install-core", () => {
       }));
 
       const origIsTTY = process.stdout.isTTY;
-      Object.defineProperty(process.stdout, "isTTY", { value: true, writable: true });
+      const origInTTY = process.stdin.isTTY;
+      Object.defineProperty(process.stdout, "isTTY", { value: true, writable: true, configurable: true });
+      Object.defineProperty(process.stdin, "isTTY", { value: true, writable: true, configurable: true });
 
       const mod = await import("./install-core.js");
       const mockProvider = {
@@ -413,7 +463,8 @@ describe("install-core", () => {
       expect(result.success).toBe(true);
       expect(mockConfirm).toHaveBeenCalled();
 
-      Object.defineProperty(process.stdout, "isTTY", { value: origIsTTY, writable: true });
+      Object.defineProperty(process.stdout, "isTTY", { value: origIsTTY, writable: true, configurable: true });
+      Object.defineProperty(process.stdin, "isTTY", { value: origInTTY, writable: true, configurable: true });
     });
 
     it("rejects path traversal skill names", async () => {

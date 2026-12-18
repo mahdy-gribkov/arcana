@@ -290,6 +290,28 @@ describe("integrity", () => {
       expect(verifySkillIntegrity("my-skill", "/install")).toBe("modified");
     });
 
+    it("should return 'stale' when the entry hashed the install metadata too", async () => {
+      const { computeHash } = await import("./integrity.js");
+      const meta = '{"version":"1.0.0"}';
+      const skill = "# My Skill";
+      // Older releases sorted .arcana-meta.json in with the skill files before hashing.
+      const oldHash = computeHash(meta + skill);
+      const entries = [
+        { skill: "my-skill", version: "1.0.0", hash: oldHash, source: "arcana", installedAt: "2024-01-01T00:00:00.000Z" },
+      ];
+      mockFs.readFileSync.mockImplementation((path: string) => {
+        if (String(path).endsWith("arcana-lock.json")) return JSON.stringify(entries);
+        if (String(path).endsWith(".arcana-meta.json")) return meta;
+        return skill;
+      });
+      mockFs.existsSync.mockReturnValue(true);
+      mockFs.readdirSync.mockReturnValue(["SKILL.md", ".arcana-meta.json"]);
+      mockFs.lstatSync.mockReturnValue({ isDirectory: () => false, isFile: () => true });
+
+      const { verifySkillIntegrity } = await import("./integrity.js");
+      expect(verifySkillIntegrity("my-skill", "/install")).toBe("stale");
+    });
+
     it("should return 'modified' when skill directory does not exist", async () => {
       const entries = [
         { skill: "my-skill", version: "1.0.0", hash: "abc", source: "arcana", installedAt: "2024-01-01T00:00:00.000Z" },

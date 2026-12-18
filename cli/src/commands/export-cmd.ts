@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { createRequire } from "node:module";
 import { readSkillMeta } from "../utils/fs.js";
 import { listInstalledSkills } from "../utils/installed.js";
 import { readLockfile } from "../utils/integrity.js";
-import { OFFICIAL_REPO_SLUG } from "../constants.js";
+import { CLI_VERSION, OFFICIAL_REPO_SLUG } from "../constants.js";
 
-const cliVersion = (createRequire(import.meta.url)("../../package.json") as { version: string }).version;
 
 interface SkillManifestEntry {
   name: string;
@@ -129,7 +127,7 @@ function exportSbom(dirs: string[]): void {
     creationInfo: {
       // SPDX dates are UTC to the second: YYYY-MM-DDThh:mm:ssZ.
       created: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-      creators: [`Tool: arcana-${cliVersion}`],
+      creators: [`Tool: arcana-${CLI_VERSION}`],
     },
     packages,
     relationships: packages.map((p) => ({

@@ -123,7 +123,7 @@ export class GitHubProvider extends Provider {
   }
 
   private get cacheKey(): string {
-    return `${this.owner}-${this.repo}`;
+    return `${this.owner}-${this.repo}-${this.branch}`;
   }
 
   async list(): Promise<SkillInfo[]> {
@@ -211,7 +211,9 @@ export class GitHubProvider extends Provider {
 
     const treeUrl = `https://api.github.com/repos/${this.owner}/${this.repo}/git/trees/${this.branch}?recursive=1`;
     const { body: raw } = await httpGet(treeUrl);
-    const tree = this.parseJSON<{ tree: GitHubTreeItem[] }>(raw, `${this.name}/tree`);
+    const tree = this.parseJSON<{ tree: GitHubTreeItem[]; truncated?: boolean }>(raw, `${this.name}/tree`);
+    // A truncated listing would silently drop files from a skill; refuse it instead.
+    if (tree.truncated) throw new Error(`The file list of ${this.name} at ${this.branch} is too large for one GitHub read.`);
     this.treeCache = tree.tree;
     return this.treeCache;
   }

@@ -46,8 +46,10 @@ vi.mock("../utils/atomic.js", () => ({
   atomicWriteSync: vi.fn(),
 }));
 vi.mock("node:fs", () => ({
-  existsSync: () => true,
+  // No pre-5.2 global _active.md in these tests; utils/active.test.ts covers its removal.
+  existsSync: (path: string) => !String(path).endsWith("_active.md"),
   mkdirSync: () => {},
+  rmSync: () => {},
 }));
 
 import { curateForContext, curateCommand, regenerateActive } from "./curate.js";

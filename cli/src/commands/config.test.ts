@@ -161,4 +161,13 @@ describe("config command", () => {
       }),
     );
   });
+
+  it("rejects a relative installDir and saves nothing", async () => {
+    processExitSpy.mockImplementation(((code: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+
+    await expect(configCommand("installDir", "relative/dir")).rejects.toThrow("exit 1");
+    expect(mockSaveConfig).not.toHaveBeenCalled();
+  });
 });
