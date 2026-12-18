@@ -2,7 +2,7 @@
 name: tailwind-css
 description: "Writes, reviews and upgrades Tailwind CSS v4 code: the CSS-first setup (@import, @theme, @utility, @custom-variant, @plugin, @source), design tokens, the cn() class merge helper, mobile-first responsive classes, class-based dark mode, container queries, cva variant components, and the v3 to v4 migration. Use when styling with Tailwind, a class does not apply or two classes conflict, setting up or upgrading Tailwind, adding tokens, dark mode or a reusable styled component, or reviewing className code. Not for plain CSS or CSS Modules without Tailwind, accessibility audits (accessibility-wcag) or RTL layout (i18n-localization)."
 metadata:
-  tags: css design web
+  tags: css tailwind design web
   companions: nextjs-16
 ---
 

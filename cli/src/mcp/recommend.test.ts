@@ -75,6 +75,20 @@ describe("recommendSkills", () => {
     expect(rec.selected.map((s) => s.name)).not.toContain("llm-integration");
   });
 
+  // PACKAGE_TAG_MAP turns tailwindcss into the tag "tailwind", which no skill carried, so a Tailwind project,
+  // stack or task never reached tailwind-css by tag.
+  it("reaches tailwind-css by tag from the tailwindcss package, the bare word and the task", () => {
+    for (const ask of [
+      { stack: ["tailwindcss@4.1"] },
+      { stack: ["tailwind"] },
+      { task: "restyle the tailwind theme" },
+    ]) {
+      const rec = recommendSkills(catalog, { ...ask, budgetTokens: 30000 });
+      const pick = rec.selected.find((s) => s.name === "tailwind-css");
+      expect(pick?.reasons, JSON.stringify(ask)).toContain("Tags: tailwind");
+    }
+  });
+
   it("never selects an excluded skill and names unknown exclusions", () => {
     const rec = recommendSkills(catalog, { ...input, exclude: ["go-dev", "no-such"] });
     expect(rec.selected.map((s) => s.name)).not.toContain("go-dev");
