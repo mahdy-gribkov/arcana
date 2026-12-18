@@ -7,7 +7,6 @@
   },
   "scripts": {
     "build": "tsc",
-    "build:types": "tsc --emitDeclarationOnly",
     "build:check": "tsc --noEmit",
     "dev": "tsc --watch",
     "start": "node dist/index.js",

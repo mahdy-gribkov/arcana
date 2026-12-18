@@ -10,8 +10,6 @@
     "skipLibCheck": true,
     "types": ["node"],
     "forceConsistentCasingInFileNames": true,
-    "declaration": true,
-    "declarationMap": false,
     "sourceMap": false,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
