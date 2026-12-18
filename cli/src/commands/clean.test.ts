@@ -89,6 +89,24 @@ describe("cleanCommand", () => {
     spy.mockRestore();
   });
 
+  it("counts a stale project folder once in the preview, not again per log inside it", async () => {
+    const projDir = createProjectWithLogs("stale-proj", [
+      { name: "agent-a.jsonl", content: "x".repeat(1000), daysOld: 120 },
+      { name: "main.jsonl", content: "y".repeat(1000), daysOld: 120 },
+    ]);
+    setFileAge(projDir, 120);
+
+    const { cleanCommand } = await import("./clean.js");
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    await cleanCommand({ json: true, claudeData: true, dryRun: true });
+    const parsed = JSON.parse(spy.mock.calls[0]![0] as string);
+    spy.mockRestore();
+
+    expect(parsed.removedProjects.map((p: { name: string }) => p.name)).toEqual(["stale-proj"]);
+    expect(parsed.removedSessionLogs).toEqual([]);
+    expect(parsed.actions).toBe(1);
+  });
+
   it("removes old main sessions (>30 days default) in dry run", async () => {
     createProjectWithLogs("test-proj", [
       { name: "old-session.jsonl", content: "old main session", daysOld: 35 },
@@ -354,7 +372,7 @@ describe("cleanCommand safety defaults", () => {
 
     const out = await run({ claudeData: true });
     expect(out.dryRun).toBe(true);
-    expect(out.removedSessionLogs.length).toBeGreaterThan(0);
+    expect(out.removedProjects.map((p: { name: string }) => p.name)).toEqual(["-tmp-gone"]);
     expect(existsSync(join(projDir, "a.jsonl"))).toBe(true);
     expect(existsSync(join(cacheDir, "c.json"))).toBe(true);
   });

@@ -293,10 +293,13 @@ function cleanClaudeData(
   /* v8 ignore stop */
 
   let logCount = 0;
+  // A project folder already planned for removal is counted once, as a whole, never again per log.
+  const removedProjects = new Set(result.removedProjects.map((proj) => proj.name));
   if (existsSync(projectsDir)) {
     const now = Date.now();
     for (const entry of readdirSync(projectsDir)) {
       const projDir = join(projectsDir, entry);
+      if (removedProjects.has(entry) || !existsSync(projDir)) continue;
       if (!statSync(projDir).isDirectory()) continue;
       if (entry === "memory" || entry.startsWith(".")) continue;
 
