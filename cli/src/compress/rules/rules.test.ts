@@ -523,8 +523,26 @@ describe("tsc rule", () => {
     ].join("\n");
 
     const result = compress(input, "tsc");
-    expect(result).toContain("src/index.ts");
+    expect(result).toContain("src/index.ts (3 errors):");
+    for (const loc of ["10:5", "15:3", "20:7", "5:1"]) expect(result).toContain(loc);
     expect(result).toContain("Found 4 error");
+  });
+
+  it("keeps every diagnostic with its continuation lines and drops source excerpts", () => {
+    const input = [
+      "src/a.ts(3,5): error TS2322: Type 'string' is not assignable to type 'number'.",
+      "  Type 'x' is not assignable to type 'y'.",
+      "src/a.ts(9,1): error TS2322: Type 'string' is not assignable to type 'number'.",
+      "src/a.ts(12,1): error TS2304: Cannot find name 'z'.",
+    ].join("\n");
+
+    expect(compress(input, "tsc").split("\n")).toEqual([
+      "src/a.ts (3 errors):",
+      "  src/a.ts(3,5): error TS2322: Type 'string' is not assignable to type 'number'.",
+      "    Type 'x' is not assignable to type 'y'.",
+      "  src/a.ts(9,1): error TS2322: Type 'string' is not assignable to type 'number'.",
+      "  src/a.ts(12,1): error TS2304: Cannot find name 'z'.",
+    ]);
   });
 
   it("passes through clean tsc output", () => {

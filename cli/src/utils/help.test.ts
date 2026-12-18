@@ -84,7 +84,7 @@ describe("buildCustomHelp", () => {
     const help = buildCustomHelp("1.0.0");
     expect(help).toContain("arcana install --all");
     expect(help).toContain("arcana curate");
-    expect(help).toContain("arcana compress git status");
+    expect(help).toContain("arcana compress --json git status");
   });
 
   it("contains GitHub URL", () => {

@@ -48,7 +48,7 @@ const HELP_GROUPS: Record<string, string[]> = {
 const EXAMPLES = [
   "$ arcana install --all && arcana curate",
   '$ arcana remember "always use pnpm"',
-  "$ arcana compress git status --json",
+  "$ arcana compress --json git status",
   "$ arcana init",
 ];
 

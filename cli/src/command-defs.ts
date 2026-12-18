@@ -15,7 +15,8 @@ export interface CommandDef {
   module: string;
   /** Export name of the handler function */
   handler: string;
-  allowUnknownOption?: boolean;
+  /** Options after the first argument belong to that argument (a wrapped command), not to arcana. */
+  passThroughOptions?: boolean;
 }
 
 export const COMMANDS: CommandDef[] = [
@@ -169,9 +170,11 @@ export const COMMANDS: CommandDef[] = [
     options: [
       { flags: "--stdin", description: "Read from stdin instead of running a command" },
       { flags: "-t, --tool <name>", description: "Tool type hint for compression rules (git, npm, tsc, vitest)" },
-      { flags: "-j, --json", description: "Output stats as JSON" },
+      { flags: "-j, --json", description: "Print stats, exit code and compressed output as JSON" },
     ],
-    allowUnknownOption: true,
+    passThroughOptions: true,
+    helpText:
+      "\nArcana options go before the command; everything after it is passed to the command unchanged.\nThe exit code is the command's own (127 when it cannot start).\n\nExamples:\n  arcana compress npm test\n  arcana compress --json git status --short\n  tsc --noEmit | arcana compress --stdin --tool tsc",
     module: "./commands/compress.js",
     handler: "compressCommand",
   },

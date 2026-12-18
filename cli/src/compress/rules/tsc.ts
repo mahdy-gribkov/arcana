@@ -1,41 +1,44 @@
 import { registerRule } from "../engine.js";
 
+/** One compiler diagnostic: `file.ts(3,5): error TS2322: ...` or `file.ts:3:5 - error TS2322: ...`. */
+const DIAGNOSTIC_RE = /^(.+?\.[cm]?tsx?)(?:\((\d+),(\d+)\)|:(\d+):(\d+))\s*[:-]\s*(error|warning)\s+TS\d+/;
+
 registerRule({
   name: "tsc-errors",
   tools: ["tsc", "typescript"],
   compress(lines: string[]): string[] {
-    // Compact TypeScript compiler errors: group by file, show first error per file
-    const isTs = lines.some((l) => /\.tsx?:\d+:\d+/.test(l) || /error TS\d+/.test(l));
-    if (!isTs) return lines;
+    // Group diagnostics by file. Every diagnostic is kept with its indented continuation lines;
+    // only source excerpts (pretty mode) and blank lines are dropped.
+    if (!lines.some((l) => DIAGNOSTIC_RE.test(l.trim()))) return lines;
 
-    const byFile = new Map<string, string[]>();
+    const byFile = new Map<string, string[][]>();
+    let current: string[] | null = null;
     let summary = "";
 
     for (const line of lines) {
-      const match = line.match(/^(.+\.tsx?)[:(\s]+(\d+)/);
+      const trimmed = line.trim();
+      const match = trimmed.match(DIAGNOSTIC_RE);
       if (match) {
         const file = match[1]!;
+        current = [trimmed];
         if (!byFile.has(file)) byFile.set(file, []);
-        byFile.get(file)!.push(line.trim());
-      }
-      if (/Found \d+ error/.test(line)) {
-        summary = line.trim();
+        byFile.get(file)!.push(current);
+      } else if (/^Found \d+ errors?/.test(trimmed)) {
+        summary = trimmed;
+        current = null;
+      } else if (current && /^\s{2,}\S/.test(line) && !/^\s*\d+\s/.test(line) && !/^\s*~+\s*$/.test(line)) {
+        current.push(`  ${trimmed}`);
+      } else if (trimmed === "") {
+        current = null;
       }
     }
 
     const result: string[] = [];
-    for (const [file, errors] of byFile) {
-      result.push(`${file} (${errors.length} error${errors.length > 1 ? "s" : ""}):`);
-      // Show first 2 errors per file
-      for (const err of errors.slice(0, 2)) {
-        result.push(`  ${err}`);
-      }
-      if (errors.length > 2) {
-        result.push(`  ...+${errors.length - 2} more`);
-      }
+    for (const [file, diags] of byFile) {
+      result.push(`${file} (${diags.length} error${diags.length > 1 ? "s" : ""}):`);
+      for (const diag of diags) result.push(...diag.map((l) => `  ${l}`));
     }
     if (summary) result.push(summary);
-
-    return result.length > 0 ? result : lines;
+    return result;
   },
 });

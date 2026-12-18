@@ -23,6 +23,8 @@ export function createCli(): Command {
     },
   });
   program.addHelpCommand(false);
+  // Lets a command (compress) take everything after its first argument as that argument's own argv.
+  program.enablePositionalOptions();
   program.showSuggestionAfterError(true);
   program.configureOutput({
     outputError: (str) => {
@@ -66,7 +68,7 @@ export function createCli(): Command {
   // Register all commands from definitions
   for (const def of COMMANDS) {
     const cmd = program.command(def.command).description(def.description);
-    if (def.allowUnknownOption) cmd.allowUnknownOption(true);
+    if (def.passThroughOptions) cmd.passThroughOptions();
     for (const opt of def.options ?? []) {
       if (opt.parseAs === "int") {
         cmd.option(opt.flags, opt.description, parseInt);

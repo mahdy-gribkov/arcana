@@ -1,158 +1,127 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { Readable } from "node:stream";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { compressCommand } from "./compress.js";
 
+// Runs real processes through the real engine: the argv, exit code and stream handling are the
+// behavior under test, so nothing here is mocked except the terminal writes.
 describe("compressCommand", () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-  let processExitSpy: ReturnType<typeof vi.spyOn>;
-  let stdoutWriteSpy: ReturnType<typeof vi.spyOn>;
-  let compressMock: ReturnType<typeof vi.fn>;
-  let compressionStatsMock: ReturnType<typeof vi.fn>;
-  let execSyncMock: ReturnType<typeof vi.fn>;
+  let out: string;
+  let err: string;
+  let logs: string[];
+  let stdoutSpy: ReturnType<typeof vi.spyOn>;
+  let stderrSpy: ReturnType<typeof vi.spyOn>;
+  let logSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    vi.resetModules();
-
-    consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as never);
-    stdoutWriteSpy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-
-    compressMock = vi.fn((input: string) => `compressed:${input}`);
-    compressionStatsMock = vi.fn(() => ({ originalTokens: 100, compressedTokens: 50 }));
-    execSyncMock = vi.fn(() => "command output");
-
-    vi.doMock("../compress/index.js", () => ({
-      compress: compressMock,
-      compressionStats: compressionStatsMock,
-    }));
-
-    vi.doMock("node:child_process", () => ({
-      execSync: execSyncMock,
-    }));
+    out = "";
+    err = "";
+    logs = [];
+    stdoutSpy = vi.spyOn(process.stdout, "write").mockImplementation((s: string | Uint8Array) => {
+      out += String(s);
+      return true;
+    });
+    stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation((s: string | Uint8Array) => {
+      err += String(s);
+      return true;
+    });
+    logSpy = vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => void logs.push(a.join(" ")));
+    errorSpy = vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void (err += a.join(" ") + "\n"));
+    process.exitCode = undefined;
   });
 
   afterEach(() => {
-    consoleLogSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
-    processExitSpy.mockRestore();
-    stdoutWriteSpy.mockRestore();
-    vi.resetModules();
+    stdoutSpy.mockRestore();
+    stderrSpy.mockRestore();
+    logSpy.mockRestore();
+    errorSpy.mockRestore();
+    process.exitCode = undefined;
   });
 
-  it("prints usage and exits when no command and no --stdin", async () => {
-    const { compressCommand } = await import("./compress.js");
+  it("prints usage and sets exit code 1 when no command and no --stdin", async () => {
     await compressCommand([], {});
-
-    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining("Usage:"));
-    expect(processExitSpy).toHaveBeenCalledWith(1);
+    expect(err).toContain("Usage:");
+    expect(process.exitCode).toBe(1);
   });
 
-  it("runs execSync when command args are provided", async () => {
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand(["git", "log"], {});
+  it("passes argv without a shell, keeps stdout and stderr, and returns the command's exit code", async () => {
+    await compressCommand(["sh", "-c", "echo out; echo err >&2; exit 3"], {});
+    expect(out).toBe("out\n");
+    expect(err).toBe("err\n");
+    expect(process.exitCode).toBe(3);
+  });
 
-    expect(execSyncMock).toHaveBeenCalledWith("git log", {
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
-      maxBuffer: 10 * 1024 * 1024,
+  it("keeps stderr when the command also wrote stdout and failed", async () => {
+    await compressCommand(["sh", "-c", "echo partial; echo boom >&2; exit 1"], { json: true });
+    const parsed = JSON.parse(logs[0]!);
+    expect(parsed).toMatchObject({ exitCode: 1, stdout: "partial\n", stderr: "boom\n" });
+    expect(parsed.originalTokens).toBeGreaterThan(0);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("returns exit code 1 for a command that fails silently", async () => {
+    await compressCommand(["false"], {});
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("reports a command that cannot start with exit code 127", async () => {
+    await compressCommand(["arcana-no-such-command-xyz"], {});
+    expect(err).toContain("arcana-no-such-command-xyz: command not found");
+    expect(process.exitCode).toBe(127);
+  });
+
+  it("maps a signal to 128 + its number", async () => {
+    await compressCommand(["sh", "-c", "kill -TERM $$"], {});
+    expect(process.exitCode).toBe(143);
+  });
+
+  it("keeps ls -l style lines that start with a dash", async () => {
+    await compressCommand(["printf", "total 8\\n-rw-r--r--  1 u  g  10 a.txt\\n-rw-r--r--  1 u  g  20 b.txt\\n"], {});
+    expect(out).toContain("a.txt");
+    expect(out).toContain("b.txt");
+  });
+
+  it("uses the basename of the command as the tool hint", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "arcana-compress-"));
+    const git = join(dir, "git");
+    writeFileSync(git, `#!/bin/sh\nprintf 'commit %040d\\nAuthor: a\\n\\n    first\\n' 1\n`, { mode: 0o755 });
+    try {
+      await compressCommand([git, "log"], {});
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(out).toBe("0000000 first\n");
+  });
+
+  describe("--stdin", () => {
+    let original: typeof process.stdin;
+    beforeEach(() => {
+      original = process.stdin;
     });
-    expect(compressMock).toHaveBeenCalledWith("command output", "git");
-    expect(compressionStatsMock).toHaveBeenCalledWith("command output", "compressed:command output");
-  });
-
-  it("outputs JSON stats when opts.json is true", async () => {
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand(["npm", "test"], { json: true });
-
-    const output = JSON.parse(consoleLogSpy.mock.calls[0][0]);
-    expect(output).toEqual({ originalTokens: 100, compressedTokens: 50 });
-  });
-
-  it("writes compressed text to stdout when opts.json is false", async () => {
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand(["git", "status"], {});
-
-    expect(stdoutWriteSpy).toHaveBeenCalledWith("compressed:command output");
-    expect(consoleLogSpy).not.toHaveBeenCalled();
-  });
-
-  it("uses opts.tool as the tool name when provided", async () => {
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand(["some-cmd"], { tool: "custom-tool" });
-
-    expect(compressMock).toHaveBeenCalledWith("command output", "custom-tool");
-  });
-
-  it("captures stdout from failed execSync", async () => {
-    execSyncMock.mockImplementation(() => {
-      const err = new Error("Command failed") as Error & { stdout?: string; stderr?: string };
-      err.stdout = "partial output";
-      err.stderr = "some error";
-      throw err;
-    });
-
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand(["bad-cmd"], { json: true });
-
-    expect(compressMock).toHaveBeenCalledWith("partial output", "bad-cmd");
-  });
-
-  it("handles execSync error with no stdout", async () => {
-    execSyncMock.mockImplementation(() => {
-      const err = new Error("Command failed") as Error & { stdout?: string; stderr?: string };
-      err.stderr = "error text";
-      throw err;
-    });
-
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand(["bad-cmd"], { json: true });
-
-    // When stdout is undefined: undefined ?? "" + "error text" = "error text"
-    // (but due to operator precedence: undefined ?? ("" + "error text") = "error text" only when stdout is nullish)
-    expect(compressMock).toHaveBeenCalled();
-  });
-
-  it("reads from stdin when opts.stdin is true", async () => {
-    // Create a mock readable stream
-    const { Readable } = await import("node:stream");
-    const mockStdin = new Readable({
-      read() {
-        this.push(Buffer.from("stdin input"));
-        this.push(null);
-      },
+    afterEach(() => {
+      Object.defineProperty(process, "stdin", { value: original, writable: true, configurable: true });
     });
 
-    // Replace process.stdin temporarily
-    const originalStdin = process.stdin;
-    Object.defineProperty(process, "stdin", { value: mockStdin, writable: true, configurable: true });
+    function feed(text: string): void {
+      const stream = Readable.from([Buffer.from(text)]);
+      Object.defineProperty(process, "stdin", { value: stream, writable: true, configurable: true });
+    }
 
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand([], { stdin: true, tool: "git" });
-
-    expect(compressMock).toHaveBeenCalledWith("stdin input", "git");
-
-    // Restore
-    Object.defineProperty(process, "stdin", { value: originalStdin, writable: true, configurable: true });
-  });
-
-  it("uses 'unknown' as tool when no command and no opts.tool (stdin mode)", async () => {
-    const { Readable } = await import("node:stream");
-    const mockStdin = new Readable({
-      read() {
-        this.push(Buffer.from("data"));
-        this.push(null);
-      },
+    it("compresses piped input and keeps lines starting with -, / and |", async () => {
+      feed("- item one\n/usr/local/bin/x missing\n| a | b |\n");
+      await compressCommand([], { stdin: true });
+      expect(out).toBe("- item one\n/usr/local/bin/x missing\n| a | b |\n");
+      expect(process.exitCode).toBe(0);
     });
 
-    const originalStdin = process.stdin;
-    Object.defineProperty(process, "stdin", { value: mockStdin, writable: true, configurable: true });
-
-    const { compressCommand } = await import("./compress.js");
-    await compressCommand([], { stdin: true });
-
-    // tool = opts.tool ?? command[0] ?? "unknown" => undefined ?? undefined ?? "unknown"
-    expect(compressMock).toHaveBeenCalledWith("data", "unknown");
-
-    Object.defineProperty(process, "stdin", { value: originalStdin, writable: true, configurable: true });
+    it("applies the --tool rules", async () => {
+      feed("src/a.ts(3,5): error TS2322: x\nsrc/a.ts(9,1): error TS2322: x\nFound 2 errors.\n");
+      await compressCommand([], { stdin: true, tool: "tsc" });
+      expect(out).toContain("src/a.ts(3,5)");
+      expect(out).toContain("src/a.ts(9,1)");
+    });
   });
 });
