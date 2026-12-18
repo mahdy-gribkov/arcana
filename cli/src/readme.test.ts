@@ -27,6 +27,13 @@ function invokedCommands(markdown: string): string[] {
 }
 
 describe("README matches the code", () => {
+  // No release before 6.0.0 carries an npm deprecation yet (RELEASING.md runs npm deprecate after publish).
+  it("SECURITY.md states the npm deprecation of older versions as future, not done", () => {
+    const security = readFileSync(join(ROOT, "SECURITY.md"), "utf-8").replace(/\s+/g, " ");
+    expect(security).toContain("will be deprecated on npm after 6.0.0 is published");
+    expect(security).not.toMatch(/\b(?:are|is) (?:\w+ and )?deprecated on npm/);
+  });
+
   it("states the exit codes the code uses: 2 only for a question with no terminal", () => {
     expect(readme.replace(/\s+/g, " ")).toContain(
       "Exit codes: 0 success; 1 failure, invalid input or a declined question; 2 a question with no terminal to answer it",
