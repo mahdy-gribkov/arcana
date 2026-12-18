@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readSkillMeta } from "../utils/fs.js";
 import { extractFrontmatter, parseFrontmatter } from "../utils/frontmatter.js";
 import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
-import { activeFilePath, writeActiveFile } from "../utils/active.js";
+import { activeFilePath, retireLegacyActiveFile, writeActiveFile } from "../utils/active.js";
 import { detectProjectContext } from "../utils/project-context.js";
 import { rankSkills } from "../utils/scoring.js";
 import { CONTEXT_BUDGET_PCT, MODEL_CONTEXTS } from "../constants.js";
@@ -155,6 +155,7 @@ export function curateForContext(
  * never creates files in it. Returns null when there was nothing to refresh.
  */
 export function regenerateActive(opts?: { budgetPct?: number; model?: string }): CurationResult | null {
+  retireLegacyActiveFile();
   const cwd = process.cwd();
   if (!existsSync(activeFilePath(cwd))) return null;
   const result = curateForContext(cwd, opts ?? {});
@@ -175,6 +176,7 @@ export async function curateCommand(opts: {
   }
   /* v8 ignore stop */
 
+  retireLegacyActiveFile();
   const result = curateForContext(process.cwd(), {
     budgetPct: opts.budget,
     model: opts.model,
