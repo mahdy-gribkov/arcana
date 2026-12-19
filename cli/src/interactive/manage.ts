@@ -1,6 +1,6 @@
 import * as p from "@clack/prompts";
 import { isSkillInstalled, readSkillMeta } from "../utils/fs.js";
-import { listInstalledSkills } from "../utils/installed.js";
+import { listInstalledSkills, partitionInstalled } from "../utils/installed.js";
 import { ui, countSkills } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import { installOneCore } from "../utils/install-core.js";
@@ -16,7 +16,8 @@ const NOT_ARCANA = "Not installed by Arcana";
 export async function manageInstalled(allSkills: SkillInfo[], providerName: string): Promise<void> {
   while (true) {
     screen(["Your skills"]);
-    const names = listInstalledSkills();
+    const { managed, foreign: unmanaged } = partitionInstalled();
+    const names = [...managed, ...unmanaged].sort();
 
     if (names.length === 0) {
       p.log.info("No skills installed.");
@@ -25,8 +26,6 @@ export async function manageInstalled(allSkills: SkillInfo[], providerName: stri
     }
 
     // Folders without Arcana's meta were put there by another tool: one group of their own, never mixed in.
-    const managed = names.filter((n) => readSkillMeta(n) !== null);
-    const unmanaged = names.filter((n) => !managed.includes(n));
     const groups: { cat: string; skills: string[] }[] = [];
     const categorized = new Set<string>();
 

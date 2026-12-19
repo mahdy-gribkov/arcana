@@ -71,11 +71,8 @@ describe("interactive helpers", () => {
 
 describe("installed count line", () => {
   const catalog = new Set(["ts-dev", "go-dev", "testing"]);
-  const managed = new Set(["ts-dev", "pdf"]);
-
   it("counts only folders with Arcana meta, split by the default provider's catalog", () => {
-    const names = ["paradev-10x", "paradev-page", "pdf", "ts-dev"];
-    const s = summarizeInstalled(names, (n) => managed.has(n), catalog);
+    const s = summarizeInstalled({ managed: ["pdf", "ts-dev"], foreign: ["paradev-10x", "paradev-page"] }, catalog);
     expect(s).toEqual({ total: 4, managed: 2, inCatalog: 1, unmanaged: 2 });
     expect(statusLine(s, catalog.size, "arcana")).toBe(
       "1/3 arcana skills installed, 1 from other providers | 2 not installed by Arcana",
@@ -83,13 +80,13 @@ describe("installed count line", () => {
   });
 
   it("the owner's case: 15 folders another tool installed are not counted as installed skills", () => {
-    const names = Array.from({ length: 15 }, (_, i) => `paradev-${i}`);
-    const s = summarizeInstalled(names, () => false, catalog);
+    const foreign = Array.from({ length: 15 }, (_, i) => `paradev-${i}`);
+    const s = summarizeInstalled({ managed: [], foreign }, catalog);
     expect(statusLine(s, 22, "arcana")).toBe("0/22 arcana skills installed | 15 not installed by Arcana");
   });
 
   it("an empty catalog says so instead of a ratio", () => {
-    const s = summarizeInstalled(["ts-dev"], () => true, new Set());
+    const s = summarizeInstalled({ managed: ["ts-dev"], foreign: [] }, new Set());
     expect(statusLine(s, 0, "arcana")).toBe("1 installed | arcana catalog unavailable (offline?)");
   });
 

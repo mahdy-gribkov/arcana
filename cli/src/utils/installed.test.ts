@@ -1,12 +1,22 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 const state = vi.hoisted(() => ({ dir: "" }));
-vi.mock("./fs.js", () => ({ getInstallDir: () => state.dir }));
+vi.mock("./fs.js", () => ({
+  getInstallDir: () => state.dir,
+  readSkillMeta: (name: string) =>
+    existsSync(join(state.dir, name, ".arcana-meta.json")) ? { version: "1.0.0" } : null,
+}));
 
-import { listInstalledSkills, listSkillDirs, readSkillContent, skillTokenEstimate } from "./installed.js";
+import {
+  listInstalledSkills,
+  listSkillDirs,
+  partitionInstalled,
+  readSkillContent,
+  skillTokenEstimate,
+} from "./installed.js";
 
 describe("installed skills", () => {
   let root: string;
@@ -19,6 +29,13 @@ describe("installed skills", () => {
 
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
+  });
+
+  it("partitions installed skills by Arcana's meta: managed ones carry it, foreign ones do not", () => {
+    for (const d of ["ts-dev", "paradev-10x", "go-dev"]) mkdirSync(join(state.dir, d));
+    writeFileSync(join(state.dir, "ts-dev", ".arcana-meta.json"), "{}");
+    writeFileSync(join(state.dir, "go-dev", ".arcana-meta.json"), "{}");
+    expect(partitionInstalled()).toEqual({ managed: ["go-dev", "ts-dev"], foreign: ["paradev-10x"] });
   });
 
   it("lists valid skill folders only, sorted, following symlinks", () => {

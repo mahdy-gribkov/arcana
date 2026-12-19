@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { SKILL_NAME_REGEX } from "../constants.js";
-import { getInstallDir } from "./fs.js";
+import { getInstallDir, readSkillMeta } from "./fs.js";
 import { estimateTokens } from "./tokens.js";
 
 /** The one module that enumerates skill folders and reads an installed skill's text. */
@@ -31,6 +31,17 @@ export function listSkillDirs(baseDir: string): string[] {
  */
 export function listInstalledSkills(): string[] {
   return listSkillDirs(getInstallDir()).filter((d) => SKILL_NAME_REGEX.test(d));
+}
+
+/**
+ * The installed skills split by owner: `managed` folders carry Arcana's `.arcana-meta.json` (Arcana installed them),
+ * `foreign` ones were put in the install dir by another tool. Counts, health checks and uninstall guards use this.
+ */
+export function partitionInstalled(): { managed: string[]; foreign: string[] } {
+  const managed: string[] = [];
+  const foreign: string[] = [];
+  for (const name of listInstalledSkills()) (readSkillMeta(name) ? managed : foreign).push(name);
+  return { managed, foreign };
 }
 
 /** Read the files in skillDir/sub (sorted, files only) as headed sections. */

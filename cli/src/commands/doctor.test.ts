@@ -25,6 +25,8 @@ vi.mock("../utils/fs.js", () => ({
   getInstallDir: vi.fn(() => "/tmp/test-home/.agents/skills"),
   listSymlinks: vi.fn(() => []),
   removableSymlinks: vi.fn(() => []),
+  // Arcana's meta marks its own installs; test folders named foreign-* were put there by another tool.
+  readSkillMeta: vi.fn((name: string) => (name.startsWith("foreign-") ? null : { version: "1.0.0" })),
 }));
 
 vi.mock("../utils/ui.js", async (importOriginal) => ({
@@ -97,6 +99,29 @@ describe("doctor", () => {
 
       expect(installCheck?.status).toBe("pass");
       expect(installCheck?.message).toBe("2 skills installed");
+      expect(installCheck?.note).toBeUndefined();
+    });
+
+    it("counts only Arcana's installs and names other tools' folders in a note, never as a problem", async () => {
+      fsMock.existsSync.mockImplementation((path: string) => !path.includes("foreign-"));
+      fsMock.readdirSync.mockReturnValue(["skill1", "foreign-a", "foreign-b"]);
+      fsMock.statSync.mockReturnValue({ isDirectory: () => true });
+      fsMock.openSync.mockReturnValue(3);
+      fsMock.readSync.mockImplementation((_fd: number, buf: Buffer) => {
+        buf.write("---\n", 0);
+        return 4;
+      });
+
+      const { runDoctorChecks } = await import("./doctor.js");
+      const checks = runDoctorChecks();
+      const installCheck = checks.find((c) => c.name === "Skills directory");
+      expect(installCheck).toMatchObject({ status: "pass", message: "1 skill installed" });
+      expect(installCheck?.note).toBe(
+        "2 other folders in /tmp/test-home/.agents/skills not installed by Arcana (not checked)",
+      );
+      // The foreign folders have no SKILL.md here; Arcana does not judge or fix them.
+      expect(checks.find((c) => c.name === "Skill health")).toMatchObject({ status: "pass", message: "1 skill valid" });
+      expect(checks.filter((c) => c.fix?.includes("foreign-"))).toEqual([]);
     });
 
     it("should warn when install dir is missing", async () => {
@@ -258,10 +283,11 @@ describe("doctor", () => {
       fsMock.statSync.mockReturnValue({ isDirectory: () => true });
 
       const { runDoctorChecks } = await import("./doctor.js");
-      const validityCheck = runDoctorChecks().find((c) => c.name === "Skill health");
+      const checks = runDoctorChecks();
 
-      expect(validityCheck?.fix).toContain("by hand");
-      expect(validityCheck?.fix).not.toContain("pwned");
+      // Not a valid skill name, so it is not one of Arcana's skills and no check names it.
+      expect(checks.find((c) => c.name === "Skill health")?.fix).toBeUndefined();
+      expect(JSON.stringify(checks)).not.toContain("pwned");
     });
   });
 

@@ -81,4 +81,6 @@ export interface DoctorCheck {
   message: string;
   /** Text shown to the user. */
   fix?: string;
+  /** Context that is neither a problem nor a fix, printed dim under the check (and in --json when present). */
+  note?: string;
 }

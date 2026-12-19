@@ -92,16 +92,14 @@ export interface InstalledSummary {
 }
 
 export function summarizeInstalled(
-  names: string[],
-  isManaged: (name: string) => boolean,
+  installed: { managed: string[]; foreign: string[] },
   catalog: ReadonlySet<string>,
 ): InstalledSummary {
-  const managed = names.filter(isManaged);
   return {
-    total: names.length,
-    managed: managed.length,
-    inCatalog: managed.filter((n) => catalog.has(n)).length,
-    unmanaged: names.length - managed.length,
+    total: installed.managed.length + installed.foreign.length,
+    managed: installed.managed.length,
+    inCatalog: installed.managed.filter((n) => catalog.has(n)).length,
+    unmanaged: installed.foreign.length,
   };
 }
 
