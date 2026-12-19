@@ -13,7 +13,7 @@ repository-artifact: "https://www.npmjs.com/package/@sporesec/arcana"
 url: "https://sporesec.com/en"
 license: Apache-2.0
 version: 6.0.0
-date-released: "2026-12-18"
+date-released: "2026-12-19"
 keywords:
   - agent-skills
   - claude-code

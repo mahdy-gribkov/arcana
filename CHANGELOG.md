@@ -1,6 +1,6 @@
 # Changelog
 
-## 6.0.0 (2026-12-18)
+## 6.0.0 (2026-12-19)
 
 Arcana is now an MCP server your agent calls. `npx -y @sporesec/arcana@6.0.0 mcp` serves the 22 skills bundled in the
 signed npm package, read-only, to Claude Code, Claude Desktop, Cursor, VS Code, Codex, Gemini CLI, Devin Desktop and
