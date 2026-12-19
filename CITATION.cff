@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use Arcana in your project, please cite it."
 type: software
 title: "Arcana"
-abstract: "Context intelligence for AI coding agents: 22 focused, tested skills and a CLI for budget-aware curation, output compression and cross-session memory across Claude Code, Cursor, Codex, Gemini, Windsurf, Antigravity and Aider."
+abstract: "Context intelligence for AI coding agents: an MCP server that serves 22 focused, tested skills read-only to Claude Code, Claude Desktop, Cursor, VS Code, Codex, Gemini CLI and any other MCP client, and ranks them for a task within a token budget. Also a Claude Code plugin and a CLI to install and curate skills."
 authors:
   - given-names: Mahdy Lorens
     family-names: Gribkov
