@@ -129,7 +129,7 @@ describe("uninstall - declined confirmation", () => {
     }) as never);
     vi.spyOn(console, "log").mockImplementation(() => {});
     const rm = vi.fn();
-    vi.doMock("node:fs", () => ({ existsSync: vi.fn(() => true), rmSync: rm }));
+    vi.doMock("node:fs", () => ({ existsSync: vi.fn(() => true), rmSync: rm, unlinkSync: rm }));
     vi.doMock("@clack/prompts", () => ({
       intro: vi.fn(),
       cancel: vi.fn(),

@@ -7,7 +7,7 @@ import {
   readSync,
   closeSync,
   mkdirSync,
-  rmSync,
+  unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
 import semver from "semver";
@@ -41,7 +41,7 @@ function autoFix(check: DoctorCheck): boolean {
         let removed = 0;
         for (const s of removableSymlinks()) {
           try {
-            rmSync(s.fullPath);
+            unlinkSync(s.fullPath);
             removed++;
           } catch {
             /* not fixed: the check stays a warning and the next doctor run reports the link again */

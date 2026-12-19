@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, unlinkSync } from "node:fs";
 import * as p from "@clack/prompts";
 import { getSkillDir, isInside, listSymlinks, readSkillMeta } from "../utils/fs.js";
 import { validateSlug } from "../utils/validate.js";
@@ -187,7 +187,7 @@ function removeSymlinksFor(skillName: string): number {
   for (const link of listSymlinks()) {
     if (!isInside(link.target, skillDir)) continue;
     try {
-      rmSync(link.fullPath);
+      unlinkSync(link.fullPath);
       removed++;
     } catch {
       /* the link stays and is reported as broken by doctor; clean --yes removes it later */

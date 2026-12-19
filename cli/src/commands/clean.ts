@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { ui, printJson } from "../utils/ui.js";
 import { listSymlinks, removableSymlinks } from "../utils/fs.js";
@@ -38,7 +38,7 @@ export function cleanCommand(opts: { yes?: boolean; dryRun?: boolean; json?: boo
   for (const link of removableSymlinks()) {
     if (!dryRun) {
       try {
-        rmSync(link.fullPath);
+        unlinkSync(link.fullPath);
       } catch (err) {
         /* v8 ignore next 4 */
         if (!opts.json)
