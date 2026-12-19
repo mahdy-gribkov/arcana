@@ -6,7 +6,7 @@ import { uninstallSkill } from "../commands/uninstall.js";
 import { ui } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import { getProvider } from "../registry.js";
-import { handleCancel } from "./helpers.js";
+import { handleCancel, notArcanaWarning, pause, screen } from "./helpers.js";
 import { getCategoryFor, getRelatedSkills } from "./categories.js";
 import { skillTokenEstimate } from "../utils/installed.js";
 
@@ -30,14 +30,20 @@ async function doInstall(skillName: string, providerName: string): Promise<boole
   }
 }
 
+/** One skill's screen: details, then install, update or uninstall; the result stays until Enter. */
 export async function skillDetailFlow(
   skillName: string,
   allSkills: SkillInfo[],
   providerName: string,
-): Promise<"back" | "menu"> {
-  const info = allSkills.find((s) => s.name === skillName);
+  crumbs: string[],
+): Promise<void> {
+  screen([...crumbs, skillName]);
   const installed = isSkillInstalled(skillName);
   const meta = installed ? readSkillMeta(skillName) : null;
+  // An installed skill is described by the provider it came from; otherwise by the provider the menu installs from.
+  const source = meta?.source ?? providerName;
+  const info =
+    allSkills.find((s) => s.name === skillName && s.source === source) ?? allSkills.find((s) => s.name === skillName);
 
   // Build info block with visual hierarchy
   const lines: string[] = [];
@@ -52,22 +58,27 @@ export async function skillDetailFlow(
     const date = meta.installedAt ? new Date(meta.installedAt).toLocaleDateString() : "";
     const est = skillTokenEstimate(skillName);
     const tokenStr = est.tokens > 0 ? `  ~${(est.tokens / 1000).toFixed(1)}K tokens` : "";
-    lines.push(`${ui.success("Installed")}  v${meta.version}${date ? `  ${date}` : ""}${tokenStr}`);
+    lines.push(
+      `${ui.success("Installed")}  v${meta.version}${date ? `  ${date}` : ""}${tokenStr}  from ${meta.source}`,
+    );
+  } else if (installed) {
+    lines.push(ui.warn("Installed by another tool (no Arcana metadata)"));
   } else {
     lines.push(ui.dim("Not installed"));
   }
-  lines.push("");
 
   // Aligned metadata
   const metadata: [string, string][] = [];
+  // Trust describes a provider's listing; a folder no provider lists has none to show.
   if (info?.verified) metadata.push(["Trust", ui.success("Official repo")]);
-  else metadata.push(["Trust", "Community"]);
+  else if (info) metadata.push(["Trust", "Community"]);
   if (info?.author) metadata.push(["Author", info.author]);
   if (info?.tags && info.tags.length > 0) metadata.push(["Tags", info.tags.join(", ")]);
   const category = getCategoryFor(skillName);
   if (category) metadata.push(["Category", category]);
 
-  const maxLabel = Math.max(...metadata.map(([k]) => k.length));
+  if (metadata.length > 0) lines.push("");
+  const maxLabel = Math.max(0, ...metadata.map(([k]) => k.length));
   for (const [key, val] of metadata) {
     lines.push(`${ui.dim(key.padEnd(maxLabel + 1))} ${val}`);
   }
@@ -95,33 +106,38 @@ export async function skillDetailFlow(
   p.note(lines.join("\n"), skillName);
 
   // Action menu
-  const actions: { value: string; label: string }[] = [];
-  if (installed) {
+  const actions: { value: string; label: string; hint?: string }[] = [];
+  if (installed && meta) {
     actions.push({ value: "reinstall", label: "Update to latest" });
     actions.push({ value: "uninstall", label: "Uninstall" });
+  } else if (installed) {
+    actions.push({ value: "uninstall", label: "Uninstall", hint: "not installed by Arcana" });
   } else {
     actions.push({ value: "install", label: "Install this skill" });
   }
   actions.push({ value: "__back", label: "Back" });
 
-  const action = await p.select({ message: `${skillName} > Action`, options: actions });
+  const action = await p.select({ message: "Action", options: actions });
   handleCancel(action);
 
   switch (action) {
     case "install":
     case "reinstall": {
-      await doInstall(skillName, providerName);
-      return "back";
+      await doInstall(skillName, source);
+      await pause();
+      return;
     }
     case "uninstall": {
       // Dry-run preview
       const skillDir = getSkillDir(skillName);
       const size = getDirSize(skillDir);
       p.log.info(ui.dim(`  Will remove: ${skillDir}`));
-      p.log.info(ui.dim(`  Size: ${(size / 1024).toFixed(0)} KB (${meta?.fileCount ?? "?"} files)`));
+      const files = meta?.fileCount === undefined ? "" : ` (${meta.fileCount} files)`;
+      p.log.info(ui.dim(`  Size: ${(size / 1024).toFixed(1)} KB${files}`));
       p.log.info(ui.dim(`  A backup will be created before removal.`));
+      if (!meta) p.log.warn(notArcanaWarning([skillName]));
 
-      const ok = await p.confirm({ message: `Uninstall ${ui.bold(skillName)}?` });
+      const ok = await p.confirm({ message: `Uninstall ${ui.bold(skillName)}?`, initialValue: meta !== null });
       handleCancel(ok);
       if (ok) {
         const result = uninstallSkill(skillName);
@@ -131,12 +147,11 @@ export async function skillDetailFlow(
             p.log.info(ui.dim(`  Backup: ${result.backupPath}`));
           }
         } else {
-          p.log.error(`Failed to remove ${skillName}`);
+          p.log.error(`Failed to remove ${skillName}: ${result.error ?? "unknown error"}`);
         }
+        await pause();
       }
-      return "back";
+      return;
     }
-    default:
-      return "back";
   }
 }

@@ -59,6 +59,13 @@ describe("bannerLines", () => {
     expect(lines[0]).toMatch(/sporesec {2}arcana 5\.2\.0$/);
     expect(lines[1]!.trim()).toBe(TAGLINE);
   });
+
+  it("with a breadcrumb is one header line: mark, arcana, version, the crumbs joined by >", () => {
+    const lines = bannerLines("6.0.0", ["Your skills", "Other"]).filter((l) => l.trim());
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/arcana 6\.0\.0 {2}Your skills > Other$/);
+    expect(lines[0]).not.toContain("sporesec");
+  });
 });
 
 describe("resolveColorLevel (the one color switch)", () => {

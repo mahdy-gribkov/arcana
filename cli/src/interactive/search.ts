@@ -4,11 +4,12 @@ import { getProvider } from "../registry.js";
 import { ui } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import type { SkillInfo } from "../types.js";
-import { handleCancel, truncate } from "./helpers.js";
+import { handleCancel, pause, screen, truncate } from "./helpers.js";
 import { skillDetailFlow } from "./skill-detail.js";
 
 export async function searchFlow(allSkills: SkillInfo[], providerName: string): Promise<void> {
   while (true) {
+    screen(["Search"]);
     const query = await p.text({
       message: "Search for:",
       placeholder: "e.g. testing, review, golang",
@@ -25,6 +26,7 @@ export async function searchFlow(allSkills: SkillInfo[], providerName: string): 
     } catch (err) {
       s.fail("Search failed");
       if (err instanceof Error) p.log.error(ui.dim(err.message));
+      await pause();
       return;
     }
     s.stop(`${results.length} result${results.length !== 1 ? "s" : ""}`);
@@ -37,18 +39,21 @@ export async function searchFlow(allSkills: SkillInfo[], providerName: string): 
       continue;
     }
 
-    const nav = await searchResultsPicker(results, allSkills, providerName);
+    const nav = await searchResultsPicker(query, results, allSkills, providerName);
     if (nav === "done") return;
     // "search" continues the loop
   }
 }
 
 async function searchResultsPicker(
+  query: string,
   results: SkillInfo[],
   allSkills: SkillInfo[],
   providerName: string,
 ): Promise<"done" | "search"> {
+  const crumbs = ["Search", `"${query}"`];
   while (true) {
+    screen(crumbs);
     const options = results.map((skill) => ({
       value: skill.name,
       label: `${skill.name}${isSkillInstalled(skill.name) ? ui.success(" \u2713") : ""}`,
@@ -56,7 +61,7 @@ async function searchResultsPicker(
     }));
 
     const picked = await p.select({
-      message: `Search > Results`,
+      message: `${results.length} result${results.length !== 1 ? "s" : ""}`,
       options: [...options, { value: "__search", label: "Search again" }, { value: "__back", label: "Back" }],
     });
     handleCancel(picked);
@@ -64,7 +69,6 @@ async function searchResultsPicker(
     if (picked === "__search") return "search";
     if (picked === "__back") return "done";
 
-    const result = await skillDetailFlow(picked, allSkills, providerName);
-    if (result === "menu") return "done";
+    await skillDetailFlow(picked, allSkills, providerName, crumbs);
   }
 }
