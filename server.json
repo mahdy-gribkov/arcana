@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://sporesec.com/en/tools#arcana",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@sporesec/arcana",
-      "version": "6.0.0",
+      "version": "6.0.1",
       "transport": { "type": "stdio" },
       "packageArguments": [{ "type": "positional", "value": "mcp" }]
     }

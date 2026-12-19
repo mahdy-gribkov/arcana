@@ -1,5 +1,32 @@
 # Changelog
 
+## 6.0.1 (2026-12-19)
+
+Fixes for the interactive menu (bare `arcana`) and for counts that included folders other tools put in the install
+folder. No command, flag or MCP tool changed.
+
+### Fixed
+- **The menu redraws in place.** On a terminal it runs on the alternate screen and each screen starts clean with a
+  one-line header and breadcrumb (`arcana 6.0.1  Your skills > Other`), instead of stacking every finished prompt
+  below the last one. Leaving the menu restores the shell screen and scrollback. Result views (health check, CLI
+  reference, curate, install, uninstall, update) wait for Enter. Without a terminal, or with `CI=true`, nothing is
+  cleared.
+- **Counts are Arcana's own installs.** A folder in the install folder counts as installed only when it carries
+  `.arcana-meta.json`. The menu status line reads `0/22 arcana skills installed | 15 not installed by Arcana` instead
+  of `15/41 installed`: 41 added the anthropics provider's list to the 22 bundled skills, though the menu installs
+  from the default provider only. `arcana doctor` (Skills directory, Skill health, Skill sizes) checks Arcana's
+  installs only and names other folders in a dim note; `--json` keeps its shape and adds an optional `note` field.
+- **Uninstall guard.** Folders Arcana did not install are listed in their own "Not installed by Arcana" group, offer
+  no update, and uninstalling one (alone or in "Uninstall multiple") shows a warning and defaults to No. Before, the
+  menu removed them without a word (a backup was kept).
+- The menu loads each provider's catalog on its own: one offline provider no longer empties the catalog and turns
+  on "offline mode".
+- "Update to latest" reinstalls from the provider the skill came from, not the default provider.
+- "Install all" reports every skill that failed and why; failures were dropped.
+- The first-run setup question appears on the first run only.
+- CITATION.cff describes 6.0.x (the MCP server, plugin and CLI) instead of the removed cross-session memory.
+- SECURITY.md states that the versions before 6.0.0 are deprecated on npm.
+
 ## 6.0.0 (2026-12-19)
 
 Arcana is now an MCP server your agent calls. `npx -y @sporesec/arcana@6.0.0 mcp` serves the 22 skills bundled in the

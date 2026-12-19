@@ -7,8 +7,8 @@
 | 6.x     | Yes       |
 | < 6.0   | No        |
 
-Only the latest 6.x release gets fixes. Earlier versions are unsupported and will be deprecated on npm after 6.0.0
-is published. Client configs pin an exact version (`npx -y @sporesec/arcana@6.0.0 mcp`), so upgrade by changing the
+Only the latest 6.x release gets fixes. Versions before 6.0.0 are unsupported and are deprecated on npm. Client
+configs pin an exact version (`npx -y @sporesec/arcana@6.0.1 mcp`), so upgrade by changing the
 pin to the new release, with `claude plugin update arcana@arcana` for the Claude Code plugin, or with
 `npm install -g @sporesec/arcana@latest` for the CLI.
 
