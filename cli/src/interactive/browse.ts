@@ -5,7 +5,7 @@ import { installOneCore } from "../utils/install-core.js";
 import { ui, countSkills } from "../utils/ui.js";
 import { spinner } from "../utils/prompt.js";
 import type { SkillInfo } from "../types.js";
-import { handleCancel, truncate } from "./helpers.js";
+import { handleCancel, pause, screen, truncate } from "./helpers.js";
 import { SKILL_CATEGORIES } from "./categories.js";
 import { skillDetailFlow } from "./skill-detail.js";
 
@@ -15,20 +15,19 @@ async function doBatchInstall(names: string[], providerName: string): Promise<nu
   const s = spinner();
   s.start(`Installing ${countSkills(names.length)}...`);
   let installed = 0;
-  for (const name of names) {
+  const failures: string[] = [];
+  for (const [i, name] of names.entries()) {
+    s.message(`Installing ${ui.bold(name)} (${i + 1}/${names.length})...`);
     try {
-      s.message(`Installing ${ui.bold(name)} (${installed + 1}/${names.length})...`);
       const result = await installOneCore(name, provider, {});
-      if (result.success) {
-        installed++;
-      }
+      if (result.success) installed++;
+      else failures.push(`${name}: ${result.error ?? "not installed"}`);
     } catch (err) {
-      s.fail(`Failed: ${name}`);
-      if (err instanceof Error) p.log.error(ui.dim(err.message));
-      if (installed + 1 < names.length) s.start(`Installing next...`);
+      failures.push(`${name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  s.stop(`Installed ${installed} skill${installed !== 1 ? "s" : ""}`);
+  s.stop(`Installed ${countSkills(installed)}`);
+  for (const f of failures) p.log.error(ui.dim(f));
   return installed;
 }
 
@@ -36,6 +35,7 @@ export async function browseByCategory(allSkills: SkillInfo[], providerName: str
   const availableNames = new Set(allSkills.map((s) => s.name));
 
   while (true) {
+    screen(["Browse"]);
     const categoryOptions = Object.entries(SKILL_CATEGORIES).map(([name, skills]) => {
       const valid = skills.filter((s) => availableNames.has(s));
       const installedCount = valid.filter((s) => isSkillInstalled(s)).length;
@@ -47,7 +47,7 @@ export async function browseByCategory(allSkills: SkillInfo[], providerName: str
     });
 
     const category = await p.select({
-      message: "Browse > Select category",
+      message: "Select a category",
       options: [...categoryOptions, { value: "__back", label: "Back" }],
     });
     handleCancel(category);
@@ -67,11 +67,14 @@ async function categorySkillList(
   const validSkills = skillNames.filter((s) => availableNames.has(s));
 
   if (validSkills.length === 0) {
+    screen(["Browse", categoryName]);
     p.log.warn("No skills found in this category.");
+    await pause();
     return;
   }
 
   while (true) {
+    screen(["Browse", categoryName]);
     const options = validSkills.map((name) => {
       const info = allSkills.find((s) => s.name === name);
       const installed = isSkillInstalled(name);
@@ -94,7 +97,7 @@ async function categorySkillList(
     extraOptions.push({ value: "__back", label: "Back to categories" });
 
     const picked = await p.select({
-      message: `Browse > ${categoryName}`,
+      message: "Pick a skill",
       options: [...options, ...extraOptions],
     });
     handleCancel(picked);
@@ -102,11 +105,11 @@ async function categorySkillList(
     if (picked === "__back") return;
     if (picked === "__install_all") {
       await doBatchInstall(notInstalled, providerName);
+      await pause();
       continue;
     }
 
-    const result = await skillDetailFlow(picked, allSkills, providerName);
-    if (result === "menu") return;
+    await skillDetailFlow(picked, allSkills, providerName, ["Browse", categoryName]);
   }
 }
 

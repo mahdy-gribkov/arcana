@@ -1,5 +1,5 @@
 import { Command, Help, InvalidArgumentError, Option } from "commander";
-import { ui, colorLevel, printError, TAGLINE, bannerLines } from "./utils/ui.js";
+import { ui, colorLevel, printError, TAGLINE } from "./utils/ui.js";
 import { COMMANDS, commandName } from "./command-defs.js";
 import { CLI_VERSION } from "./constants.js";
 import { buildCustomHelp } from "./utils/help.js";
@@ -90,14 +90,12 @@ async function runBare(): Promise<void> {
     console.log(buildCustomHelp(CLI_VERSION, false));
     return;
   }
-  console.log(bannerLines(CLI_VERSION).join("\n"));
-  const { isFirstRun, showWelcome, markInitialized } = await import("./utils/help.js");
-  if (isFirstRun()) {
-    showWelcome();
-    markInitialized();
-  }
+  // The menu draws the banner and, on the first run, the welcome lines on its own first screen.
+  const { isFirstRun, markInitialized } = await import("./utils/help.js");
+  const welcome = isFirstRun();
+  if (welcome) markInitialized();
   const { showInteractiveMenu } = await import("./interactive/menu.js");
-  await showInteractiveMenu();
+  await showInteractiveMenu({ welcome });
 }
 
 /** Prints a fatal error in the spec's format and returns the exit code. */

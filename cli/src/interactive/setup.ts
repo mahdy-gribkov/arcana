@@ -3,13 +3,14 @@ import { join } from "node:path";
 import * as p from "@clack/prompts";
 import { isSkillInstalled } from "../utils/fs.js";
 import type { SkillInfo } from "../types.js";
-import { handleCancel } from "./helpers.js";
+import { handleCancel, pause, screen } from "./helpers.js";
 import { doBatchInstall } from "./browse.js";
 import { ui } from "../utils/ui.js";
 import { detectProjectContext } from "../utils/project-context.js";
 
 export async function quickSetup(allSkills: SkillInfo[], providerName: string): Promise<void> {
   const { SKILL_SUGGESTIONS, SKILL_SUGGESTIONS_DEFAULT } = await import("../commands/init.js");
+  screen(["Get started"]);
   const proj = detectProjectContext(process.cwd());
   p.log.step(`Detected: ${ui.accent(proj.name)} (${proj.type})`);
 
@@ -19,12 +20,14 @@ export async function quickSetup(allSkills: SkillInfo[], providerName: string): 
 
   if (validSuggestions.length === 0) {
     p.log.info("No specific recommendations for this project type.");
+    await pause();
     return;
   }
 
   const notInstalled = validSuggestions.filter((s: string) => !isSkillInstalled(s));
   if (notInstalled.length === 0) {
     p.log.success("All recommended skills are already installed.");
+    await pause();
     return;
   }
 
@@ -43,6 +46,7 @@ export async function quickSetup(allSkills: SkillInfo[], providerName: string): 
     required: false,
   });
   handleCancel(selected);
+  if (selected.length === 0) return;
 
   const toInstall = selected.filter((s: string) => !isSkillInstalled(s));
   if (toInstall.length > 0) {
@@ -54,4 +58,5 @@ export async function quickSetup(allSkills: SkillInfo[], providerName: string): 
   if (!existsSync(join(process.cwd(), "CLAUDE.md"))) {
     p.log.info(`Tip: Run ${ui.accent("arcana init")} to create project config files.`);
   }
+  await pause();
 }

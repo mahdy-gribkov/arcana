@@ -128,8 +128,18 @@ export const glyph = {
   info: ui.dim(G.info),
 };
 
-/** The only banner: bare `arcana` and `arcana --help`, on a TTY. */
-export function bannerLines(version: string): string[] {
+/**
+ * The only banner: bare `arcana` and `arcana --help`, on a TTY. With a breadcrumb it is the one-line header of an
+ * interactive menu screen (`● arcana 6.0.0  Your skills > Other`).
+ */
+export function bannerLines(version: string, crumbs: string[] = []): string[] {
+  if (crumbs.length > 0) {
+    return [
+      "",
+      `  ${ui.brand(G.mark)} ${ui.bold(ui.accent("arcana"))} ${ui.dim(version)}  ${crumbs.join(ui.dim(" > "))}`,
+      "",
+    ];
+  }
   return [
     "",
     `  ${ui.brand(G.mark)} ${ui.bold("sporesec")}  ${ui.bold(ui.accent("arcana"))} ${ui.dim(version)}`,
