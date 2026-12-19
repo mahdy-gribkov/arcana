@@ -66,6 +66,10 @@ prepared as 5.2.0, which was never published. Read "Breaking" before you upgrade
 - `knip` checks for dead code in `pnpm run ci` and CI.
 
 ### Security
+- **Only a job that runs nothing can publish.** The release workflow runs pip, the dev dependencies, the tests and
+  the build in a job without `id-token: write`, then hands the packed tarball and its sha256 to a publish job that
+  checks the hash and runs only `npm publish <tarball> --provenance --ignore-scripts`. The design-doc skill's
+  `requirements.txt` pins every Pillow file by sha256 and the workflow installs it with `--require-hashes`.
 - **The server is read-only and offline.** It reads only the skills bundled in its own package, never the client's
   disk or the network. A test compiles the server and fails if its imports reach a network, process or file-write
   module or if it calls a write API.

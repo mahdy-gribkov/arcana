@@ -92,6 +92,30 @@ describe("release versions", () => {
     expect(readme).toContain(`\`${cli.engines.node}\``);
   });
 
+  // Only the publish job may mint the npm OIDC token, and it runs no third-party code: it verifies the
+  // gates job's tarball by sha256 and publishes that file.
+  it("publish.yml holds id-token: write only in a job that installs and runs nothing", () => {
+    type Step = { uses?: string; run?: string };
+    type Job = { needs?: string; permissions?: Record<string, string>; steps: Step[] };
+    const { jobs } = parse(text("../../.github/workflows/publish.yml")) as { jobs: Record<string, Job> };
+    const minters = Object.entries(jobs).filter(([, j]) => j.permissions?.["id-token"] === "write");
+    expect(minters.map(([name]) => name)).toEqual(["publish"]);
+    const publish = jobs.publish!;
+    expect(publish.needs).toBe("gates");
+    expect(publish.permissions).toEqual({ "id-token": "write" });
+    const uses = publish.steps.flatMap((s) => (s.uses ? [s.uses.split("@")[0]] : []));
+    expect(uses).toEqual(["step-security/harden-runner", "actions/setup-node", "actions/download-artifact"]);
+    const runs = publish.steps.flatMap((s) => (s.run ? [s.run] : []));
+    expect(runs).toEqual([
+      expect.stringContaining("sha256sum --check --strict"),
+      "npm --version",
+      'npm publish "$RUNNER_TEMP/pkg/$TARBALL" --provenance --access public --ignore-scripts',
+    ]);
+    const gates = jobs.gates!.steps.flatMap((s) => (s.run ? [s.run] : []));
+    expect(gates).toContainEqual(expect.stringContaining("pip install --require-hashes"));
+    expect(gates).toContainEqual(expect.stringContaining("pnpm pack"));
+  });
+
   // publish.yml attaches scripts/build-mcpb.sh's arcana-<version>.mcpb to the release of tag v<version>.
   it("README links the Claude Desktop bundle of this release", () => {
     const readme = text("../../README.md");

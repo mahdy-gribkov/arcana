@@ -41,9 +41,11 @@ disagree with the code.
 4. Commit `chore: release vX.Y.Z`, push it to `master` and wait until every CI job on that commit is green. Never tag
    a commit that is red or not on `master`.
 5. Tag `vX.Y.Z` on that commit and push the tag. `.github/workflows/publish.yml` checks that the tag is on `master`
-   and matches the package version, runs `pnpm audit --prod` and the gates again, publishes with
-   `npm publish --provenance`, then creates the GitHub Release from the CHANGELOG section. That section must start
-   with `## X.Y.Z (YYYY-MM-DD)`; the job fails when it finds none. The same job runs `scripts/build-mcpb.sh` on the
+   and matches the package version, runs `pnpm audit --prod` and the gates again and packs the tarball (job
+   `gates`, no OIDC). Job `publish`, the only one with `id-token: write`, checks that tarball's sha256 and runs
+   `npm publish <tarball> --provenance --ignore-scripts`, with no checkout or install. Then the GitHub Release is
+   created from the CHANGELOG section. That section must start with `## X.Y.Z (YYYY-MM-DD)`; the job fails when it
+   finds none. The same job runs `scripts/build-mcpb.sh` on the
    tarball npm now serves and attaches `arcana-X.Y.Z.mcpb`, the Claude Desktop bundle the README links, to the
    release.
 
