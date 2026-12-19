@@ -176,14 +176,14 @@ jobs:
           package-manager-cache: false
 
       # The Claude Desktop bundle wraps the tarball npm now serves for this tag, byte for byte, so the .mcpb and the
-      # npm package (with its provenance) are one artifact. The registry can lag the publish by a few seconds.
+      # npm package (with its provenance) are one artifact. The registry can lag the publish by minutes (v6.0.0: over 60 s), so this waits up to 10.
       - name: Build the Claude Desktop bundle
         run: |
           version="${GITHUB_REF_NAME#v}"
-          for attempt in 1 2 3 4 5 6; do
-            npm pack "@sporesec/arcana@$version" --pack-destination "$RUNNER_TEMP" && break
-            if [ "$attempt" = 6 ]; then echo "::error::@sporesec/arcana@$version is not on npm"; exit 1; fi
-            sleep 10
+          for attempt in $(seq 1 30); do
+            npm pack "@sporesec/arcana@$version" --prefer-online --pack-destination "$RUNNER_TEMP" && break
+            if [ "$attempt" = 30 ]; then echo "::error::@sporesec/arcana@$version is not on npm"; exit 1; fi
+            sleep 20
           done
           bash scripts/build-mcpb.sh "$RUNNER_TEMP/sporesec-arcana-$version.tgz" "$RUNNER_TEMP/mcpb"
 
