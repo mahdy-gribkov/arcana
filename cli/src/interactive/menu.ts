@@ -13,8 +13,7 @@ import {
   statusLine,
   summarizeInstalled,
 } from "./helpers.js";
-import { listInstalledSkills } from "../utils/installed.js";
-import { readSkillMeta } from "../utils/fs.js";
+import { partitionInstalled } from "../utils/installed.js";
 import { showWelcome } from "../utils/help.js";
 import { spinner } from "../utils/prompt.js";
 import { browseByCategory } from "./browse.js";
@@ -56,7 +55,7 @@ export async function showInteractiveMenu(opts: { welcome?: boolean } = {}): Pro
         showWelcome();
         console.log();
       }
-      const summary = summarizeInstalled(listInstalledSkills(), (n) => readSkillMeta(n) !== null, catalog);
+      const summary = summarizeInstalled(partitionInstalled(), catalog);
       console.log(`  ${ui.dim(statusLine(summary, catalog.size, providerName))}`);
       console.log();
 

@@ -1,24 +1,14 @@
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  openSync,
-  readSync,
-  closeSync,
-  mkdirSync,
-  unlinkSync,
-} from "node:fs";
+import { existsSync, readFileSync, openSync, readSync, closeSync, mkdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import semver from "semver";
 import { spawnSync } from "node:child_process";
 import { ui, glyph, suggest, printJson, countSkills } from "../utils/ui.js";
 import { getInstallDir, listSymlinks, removableSymlinks } from "../utils/fs.js";
-import { listInstalledSkills, readSkillContent } from "../utils/installed.js";
+import { partitionInstalled, readSkillContent } from "../utils/installed.js";
 import type { DoctorCheck } from "../types.js";
 import { configPath, resetConfigToDefaults } from "../utils/config.js";
 import { estimateTokens } from "../utils/tokens.js";
-import { LARGE_SKILL_KB_THRESHOLD, SKILL_NAME_REGEX, NODE_RANGE } from "../constants.js";
+import { LARGE_SKILL_KB_THRESHOLD, NODE_RANGE } from "../constants.js";
 
 /** A fix that is an arcana command, shown as the text to run. */
 function arcanaFix(...args: string[]): Pick<DoctorCheck, "fix"> {
@@ -83,8 +73,18 @@ function checkInstallDir(): DoctorCheck {
       ...arcanaFix("install", "--all"),
     };
   }
-  const skills = listInstalledSkills();
-  return { name: "Skills directory", status: "pass", message: `${countSkills(skills.length)} installed` };
+  // Only folders Arcana installed are its skills; another tool's folders are named once here and otherwise left alone.
+  const { managed, foreign } = partitionInstalled();
+  return {
+    name: "Skills directory",
+    status: "pass",
+    message: `${countSkills(managed.length)} installed`,
+    ...(foreign.length > 0
+      ? {
+          note: `${foreign.length} other folder${foreign.length === 1 ? "" : "s"} in ${dir} not installed by Arcana (not checked)`,
+        }
+      : {}),
+  };
 }
 
 function checkBrokenSymlinks(): DoctorCheck {
@@ -156,15 +156,13 @@ function checkSkillValidity(): DoctorCheck {
     return { name: "Skill health", status: "pass", message: "No skills to check" };
   }
 
-  let total = 0;
+  // Arcana's own installs only. Their names passed SKILL_NAME_REGEX, so a fix can name them in a command.
+  const { managed } = partitionInstalled();
   const missingMd: string[] = [];
   const badFrontmatter: string[] = [];
 
-  for (const entry of readdirSync(dir)) {
-    const skillDir = join(dir, entry);
-    if (!statSync(skillDir).isDirectory()) continue;
-    total++;
-    const skillMd = join(skillDir, "SKILL.md");
+  for (const entry of managed) {
+    const skillMd = join(dir, entry, "SKILL.md");
     if (!existsSync(skillMd)) {
       missingMd.push(entry);
       continue;
@@ -182,31 +180,18 @@ function checkSkillValidity(): DoctorCheck {
 
   const invalid = missingMd.length + badFrontmatter.length;
   if (invalid === 0) {
-    return { name: "Skill health", status: "pass", message: `${countSkills(total)} valid` };
+    return { name: "Skill health", status: "pass", message: `${countSkills(managed.length)} valid` };
   }
 
   const details: string[] = [];
-  let fix: Pick<DoctorCheck, "fix">;
-  if (missingMd.length > 0) {
-    details.push(`${missingMd.length} missing SKILL.md (${missingMd.join(", ")})`);
-    // Only names a skill could have are passed to a command; anything else is removed by hand.
-    const removable = missingMd.filter((n) => SKILL_NAME_REGEX.test(n));
-    fix =
-      removable.length === missingMd.length
-        ? arcanaFix("uninstall", ...removable)
-        : { fix: `Remove the folders without SKILL.md from ${dir} by hand` };
-  } else {
-    fix = arcanaFix("validate", "--all", "--fix");
-  }
-  if (badFrontmatter.length > 0) {
-    details.push(`${badFrontmatter.length} invalid frontmatter`);
-  }
+  if (missingMd.length > 0) details.push(`${missingMd.length} missing SKILL.md (${missingMd.join(", ")})`);
+  if (badFrontmatter.length > 0) details.push(`${badFrontmatter.length} invalid frontmatter`);
 
   return {
     name: "Skill health",
     status: "warn",
-    message: `${invalid}/${total} skills have issues (${details.join("; ")})`,
-    ...fix,
+    message: `${invalid}/${managed.length} skills have issues (${details.join("; ")})`,
+    ...(missingMd.length > 0 ? arcanaFix("uninstall", ...missingMd) : arcanaFix("validate", "--all", "--fix")),
   };
 }
 
@@ -218,7 +203,7 @@ function checkSkillSizes(): DoctorCheck {
 
   const large: { name: string; kb: number }[] = [];
   let totalBytes = 0;
-  for (const entry of listInstalledSkills()) {
+  for (const entry of partitionInstalled().managed) {
     const bytes = readSkillContent(entry)?.bytes ?? 0;
     totalBytes += bytes;
     if (bytes / 1024 > LARGE_SKILL_KB_THRESHOLD) large.push({ name: entry, kb: bytes / 1024 });
@@ -274,6 +259,7 @@ export function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}): voi
         status: c.status,
         message: c.message,
         ...(c.fix ? { fix: c.fix } : {}),
+        ...(c.note ? { note: c.note } : {}),
       })),
     });
     return;
@@ -285,6 +271,7 @@ export function doctorCommand(opts: { json?: boolean; fix?: boolean } = {}): voi
     const icon = check.status === "pass" ? glyph.ok : check.status === "warn" ? glyph.warn : glyph.fail;
 
     console.log(`  ${icon} ${ui.bold(check.name)}: ${check.message}`);
+    if (check.note) console.log(ui.dim(`    ${check.note}`));
 
     // Auto-fix if --fix flag and check has issues
     if (opts.fix && check.status !== "pass" && check.fix) {
