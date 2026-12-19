@@ -28,6 +28,8 @@
     "model-context-protocol",
     "mcp",
     "agent-skills",
+    "mcp",
+    "mcp-server",
     "claude-code",
     "claude-skills",
     "ai-agents",
