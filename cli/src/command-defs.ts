@@ -369,7 +369,7 @@ export const COMMANDS: CommandDef[] = [
   },
   {
     command: "clean",
-    description: "Preview, then with --yes remove, broken skill links and Arcana's cache",
+    description: "Preview, then with --yes remove, broken links into the skill folder and Arcana's cache",
     group: "Setup",
     options: [
       { flags: "-y, --yes", description: "Delete what the preview lists (without it nothing is deleted)" },
