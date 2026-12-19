@@ -25,7 +25,7 @@ detail, tested scripts where a step is mechanical, and eval cases that check it 
 
 ## Connect your agent
 
-Every client starts the same command, pinned to this release: `npx -y @sporesec/arcana@6.0.0 mcp`. It needs Node.js
+Every client starts the same command, pinned to this release: `npx -y @sporesec/arcana@6.0.1 mcp`. It needs Node.js
 22.21.0 or newer on 22, or 24.5.0 or newer (`^22.21.0 || >=24.5.0`).
 
 **Claude Code** (plugin: the skills load natively, and the MCP server adds search and recommendations)
@@ -35,17 +35,17 @@ claude plugin marketplace add mahdy-gribkov/arcana
 claude plugin install arcana@arcana
 ```
 
-Or only the MCP server: `claude mcp add arcana -- npx -y @sporesec/arcana@6.0.0 mcp`
+Or only the MCP server: `claude mcp add arcana -- npx -y @sporesec/arcana@6.0.1 mcp`
 
 **Claude Desktop**: download
-[arcana-6.0.0.mcpb](https://github.com/mahdy-gribkov/arcana/releases/download/v6.0.0/arcana-6.0.0.mcpb) and open it;
+[arcana-6.0.1.mcpb](https://github.com/mahdy-gribkov/arcana/releases/download/v6.0.1/arcana-6.0.1.mcpb) and open it;
 Claude Desktop shows an install prompt. The bundle carries the server, its dependencies and the skills. Or add this
 to `claude_desktop_config.json`, then restart Claude Desktop.
 
 ```json
 {
   "mcpServers": {
-    "arcana": { "command": "npx", "args": ["-y", "@sporesec/arcana@6.0.0", "mcp"] }
+    "arcana": { "command": "npx", "args": ["-y", "@sporesec/arcana@6.0.1", "mcp"] }
   }
 }
 ```
@@ -53,7 +53,7 @@ to `claude_desktop_config.json`, then restart Claude Desktop.
 **Cursor**: paste this link into your browser's address bar to open Cursor's install prompt.
 
 ```text
-cursor://anysphere.cursor-deeplink/mcp/install?name=arcana&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzcG9yZXNlYy9hcmNhbmFANi4wLjAiLCJtY3AiXX0=
+cursor://anysphere.cursor-deeplink/mcp/install?name=arcana&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBzcG9yZXNlYy9hcmNhbmFANi4wLjEiLCJtY3AiXX0=
 ```
 
 Or add the same `mcpServers` block as Claude Desktop to `.cursor/mcp.json`.
@@ -61,28 +61,28 @@ Or add the same `mcpServers` block as Claude Desktop to `.cursor/mcp.json`.
 **VS Code** (GitHub Copilot agent mode)
 
 ```bash
-code --add-mcp '{"name":"arcana","type":"stdio","command":"npx","args":["-y","@sporesec/arcana@6.0.0","mcp"]}'
+code --add-mcp '{"name":"arcana","type":"stdio","command":"npx","args":["-y","@sporesec/arcana@6.0.1","mcp"]}'
 ```
 
 **Codex CLI**
 
 ```bash
-codex mcp add arcana -- npx -y @sporesec/arcana@6.0.0 mcp
+codex mcp add arcana -- npx -y @sporesec/arcana@6.0.1 mcp
 ```
 
 **Gemini CLI** (extension: MCP server plus the skills)
 
 ```bash
-gemini extensions install https://github.com/mahdy-gribkov/arcana --ref v6.0.0
+gemini extensions install https://github.com/mahdy-gribkov/arcana --ref v6.0.1
 ```
 
 **Devin Desktop** (formerly Windsurf)
 
 ```bash
-devin mcp add -s user arcana -- npx -y @sporesec/arcana@6.0.0 mcp
+devin mcp add -s user arcana -- npx -y @sporesec/arcana@6.0.1 mcp
 ```
 
-**Any other MCP client**: command `npx`, arguments `-y @sporesec/arcana@6.0.0 mcp`, transport stdio. Its MCP
+**Any other MCP client**: command `npx`, arguments `-y @sporesec/arcana@6.0.1 mcp`, transport stdio. Its MCP
 Registry name is `com.sporesec/arcana` ([server.json](https://github.com/mahdy-gribkov/arcana/blob/master/server.json)).
 
 ## What the server does
@@ -128,7 +128,7 @@ cloud vendors and others) remain in the git history at tag `v4.0.0`.
 
 ```bash
 mkdir arcana-check && cd arcana-check && npm init -y
-npm install @sporesec/arcana@6.0.0
+npm install @sporesec/arcana@6.0.1
 npm audit signatures
 ```
 
@@ -144,7 +144,7 @@ The same package is a CLI for people and scripts. It installs skills as files to
 other agents read natively, and curates a short list per project.
 
 ```bash
-npm install -g @sporesec/arcana@6.0.0
+npm install -g @sporesec/arcana@6.0.1
 arcana init                                    # detect the project, write the agent config files
 arcana install go-dev testing security-review
 arcana curate --budget 40                      # write .arcana/active.md: what fits this project and budget

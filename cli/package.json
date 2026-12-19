@@ -1,6 +1,6 @@
 {
   "name": "@sporesec/arcana",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "description": "MCP server for agent skills: 22 tested skills for TypeScript, Go, Python, testing, security and web work, served read-only to any MCP client with budget-aware recommendations. Also a Claude Code plugin and a CLI.",
   "mcpName": "com.sporesec/arcana",
   "bin": {
